@@ -22,7 +22,7 @@
     [extra problems (drip marketing)](mathematics/2026/A%20Contradictory%20taste%20of%20Competitive%20Mathematics.pdf),
     [recording](https://www.youtube.com/watch?v=tk0kx9SmuUc)
 -   Term 1 Week 5 - Combinatorics:
-    [slides](mathematics/2026/Combinatorics%20Slides.pdf), 
+    [slides](mathematics/2026/Combinatorics%20Slides.pdf),
     [problems](mathematics/2026/Combinatorics%20Worksheet.pdf),
     [solutions](mathematics/2026/Combinatorics%20Worksheet%20Solutions.pdf),
     [recording](https://www.youtube.com/watch?v=tk0kx9SmuUc)
@@ -93,6 +93,29 @@
     [Algebra slides](mathematics/2026/2026_2701_Mathsoc_Algebra.pdf),
     [Analysis slides](mathematics/2026/2026_2701_Mathsoc_Analysis.pdf),
     [Analysis recording](https://www.youtube.com/watch?v=ZVSiEUVVjnU)
+
+# Mathematics Problem of the Week 2026
+- [Week 1](mathematics/2026/POTW/2026%20Problem%20of%20the%20Week%20I.pdf)
+- [Week 2](mathematics/2026/POTW/2026%20Problem%20of%20the%20Week%20II.pdf)
+- [Week 3](mathematics/2026/POTW/2026%20Problem%20of%20the%20Week%20III.pdf)
+- [Week 4](mathematics/2026/POTW/2026%20Problem%20of%20the%20Week%20IV.pdf)
+- [Week 5](mathematics/2026/POTW/2026%20Problem%20of%20the%20Week%20V.pdf)
+- [Week 6](mathematics/2026/POTW/2026%20Problem%20of%20the%20Week%20VI.pdf)
+- [Week 7](mathematics/2026/POTW/2026%20Problem%20of%20the%20Week%20VII.pdf)
+
+# Math Circles 2026
+- Term 2 Week 9: [problems](mathematics/2026/Math%20Circles/T2W9%20Math%20Circle%20Questions.pdf)
+- Term 2 Week 10: [problems](mathematics/2026/Math%20Circles/T2W10%20Math%20Circle%20Questions.pdf)
+- Term 3 Week 1: [problems](mathematics/2026/Math%20Circles/T3W1%20Math%20Circle%20Questions.pdf), [solutions](mathematics/2026/Math%20Circles/T3W1%20Math%20Circle%20Solutions.pdf)
+- Term 3 Week 2: [problems](mathematics/2026/Math%20Circles/T3W2%20Math%20Circle%20Questions.pdf), [solutions](mathematics/2026/Math%20Circles/T3W2%20Math%20Circle%20Solutions.pdf)
+- Term 3 Week 3: [problems](mathematics/2026/Math%20Circles/T3W3%20Math%20Circle%20Questions.pdf), [solutions](mathematics/2026/Math%20Circles/T3W3%20Math%20Circle%20Solutions.pdf)
+- Term 3 Week 4: [problems](mathematics/2026/Math%20Circles/T3W4%20Math%20Circle%20Questions.pdf), [solutions](mathematics/2026/Math%20Circles/T3W4%20Math%20Circle%20Solutions.pdf)
+- Term 3 Week 5: [problems](mathematics/2026/Math%20Circles/T3W5%20Math%20Circle%20Questions.pdf), [solutions](mathematics/2026/Math%20Circles/T3W5%20Math%20Circle%20Solutions.pdf)
+- Term 3 Week 6: [problems](mathematics/2026/Math%20Circles/T3W6%20Math%20Circle%20Questions.pdf), [solutions](mathematics/2026/Math%20Circles/T3W6%20Math%20Circle%20Solutions.pdf)
+- Term 3 Week 7: [problems](mathematics/2026/Math%20Circles/T3W7%20Math%20Circle%20Questions.pdf), [solutions](mathematics/2026/Math%20Circles/T3W7%20Math%20Circle%20Solutions.pdf)
+- Term 3 Week 8: [problems](mathematics/2026/Math%20Circles/T3W8%20Math%20Circle%20Questions.pdf), [solutions](mathematics/2026/Math%20Circles/T3W8%20Math%20Circle%20Solutions.pdf)
+- Term 3 Week 9: [problems](mathematics/2026/Math%20Circles/T3W9%20Math%20Circle%20Questions.pdf), [solutions](mathematics/2026/Math%20Circles/T3W9%20Math%20Circle%20Solutions.pdf)
+- Term 3 Week 10: [problems](mathematics/2026/Math%20Circles/T3W10%20Math%20Circle%20Questions.pdf), [solutions](mathematics/2026/Math%20Circles/T3W10%20Math%20Circle%20Solutions.pdf)
 
 # Programming 2025
 -   Term 1 Week 2 - Intro to Competitive Programming:
