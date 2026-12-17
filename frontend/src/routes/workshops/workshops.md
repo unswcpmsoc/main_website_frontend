@@ -26,9 +26,6 @@
     [problems](mathematics/2026/Combinatorics%20Worksheet.pdf),
     [solutions](mathematics/2026/Combinatorics%20Worksheet%20Solutions.pdf),
     [recording](https://www.youtube.com/watch?v=tk0kx9SmuUc)
--   Term 1 Week 7 - Honours Math Talk: An Exploration into Graph Theory, Coding Theory and Bianry Matriods:
-    [slides](mathematics/2026/Honours_Talk_Slides_RyanOng.pdf),
-    [recording](https://www.youtube.com/watch?v=13UpLqwrYqs)
 -   Term 1 Week 9 - Number Theory and Cryptography:
     [slides](mathematics/2026/Number%20Theory%20and%20Cryptography%20Slides.pdf),
     [problems](mathematics/2026/Number%20Theory%20Workshop%20Worksheet.pdf),
@@ -42,9 +39,6 @@
     [problems](mathematics/2026/Constructing%20Inequalities%20Workshop%20Worksheet.pdf),
     [solutions](mathematics/2026/Constructing%20Inequalities%20Workshop%20Worksheet%20Solutions.pdf),
     [recording](https://www.youtube.com/live/akF3I7ZxwQ8)
--   Term 2 Week 2 - Honours Math Talk: Distribution and Mixing Properties of Modular Exponentiation:
-    [slides](mathematics/2026/Haibing_Honours_Presentation__CPMSOC_.pdf),
-    [recording](https://www.youtube.com/live/dzQC69pyB9k)
 -   Term 2 Week 4 - Markov Chains:
     [slides](mathematics/2026/Markov%20Chains%20Workshop.pdf),
     [problems](mathematics/2026/Markov%20Chains%20Worksheet.pdf),
@@ -58,9 +52,6 @@
     [problems](mathematics/2026/Linear%20Algebra%20Worksheet.pdf),
     [solutions](mathematics/2026/Linear%20Algebra%20Worksheet%20Solutions.pdf),
     [recording](https://www.youtube.com/watch?v=bdqalLufW1A)
--   Term 2 Week 10 - Entropy in Combinatorics Talk:
-    [slides](mathematics/2026/Entropy_in_combinatorics%20(qr-code).pdf),
-    [recording](https://youtube.com/live/WIxo4XEL5a4)
 -   Term 2 Week 10 - The Graph Theory Connection in Competitive Mathematics:
     [slides](mathematics/2026/Graph%20Theory%20Workshop%20Slides.pdf),
     [problems](mathematics/2026/Graph%20Theory%20Worksheet.pdf),
@@ -81,9 +72,6 @@
     [slides](mathematics/2026/2026_CPMSoc_Integration.pdf),
     [worksheet](mathematics/2026/Workshop_Worksheets_CPMSoc_Math_2026.pdf),
     [recording](https://www.youtube.com/watch?v=l1D-N2lT4sU)
--   Term 3 Week 9 - How FFT Works CPMSoc x ELSoc Talk
-    [slides](mathematics/2026/How_FFT_Works_CPMSoc_x_ELSoc.pdf),
-    [recording](https://www.youtube.com/live/Sg-MFikam5M)
 -   Term 3 Week 10 - Generating Function Workshop
     [slides](mathematics/2026/Generating%20Function%20Workshop%20Slides.pdf),
     [problems](mathematics/2026/Generating%20Function%20Worksheet.pdf),
@@ -103,19 +91,6 @@
 - [Week 6](mathematics/2026/POTW/2026%20Problem%20of%20the%20Week%20VI.pdf)
 - [Week 7](mathematics/2026/POTW/2026%20Problem%20of%20the%20Week%20VII.pdf)
 
-# Math Circles 2026
-- Term 2 Week 9: [problems](mathematics/2026/Math%20Circles/T2W9%20Math%20Circle%20Questions.pdf)
-- Term 2 Week 10: [problems](mathematics/2026/Math%20Circles/T2W10%20Math%20Circle%20Questions.pdf)
-- Term 3 Week 1: [problems](mathematics/2026/Math%20Circles/T3W1%20Math%20Circle%20Questions.pdf), [solutions](mathematics/2026/Math%20Circles/T3W1%20Math%20Circle%20Solutions.pdf)
-- Term 3 Week 2: [problems](mathematics/2026/Math%20Circles/T3W2%20Math%20Circle%20Questions.pdf), [solutions](mathematics/2026/Math%20Circles/T3W2%20Math%20Circle%20Solutions.pdf)
-- Term 3 Week 3: [problems](mathematics/2026/Math%20Circles/T3W3%20Math%20Circle%20Questions.pdf), [solutions](mathematics/2026/Math%20Circles/T3W3%20Math%20Circle%20Solutions.pdf)
-- Term 3 Week 4: [problems](mathematics/2026/Math%20Circles/T3W4%20Math%20Circle%20Questions.pdf), [solutions](mathematics/2026/Math%20Circles/T3W4%20Math%20Circle%20Solutions.pdf)
-- Term 3 Week 5: [problems](mathematics/2026/Math%20Circles/T3W5%20Math%20Circle%20Questions.pdf), [solutions](mathematics/2026/Math%20Circles/T3W5%20Math%20Circle%20Solutions.pdf)
-- Term 3 Week 6: [problems](mathematics/2026/Math%20Circles/T3W6%20Math%20Circle%20Questions.pdf), [solutions](mathematics/2026/Math%20Circles/T3W6%20Math%20Circle%20Solutions.pdf)
-- Term 3 Week 7: [problems](mathematics/2026/Math%20Circles/T3W7%20Math%20Circle%20Questions.pdf), [solutions](mathematics/2026/Math%20Circles/T3W7%20Math%20Circle%20Solutions.pdf)
-- Term 3 Week 8: [problems](mathematics/2026/Math%20Circles/T3W8%20Math%20Circle%20Questions.pdf), [solutions](mathematics/2026/Math%20Circles/T3W8%20Math%20Circle%20Solutions.pdf)
-- Term 3 Week 9: [problems](mathematics/2026/Math%20Circles/T3W9%20Math%20Circle%20Questions.pdf), [solutions](mathematics/2026/Math%20Circles/T3W9%20Math%20Circle%20Solutions.pdf)
-- Term 3 Week 10: [problems](mathematics/2026/Math%20Circles/T3W10%20Math%20Circle%20Questions.pdf), [solutions](mathematics/2026/Math%20Circles/T3W10%20Math%20Circle%20Solutions.pdf)
 
 # Programming 2025
 -   Term 1 Week 2 - Intro to Competitive Programming:

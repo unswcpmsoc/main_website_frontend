@@ -1,35 +1,6 @@
 <script lang="ts">
     import CPMSOC_Logo from '$lib/assets/CPMSoc_Logo_With_Text_Baked.svg';
-    import DiscordLogo from '$lib/assets/navigation/Discord_Logo.svg';
-    import FacebookLogo from '$lib/assets/navigation/Facebook_Logo.svg';
-    import InstagramLogo from '$lib/assets/navigation/Instagram_Logo.svg';
-
-    const links = [
-        {
-            title: "Resources",
-            items: [
-                { name: "Blog", href: "/blog" },
-                { name: "CP101", href: "/cp101" },
-                { name: "CM101", href: "/cm101" }
-            ]
-        },
-        {
-            title: "Competitions",
-            items: [
-                { name: "Workshops", href: "/workshops" },
-                { name: "Competitions", href: "/competitions" }
-            ]
-        },
-        {
-            title: "About Us",
-            items: [
-                { name: "Contact", href: "/contact" },
-                { name: "Constitution", href: "/constitution" },
-                { name: "Grievances", href: "/grievances" },
-                { name: "Sponsors", href: "/sponsors" }
-            ]
-        }
-    ];
+    import { navItems, socialLinks } from '$lib/navigation';
 </script>
 
 <footer class="w-full bg-[#f8f8f8] text-black font-mono pt-8 pb-8 px-6 md:px-10">
@@ -44,40 +15,43 @@
             </a>
 
             <div class="flex items-center gap-4">
-                <a href="https://www.facebook.com/CPMSoc/" target="_blank" rel="noreferrer" class="hover:opacity-70 transition-opacity">
-                    <img src={FacebookLogo} alt="Facebook" class="size-8" />
-                </a>
-                <a href="https://www.instagram.com/cpmsoc_unsw/" target="_blank" rel="noreferrer" class="hover:opacity-70 transition-opacity">
-                    <img src={InstagramLogo} alt="Instagram" class="size-8" />
-                </a>
-                <a href="https://discord.com/invite/9uxgxHY3pP" target="_blank" rel="noreferrer" class="hover:opacity-70 transition-opacity">
-                    <img src={DiscordLogo} alt="Discord" class="size-8" />
-                </a>
+                {#each socialLinks as social (social.name)}
+                    <a
+                        href={social.href}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        class="hover:opacity-70 transition-opacity"
+                    >
+                        <img src={social.icon} alt={social.name} class="size-8" />
+                    </a>
+                {/each}
             </div>
         </div>
 
         <div class="flex flex-col lg:flex-row gap-8 lg:gap-20 w-full lg:w-auto">
-
-            <div class="flex flex-col">
-                <a href="/" class="hidden lg:block text-lg font-bold hover:underline">Home</a>
-            </div>
-
-            {#each links as column}
-                <div class="hidden lg:block flex-col border-b border-black/10 lg:border-none">
-
-                    <div class="hidden lg:block">
-                        <h3 class="text-lg font-bold mb-4">{column.title}</h3>
-                        <ul class="flex flex-col gap-3">
-                            {#each column.items as link}
-                                <li>
-                                    <a href={link.href} class="hover:underline opacity-80 hover:opacity-100 transition-opacity">
-                                        {link.name}
-                                    </a>
-                                </li>
-                            {/each}
-                        </ul>
+            {#each navItems as entry (entry.title)}
+                {#if 'href' in entry}
+                    <div class="flex flex-col">
+                        <a href={entry.href} class="hidden lg:block text-lg font-bold hover:underline">
+                            {entry.title}
+                        </a>
                     </div>
-                </div>
+                {:else}
+                    <div class="hidden lg:block flex-col border-b border-black/10 lg:border-none">
+                        <div class="hidden lg:block">
+                            <h3 class="text-lg font-bold mb-4">{entry.title}</h3>
+                            <ul class="flex flex-col gap-3">
+                                {#each entry.items as link (link.href)}
+                                    <li>
+                                        <a href={link.href} class="hover:underline opacity-80 hover:opacity-100 transition-opacity">
+                                            {link.title}
+                                        </a>
+                                    </li>
+                                {/each}
+                            </ul>
+                        </div>
+                    </div>
+                {/if}
             {/each}
         </div>
     </div>

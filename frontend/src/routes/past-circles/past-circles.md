@@ -1,0 +1,13 @@
+# Math Circles 2026
+- Term 2 Week 9: [problems](/workshops/mathematics/2026/Math%20Circles/T2W9%20Math%20Circle%20Questions.pdf)
+- Term 2 Week 10: [problems](/workshops/mathematics/2026/Math%20Circles/T2W10%20Math%20Circle%20Questions.pdf)
+- Term 3 Week 1: [problems](/workshops/mathematics/2026/Math%20Circles/T3W1%20Math%20Circle%20Questions.pdf), [solutions](/workshops/mathematics/2026/Math%20Circles/T3W1%20Math%20Circle%20Solutions.pdf)
+- Term 3 Week 2: [problems](/workshops/mathematics/2026/Math%20Circles/T3W2%20Math%20Circle%20Questions.pdf), [solutions](/workshops/mathematics/2026/Math%20Circles/T3W2%20Math%20Circle%20Solutions.pdf)
+- Term 3 Week 3: [problems](/workshops/mathematics/2026/Math%20Circles/T3W3%20Math%20Circle%20Questions.pdf), [solutions](/workshops/mathematics/2026/Math%20Circles/T3W3%20Math%20Circle%20Solutions.pdf)
+- Term 3 Week 4: [problems](/workshops/mathematics/2026/Math%20Circles/T3W4%20Math%20Circle%20Questions.pdf), [solutions](/workshops/mathematics/2026/Math%20Circles/T3W4%20Math%20Circle%20Solutions.pdf)
+- Term 3 Week 5: [problems](/workshops/mathematics/2026/Math%20Circles/T3W5%20Math%20Circle%20Questions.pdf), [solutions](/workshops/mathematics/2026/Math%20Circles/T3W5%20Math%20Circle%20Solutions.pdf)
+- Term 3 Week 6: [problems](/workshops/mathematics/2026/Math%20Circles/T3W6%20Math%20Circle%20Questions.pdf), [solutions](/workshops/mathematics/2026/Math%20Circles/T3W6%20Math%20Circle%20Solutions.pdf)
+- Term 3 Week 7: [problems](/workshops/mathematics/2026/Math%20Circles/T3W7%20Math%20Circle%20Questions.pdf), [solutions](/workshops/mathematics/2026/Math%20Circles/T3W7%20Math%20Circle%20Solutions.pdf)
+- Term 3 Week 8: [problems](/workshops/mathematics/2026/Math%20Circles/T3W8%20Math%20Circle%20Questions.pdf), [solutions](/workshops/mathematics/2026/Math%20Circles/T3W8%20Math%20Circle%20Solutions.pdf)
+- Term 3 Week 9: [problems](/workshops/mathematics/2026/Math%20Circles/T3W9%20Math%20Circle%20Questions.pdf), [solutions](/workshops/mathematics/2026/Math%20Circles/T3W9%20Math%20Circle%20Solutions.pdf)
+- Term 3 Week 10: [problems](/workshops/mathematics/2026/Math%20Circles/T3W10%20Math%20Circle%20Questions.pdf), [solutions](/workshops/mathematics/2026/Math%20Circles/T3W10%20Math%20Circle%20Solutions.pdf)
