@@ -55,7 +55,11 @@
                             <NavigationMenu.Content
                                 class="data-[motion=from-end]:animate-enter-from-right data-[motion=from-start]:animate-enter-from-left data-[motion=to-end]:animate-exit-to-right data-[motion=to-start]:animate-exit-to-left absolute left-0 top-0 w-full sm:w-auto"
                             >
-                                <ul class="grid gap-3 p-3 w-[400px] sm:p-6">
+                                <ul
+                                    class="grid gap-3 p-4 {entry.items.length > 4
+                                        ? 'w-[560px] grid-cols-2'
+                                        : 'w-[400px]'}"
+                                >
                                     {#each entry.items as item (item.href)}
                                         <li>
                                             <NavigationMenu.Link
@@ -84,9 +88,9 @@
                 </NavigationMenu.Indicator>
             </NavigationMenu.List>
 
-            <div class="perspective-[2000px] absolute left-0 top-full flex w-full justify-center">
+            <div class="perspective-[2000px] absolute right-0 top-full flex justify-end">
                 <NavigationMenu.Viewport
-                    class="text-popover-foreground bg-background data-[state=closed]:animate-scale-out data-[state=open]:animate-scale-in relative mt-2.5 h-[var(--bits-navigation-menu-viewport-height)] w-full origin-[top_center] overflow-hidden rounded-md border shadow-lg transition-[width,_height] duration-200 sm:w-[var(--bits-navigation-menu-viewport-width)]"
+                    class="text-popover-foreground bg-background data-[state=closed]:animate-scale-out data-[state=open]:animate-scale-in relative mt-2.5 h-[var(--bits-navigation-menu-viewport-height)] w-full shrink-0 origin-[top_center] overflow-hidden rounded-md border shadow-lg transition-[width,_height] duration-200 sm:w-[var(--bits-navigation-menu-viewport-width)]"
                 />
             </div>
         </NavigationMenu.Root>
