@@ -11,7 +11,7 @@
 </script>
 
 <section id="get-started" class="relative isolate w-full scroll-mt-28 overflow-hidden bg-night text-cream">
-    <Picture name="evening" class="-z-10" values={() => ({ uSun: [0.5, 0.47, 1], uShift: 2.1, uHigh: 0.42 })} />
+    <Picture name="evening" class="-z-10" values={({ w, h }) => ({ uSun: w > h ? [0.5, 0.47, 1] : [0.82, 0.6, 1], uShift: 2.1, uHigh: 0.42 })} />
 
     <div class="mx-auto flex max-w-[1500px] flex-col items-center px-6 pt-20 text-center md:pt-24">
         <h2 class="text-6xl font-semibold tracking-[-.035em] md:text-8xl" use:rise>Get Started</h2>

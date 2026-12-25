@@ -59,7 +59,7 @@ void main(){
 export const DISH = `
 uniform float uLow, uSide;
 void main(){
-	vec2 p = (gl_FragCoord.xy - uRes * vec2(uSide, uLow)) / (uRes.y * .5) / min(1., uRes.x / uRes.y * .82);
+	vec2 p = (gl_FragCoord.xy - uRes * vec2(uSide, uLow)) / (uRes.y * .5) / min(1., uRes.x / uRes.y * 1.12);
 	float s = speck(), R = .74, q = .30;
 	vec2 e = vec2(p.x, p.y / q); float r = length(e) / R, a = atan(e.y, e.x);
 	vec3 c = vec3(.050, .034, .098) + .010 * s;
@@ -181,7 +181,7 @@ void main(){
 	c = mix(c, vec3(.94, .48, .86), smoothstep(.42, .72, L + .10 * s));
 	c = mix(c, vec3(.98, .88, .93), smoothstep(.72, .96, L + .08 * s));
 	c = mix(c, vec3(1., .54, .42), smoothstep(.60, .82, M + .06 * s) * .8);
-	c *= mix(vec3(1.), vec3(.20, .15, .30), uDeep * (.22 + .78 * smoothstep(.80, .22, u.x)));
+	c *= mix(vec3(1.), vec3(.20, .15, .30), uDeep * (.22 + .78 * (a < 1. ? smoothstep(.38, .56, u.y) : smoothstep(.80, .22, u.x))));
 	if (uWaves > .5){
 		for (int i = 0; i < 2; i++){
 			float n = float(i), k = 4.2 + n * .7, ph = uT * (.32 - .56 * n) + n * 2., x = u.x * a, amp = .27 - .05 * n;
@@ -197,7 +197,7 @@ void main(){
 /** A spiral galaxy seen aslant, strewn from specks. */
 export const GALAXY = `
 void main(){
-	vec2 p = (gl_FragCoord.xy - uRes * vec2(.62, .48)) / (min(uRes.y, uRes.x * .8) * 1.05); float s = speck();
+	vec2 p = (gl_FragCoord.xy - uRes * vec2(.76, .60)) / (min(uRes.y, uRes.x * .8) * 1.05); float s = speck();
 	p = rot(-.32) * p; p += uPtr.xy * uPtr.z * vec2(.010, .006); p.y *= 2.1;
 	float r = length(p), a = atan(p.y, p.x);
 	float swirl = a + 2.35 * log(r + .035) - uT * .045;

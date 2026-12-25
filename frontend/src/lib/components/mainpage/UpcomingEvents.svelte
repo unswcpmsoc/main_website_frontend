@@ -91,7 +91,7 @@
     let chosen = $state(-1)
 
     let dish = $derived.by(() => {
-        const r = (h / 2) * Math.min(1, (w / h) * 0.82) * 0.74
+        const r = (h / 2) * Math.min(1, (w / h) * 1.12) * 0.74
         return { x: w * 0.5, y: h * (1 - LOW), r }
     })
     let marbles = $derived.by(() => {
@@ -241,6 +241,7 @@
     .marble.chosen { box-shadow: 0 0 0 3px #fff3df, 0 0 40px 8px rgb(255 160 130 / .8); }
     .tag { position: absolute; left: 50%; bottom: calc(100% + 12px); translate: -50% 0; width: max-content; max-width: 240px; padding: .45rem .75rem; background: #f8eedd; color: #180e2c; font-size: .85rem; line-height: 1.3; text-align: center; opacity: 0; pointer-events: none; transition: opacity .15s; }
     .marble.chosen .tag { opacity: 1; }
-    .row { transition: background-color .25s; background: linear-gradient(90deg, rgb(255 138 114 / .16), transparent 70%) no-repeat 0 0 / 0 100%; transition: background-size .35s, padding .35s; }
+    @media (max-width: 640px) { .marble { width: 20px; height: 20px; margin: -15px 0 0 -10px; } }
+    .row { background: linear-gradient(90deg, rgb(255 138 114 / .16), transparent 70%) no-repeat 0 0 / 0 100%; transition: background-size .35s, padding .35s; }
     .row.lit { background-size: 100% 100%; padding-left: 1rem; }
 </style>
