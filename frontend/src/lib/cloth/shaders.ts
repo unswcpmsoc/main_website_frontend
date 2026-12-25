@@ -2,7 +2,7 @@
 // it is turned into ink, blue, sky and white. That is what makes the glows crumble
 // into dots at their edge instead of fading out smoothly.
 
-const COMMON = `
+export const COMMON = `
 uniform float uDot, uDay;
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 // specks one and a half to three dots wide that hold still, like the grain of a painting; -1..1
@@ -125,11 +125,11 @@ void main(){
 	o = vec4(c * a, a);
 }`;
 
-/** A ball that rides on the wave. */
+/** A ball on the wave or on the cloth; uDeep puts it behind the folds that lie before it. */
 export const BALL_VERTEX = `#version 300 es
 precision highp float;
-uniform vec2 uRes; uniform vec3 uBall; out vec2 q;
-void main(){ vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; q = c * 3.; vec2 s = uBall.xy + q * uBall.z; gl_Position = vec4((s / uRes * 2. - 1.) * vec2(1., -1.), 0., 1.); }`;
+uniform vec2 uRes; uniform vec3 uBall; uniform float uDeep; out vec2 q;
+void main(){ vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; q = c * 3.; vec2 s = uBall.xy + q * uBall.z; gl_Position = vec4((s / uRes * 2. - 1.) * vec2(1., -1.), uDeep, 1.); }`;
 export const BALL_FRAGMENT = `#version 300 es
 precision highp float;
 in vec2 q; uniform float uHot, uBallSize; out vec4 o;

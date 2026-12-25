@@ -1,6 +1,7 @@
 // One lit, ruled sheet in four shapes: a heaving cloth, a thin wave, two peaks and a flower of folds.
 // Every scene has its own canvas that lies in the page and scrolls with it.
 
+import { Program } from '$lib/gl';
 import { BALL_FRAGMENT, BALL_VERTEX, CLOTH_FRAGMENT, CLOTH_VERTEX, FLOWER_FRAGMENT, FULL_VERTEX, GLOW_FRAGMENT, POSES } from './shaders';
 
 const N = 168; // squares of the mesh each way
@@ -22,44 +23,24 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 // the same wave as in the shader
 const wave = (x: number, t: number) => Math.sin(x * 9.4 + t * 0.55) * 0.58 + Math.sin(x * 16.3 - t * 0.38 + 1) * 0.26 + Math.sin(x * 4.1 + t * 0.2) * 0.16;
 
-type Values = Record<string, number | number[] | Float32Array>;
-class Program {
-	#gl: WebGL2RenderingContext;
-	#p: WebGLProgram;
-	#at = new Map<string, WebGLUniformLocation | null>();
-	constructor(gl: WebGL2RenderingContext, vertex: string, fragment: string, names: string[] = []) {
-		this.#gl = gl;
-		this.#p = gl.createProgram();
-		for (const [kind, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
-			const s = gl.createShader(kind)!;
-			gl.shaderSource(s, text);
-			gl.compileShader(s);
-			gl.attachShader(this.#p, s);
-			if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) console.error(gl.getShaderInfoLog(s));
-		}
-		names.forEach((name, i) => gl.bindAttribLocation(this.#p, i, name));
-		gl.linkProgram(this.#p);
-		if (!gl.getProgramParameter(this.#p, gl.LINK_STATUS) && !gl.isContextLost()) console.error(gl.getProgramInfoLog(this.#p));
-	}
-	set(values: Values) {
-		const gl = this.#gl;
-		gl.useProgram(this.#p);
-		for (const [name, v] of Object.entries(values)) {
-			if (!this.#at.has(name)) this.#at.set(name, gl.getUniformLocation(this.#p, name));
-			const at = this.#at.get(name)!;
-			if (typeof v === 'number') gl.uniform1f(at, v);
-			else if (v instanceof Float32Array || v.length === 4) gl.uniform4fv(at, v);
-			else if (v.length === 3) gl.uniform3fv(at, v);
-			else if (v.length === 2) gl.uniform2fv(at, v);
-			else gl.uniform1i(at, v[0]);
-		}
-	}
-}
+// the same cloth as in the shader: how high it hangs at a point, and where that point lies in the picture
+const height = (x: number, y: number, t: number) =>
+	0.085 * Math.sin(x * 6.4 + y * 2.3 + t * 0.52) + 0.062 * Math.sin(y * 7.6 - x * 2.1 - t * 0.43 + 1.2) + 0.036 * Math.sin((x + y) * 11.5 + t * 0.67) + 0.02 * Math.sin(x * 15 - y * 9 - t * 0.5);
+const seen = ([x, y, z]: number[], t: number) => {
+	const yaw = 0.74 + 0.05 * Math.sin(t * 0.13);
+	const [c, s, C, S] = [Math.cos(yaw), Math.sin(yaw), Math.cos(0.68), Math.sin(0.68)];
+	const [X, Z] = [x * c + z * s, z * c - x * s];
+	return [X, -(y * C - Z * S), y * S + Z * C];
+};
+/** A ball that rolls about on the cloth. */
+interface Roller { x: number; y: number; u: number; v: number; r: number; hot: number }
+const ROLLERS = [[-0.3, 0.1, 1.5, 1], [0.12, -0.28, 1, 0], [0.3, 0.22, 1.25, 1], [-0.05, 0.3, 0.9, 0], [0.02, 0.02, 1.7, 0], [0.34, -0.12, 0.85, 1], [-0.22, -0.3, 1.1, 1]];
 
 export class ClothScene {
 	/** which peak is being pointed at: 0 none, 1 left, 2 right */
 	lift = 0;
 	balls: Ball[] = [];
+	#rollers: Roller[] = ROLLERS.map(([x, y, r, hot]) => ({ x, y, u: 0, v: 0, r, hot }));
 	#gl: WebGL2RenderingContext;
 	#canvas: HTMLCanvasElement;
 	#pose: Pose;
@@ -189,6 +170,7 @@ export class ClothScene {
 		this.#age += Math.min(gap, 0.4); // by the clock, also where frames are rare
 		if (this.#moving) {
 			this.#time += dt;
+			if (this.#pose === 'cloth') this.#roll(dt);
 			// a slow machine gets a coarser picture rather than a jerky one
 			this.#slow = mix(this.#slow, gap > 0.024 && gap < 0.2 ? 1 : 0, 0.03);
 			if (this.#slow > 0.75 && this.#scale > 1) {
@@ -210,6 +192,38 @@ export class ClothScene {
 		if (this.#moving && (this.#pose !== 'air' || this.#age < 1.5 || Math.abs(this.#day - this.#dayGoal) > 0.002)) this.#request = requestAnimationFrame(this.#frame);
 		else this.#last = 0;
 	};
+
+	/** Downhill along the cloth, off the rim and off one another. */
+	#roll(dt: number) {
+		const t = this.#time;
+		for (const a of this.#rollers) {
+			const e = 0.004;
+			a.u -= ((height(a.x + e, a.y, t) - height(a.x - e, a.y, t)) / (2 * e)) * 0.55 * dt;
+			a.v -= ((height(a.x, a.y + e, t) - height(a.x, a.y - e, t)) / (2 * e)) * 0.55 * dt;
+			const rim = (x: number) => (Math.abs(x) > 0.4 ? -Math.sign(x) * (Math.abs(x) - 0.4) * 22 * dt : 0);
+			a.u += rim(a.x);
+			a.v += rim(a.y);
+			for (const b of this.#rollers) {
+				const [dx, dy] = [a.x - b.x, a.y - b.y];
+				const far = Math.hypot(dx, dy);
+				const room = 0.0165 * (a.r + b.r);
+				if (a !== b && far < room && far > 0) (a.u += (dx / far) * (room - far) * 40 * dt), (a.v += (dy / far) * (room - far) * 40 * dt);
+			}
+			const slow = Math.exp(-dt * 0.55);
+			a.x = Math.max(-0.49, Math.min(0.49, a.x + (a.u *= slow) * dt));
+			a.y = Math.max(-0.49, Math.min(0.49, a.y + (a.v *= slow) * dt));
+		}
+	}
+
+	#sway(x: number, y: number) {
+		let d = 0;
+		for (let k = 0; k < 24; k += 4) {
+			const [dx, dy, old, deep] = this.#drops.subarray(k, k + 4);
+			const far = Math.hypot(x - dx, y - dy) - old * 380;
+			d += deep * Math.exp(-old * 1.7) * Math.exp((-far * far) / 9000) * Math.cos(far / 42);
+		}
+		return d;
+	}
 
 	#draw() {
 		const gl = this.#gl;
@@ -259,6 +273,27 @@ export class ClothScene {
 			uLift: this.#lifted, 'uDrops[0]': this.#drops, uAlpha: entered
 		});
 		gl.drawElements(gl.TRIANGLES, this.#count, gl.UNSIGNED_SHORT, 0);
+
+		if (pose === 'cloth') {
+			gl.bindVertexArray(this.#none);
+			gl.depthMask(false);
+			const t = this.#time;
+			const size = box.w * 0.86;
+			for (const ball of this.#rollers) {
+				const e = 0.004;
+				const slope = [height(ball.x + e, ball.y, t) - height(ball.x - e, ball.y, t), height(ball.x, ball.y + e, t) - height(ball.x, ball.y - e, t)].map((v) => v / (2 * e));
+				const long = Math.hypot(slope[0], 1, slope[1]);
+				const r = ball.r * 0.0125;
+				// the ball lies on the cloth, so its middle is one radius away from it
+				const p = seen([ball.x - (slope[0] / long) * r, height(ball.x, ball.y, t) + r / long, ball.y - (slope[1] / long) * r], t).map((v) => v * size);
+				const d = this.#sway(box.x + p[0], box.y + p[1]);
+				const [X, Y, Z] = [box.x + p[0], box.y + p[1] - d * 0.75, p[2] + d];
+				const k = 1700 / (1700 - Z);
+				this.#ball.set({ ...all, uBall: [W / 2 + (X - W / 2) * k, H / 2 + (Y - H / 2) * k, r * size * k * entered], uBallSize: r * size * k * this.#scale, uHot: ball.hot * 0.62, uDeep: -(Z + r * size * 0.6) / 4000 });
+				gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+			}
+			gl.depthMask(true);
+		}
 		gl.disable(gl.DEPTH_TEST);
 
 		if (pose === 'wave') {
@@ -266,14 +301,9 @@ export class ClothScene {
 			for (const ball of this.balls) {
 				const x = box.x + (ball.at - 0.5) * box.w;
 				const y = box.y - wave(ball.at, this.#time) * box.h * 0.5;
-				let d = 0;
-				for (let k = 0; k < 24; k += 4) {
-					const [dx, dy, old, deep] = this.#drops.subarray(k, k + 4);
-					const far = Math.hypot(x - dx, y - dy) - old * 380;
-					d += deep * Math.exp(-old * 1.7) * Math.exp((-far * far) / 9000) * Math.cos(far / 42);
-				}
+				const d = this.#sway(x, y);
 				const r = (ball.big ? 13 : 9) * entered;
-				this.#ball.set({ ...all, uBall: [x, y - d * 0.75 - r * 0.86, r], uBallSize: r * this.#scale, uHot: ball.hot ? 1 : 0 });
+				this.#ball.set({ ...all, uBall: [x, y - d * 0.75 - r * 0.86, r], uBallSize: r * this.#scale, uHot: ball.hot ? 1 : 0, uDeep: 0 });
 				gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 			}
 		}

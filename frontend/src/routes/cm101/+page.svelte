@@ -4,7 +4,7 @@
     import CompetitiveMathematicsHeaderImage from '$lib/assets/resources/CompetitiveMathematicsHeaderImage.webp'
 </script>
 
-<PageHead title="CM101" />
+<PageHead title="CM101" figure="knot" />
 
 <Reading>
 

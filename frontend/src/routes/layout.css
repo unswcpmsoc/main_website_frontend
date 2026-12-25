@@ -106,6 +106,8 @@
 
 /* Pages dissolve into one another */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .24s; animation-timing-function: var(--ease); }
+/* the other theme spreads from its button instead */
+[data-turning]::view-transition-old(root), [data-turning]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 @media (prefers-reduced-motion: reduce) {
     ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

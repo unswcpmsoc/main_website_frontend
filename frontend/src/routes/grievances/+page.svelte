@@ -4,7 +4,7 @@
     const grievanceFormUrl = "https://docs.google.com/forms/d/e/1FAIpQLSfWOeoL3eoaZV9AVT4z4oYAr48_NeVAkcIK4yHKfR4m372YvA/viewform?usp=header";
 </script>
 
-<PageHead title="Grievance Resolution Policy and Procedure" />
+<PageHead title="Grievance Resolution Policy and Procedure" figure="rings" />
 
 <Reading>
 

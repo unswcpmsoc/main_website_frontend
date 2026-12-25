@@ -3,7 +3,7 @@
     import Reading from '$lib/ui/Reading.svelte'
 </script>
 
-<PageHead title="Constitution" />
+<PageHead title="Constitution" figure="lattice" />
 
 <Reading>
 

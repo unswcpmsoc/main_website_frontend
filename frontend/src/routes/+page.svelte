@@ -1,7 +1,11 @@
 <script lang="ts">
     import { onMount } from 'svelte'
     import Cloth from '$lib/cloth/Cloth.svelte'
+    import Figure from '$lib/figure/Figure.svelte'
     import { fetchUpcoming, formatWhen, type Upcoming } from '$lib/home/events'
+    import Atlas from '$lib/ui/Atlas.svelte'
+    import Formulas from '$lib/ui/Formulas.svelte'
+    import Typed from '$lib/ui/Typed.svelte'
     import { DISCORD, FACEBOOK, INSTAGRAM } from '$lib/ui/links'
 
     let upcoming = $state<Upcoming | null>(null)
@@ -46,7 +50,7 @@
         <Cloth class="scene" pose="cloth" at={() => places[0]} />
         <div bind:this={places[0]} class="hero-cloth"></div>
         <div class="wrap">
-            <p class="code">#include &lt;math.h&gt;</p>
+            <p class="code"><Typed text="#include <math.h>" /></p>
             <h1 class="display mt-4">UNSW CPMSoc</h1>
             <p class="lede mt-6 max-w-[32rem]">
                 Hi! We're the UNSW Competitive Programming and Mathematics Society,
@@ -60,9 +64,11 @@
         </div>
     </section>
 
+    <Formulas />
+
     <section id="upcoming-events" class="wrap events">
         <Cloth class="scene" pose="wave" at={() => places[1]} glow={0.42} {balls} />
-        <div class="flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
+        <div class="events-head">
             <div>
                 <h2 class="title">Upcoming Events</h2>
                 {#if !upcoming}
@@ -72,13 +78,14 @@
                 {:else if !events.length}
                     <p class="lede mt-4">No upcoming events listed yet — check back soon.</p>
                 {/if}
-            </div>
             {#if upcoming?.google || upcoming?.ics}
-                <div class="flex flex-wrap items-center gap-x-6 gap-y-4">
+                <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
                     {#if upcoming.google}<a href={upcoming.google} target="_blank" rel="noreferrer noopener" class="button quiet">Add to Google Calendar</a>{/if}
                     {#if upcoming.ics}<a href={upcoming.ics} target="_blank" rel="noreferrer noopener" class="link">Add to other calendar (ICS)</a>{/if}
                 </div>
             {/if}
+            </div>
+            <Figure name="orbits" glow={0} class="orbits" />
         </div>
 
         <div bind:this={places[1]} bind:clientWidth={wide} class="wave"></div>
@@ -117,12 +124,19 @@
                 CM101 for competitive maths.
             </p>
         </div>
-        <div bind:this={places[2]} class="hills"></div>
+        <div bind:this={places[2]} class="hills">
+            <Figure name="graph" glow={0} class="over left" />
+            <Figure name="knot" glow={0} class="over right" />
+        </div>
         <div class="guides">
             {#each ['CP101', 'CM101'] as guide, i (guide)}
                 <a href="/{guide.toLowerCase()}" class="button" onpointerenter={() => (lift = i + 1)} onpointerleave={() => (lift = 0)} onfocus={() => (lift = i + 1)} onblur={() => (lift = 0)}>{guide}</a>
             {/each}
         </div>
+    </section>
+
+    <section class="wrap atlas">
+        <Atlas />
     </section>
 
     <section class="wrap updates">
@@ -164,18 +178,25 @@
     /* the pictures lie below all the words and thin out above and below, so that no section has an edge */
     section > :global(.scene) { position: absolute; z-index: -1; left: 50%; top: -64px; width: 100vw; height: calc(100% + 128px); transform: translateX(-50%); mask-image: linear-gradient(transparent, #000 128px, #000 calc(100% - 128px), transparent); }
     .hero > :global(.scene) { top: -112px; height: calc(100% + 176px); mask-image: linear-gradient(#000 calc(100% - 128px), transparent); }
-    .hero { display: flex; align-items: center; min-height: calc(100svh - 112px); padding-bottom: 72px; }
+    .hero { display: flex; align-items: center; min-height: calc(100svh - 208px); padding-bottom: 32px; }
     .hero .wrap { position: relative; }
     .hero-cloth { position: absolute; left: 53%; width: 55%; top: 0; bottom: 3%; }
-    .events { padding-block: 128px; scroll-margin-top: 0; }
-    .wave { height: 190px; margin-top: 72px; }
+    .events { padding-block: 72px 128px; scroll-margin-top: 0; }
+    .events-head { display: grid; gap: 24px; align-items: center; }
+    .events-head :global(.orbits) { display: block; width: 100%; height: 300px; }
+    @media (min-width: 900px) { .events-head { grid-template-columns: 1fr 1fr; gap: 48px; } .events-head :global(.orbits) { height: 380px; } }
+    .wave { height: 190px; margin-top: 24px; }
     .dates { position: relative; height: 24px; margin-top: 20px; font-size: .875rem; color: var(--ink-3); font-variant-numeric: tabular-nums; }
     .dates span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
     .date { color: var(--accent); }
     .list { display: grid; gap: 40px 48px; margin-top: 56px; }
     .when { font-size: .9375rem; color: var(--accent); font-variant-numeric: tabular-nums; }
     .start { padding-block: 128px 96px; scroll-margin-top: 0; }
-    .hills { width: min(100%, 880px); height: 440px; margin: 0 auto; }
+    .hills { position: relative; width: min(100%, 880px); height: 440px; margin: 200px auto 0; }
+    .hills :global(.over) { position: absolute; top: -190px; width: 38%; height: 270px; }
+    .hills :global(.left) { left: 6%; }
+    .hills :global(.right) { right: 6%; }
+    .atlas { padding-block: 96px; }
     .guides { display: grid; grid-template-columns: 1fr 1fr; justify-items: center; max-width: 480px; margin: 32px auto 0; }
     .code { font-family: var(--font-mono); font-size: clamp(.625rem, 2.9vw, .8125rem); line-height: 1.9; color: var(--ink-3); overflow-wrap: anywhere; }
     .updates { display: grid; gap: 48px; align-items: center; padding-block: 128px 64px; }
@@ -186,7 +207,10 @@
         .hero { flex-direction: column-reverse; align-items: stretch; padding-block: 40px 24px; }
         .hero-cloth { position: static; width: min(100%, 480px); height: clamp(340px, 60vw, 440px); margin: 56px auto 0; }
         .wave { height: 120px; }
-        .hills { height: 260px; }
-        .events, .start { padding-block: 88px; }
+        .hills { height: 260px; margin-top: 130px; }
+        .hills :global(.over) { top: -120px; width: 46%; height: 170px; }
+        .hills :global(.left) { left: 0; }
+        .hills :global(.right) { right: 0; }
+        .events { padding-block: 48px 88px; } .start { padding-block: 88px; }
     }
 </style>

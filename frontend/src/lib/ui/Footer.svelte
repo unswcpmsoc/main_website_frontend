@@ -2,11 +2,12 @@
     import Pause from 'phosphor-svelte/lib/Pause'
     import Play from 'phosphor-svelte/lib/Play'
     import { motion } from '$lib/motion.svelte'
+    import BitName from './BitName.svelte'
     import Logo from './Logo.svelte'
     import { DISCORD, FACEBOOK, INSTAGRAM, footer } from './links'
 </script>
 
-<footer class="wrap pb-12 pt-32 text-[.9375rem] text-ink-2">
+<footer class="wrap pb-8 pt-32 text-[.9375rem] text-ink-2">
     <div class="grid gap-12 md:grid-cols-[1fr_auto]">
         <div>
             <a href="/" class="-ml-1 inline-block"><Logo /></a>
@@ -40,3 +41,4 @@
         </div>
     </div>
 </footer>
+<div class="overflow-hidden pb-8"><BitName /></div>
