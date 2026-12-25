@@ -5,14 +5,13 @@
     import type { FigureName } from './figures'
     import { FigureScene } from './scene'
 
-    // `word` is what the figure unwinds into while `writes` is on
-    let { name, word = '', writes = false, class: extra = '' }: { name: FigureName; word?: string; writes?: boolean; class?: string } = $props()
+    let { name, class: extra = '' }: { name: FigureName; class?: string } = $props()
 
     let canvas: HTMLCanvasElement
     let scene: FigureScene | null = $state.raw(null)
 
     onMount(() => {
-        scene = FigureScene.create(canvas, name, word)
+        scene = FigureScene.create(canvas, name)
         return () => scene?.destroy()
     })
     $effect(() => {
@@ -21,10 +20,6 @@
         scene.theme = day
         scene.moving = on
         scene.figure = figure
-    })
-    $effect(() => {
-        const on = writes
-        if (scene) scene.writes = on
     })
 </script>
 

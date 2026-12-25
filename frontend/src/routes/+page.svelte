@@ -8,8 +8,6 @@
 
     let upcoming = $state<Upcoming | null>(null)
     let pointed = $state(-1) // the event pointed at
-    let written = $state('') // the guide whose figure writes its name
-    let touched = 0
     let places: HTMLElement[] = $state([])
 
     onMount(() => {
@@ -19,7 +17,7 @@
     const events = $derived(upcoming?.events ?? [])
     // every event is a hill of the land beside them
     const hills = $derived(events.length ? events.slice(0, 6).map((_, i) => +(i === pointed)) : [0, 0])
-    const guides = [{ name: 'CP101', figure: 'hilbert' }, { name: 'CM101', figure: 'knot' }] as const
+    const guides = [{ name: 'CP101', figure: 'sorting' }, { name: 'CM101', figure: 'incircle' }] as const
 </script>
 
 <div class="relative z-10">
@@ -94,15 +92,9 @@
         </div>
         <div bind:this={places[3]} class="guides">
             {#each guides as { name, figure } (name)}
-                <div
-                    class="guide"
-                    onpointerenter={(e) => e.pointerType !== 'touch' && (written = name)}
-                    onpointerleave={(e) => e.pointerType !== 'touch' && (written = '')}
-                    onpointerdown={(e) => (touched = e.clientX)}
-                    onpointerup={(e) => e.pointerType === 'touch' && Math.abs(e.clientX - touched) < 10 && (written = written === name ? '' : name)}
-                >
-                    <Figure name={figure} word={name} writes={written === name} class="figure" />
-                    <a href="/{name.toLowerCase()}" class="button" onfocus={() => (written = name)} onblur={() => (written = '')}>{name}</a>
+                <div class="guide">
+                    <Figure name={figure} class="figure" />
+                    <a href="/{name.toLowerCase()}" class="button">{name}</a>
                 </div>
             {/each}
         </div>

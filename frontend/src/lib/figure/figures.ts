@@ -1,12 +1,16 @@
 // The figures of the site: surfaces out of mathematics, each given as a great many points spread
 // evenly over it. The scene draws them as an engraver would, with nothing but fine dots.
 
+import { CENTRE, COLUMNS, INNER, ROUND, SIDES, columnHeight } from './moves';
+
 type P = [number, number, number];
 
 /** Eight numbers a point: place, how far along the figure it lies (0..1), normal, kind. */
 export type Dots = Float32Array;
 /** solid hides what lies behind it, a ripple also moves, a cloud is only a crowd of points */
 const SOLID = 0, RIPPLE = 1, CLOUD = 2;
+/** and the parts the scene moves about: column 10 + i; side 30 + i and corner 33 + i of a triangle */
+const COLUMN = 10, SIDE = 30;
 
 const TAU = Math.PI * 2;
 const { sin, cos, sqrt, abs, floor, hypot } = Math;
@@ -104,48 +108,52 @@ function attractor(n: number): Dots {
 	return out;
 }
 
-/** CP101: one line that passes through every cell of a cube, after Hilbert */
-function hilbert(n: number): Dots {
-	const bits = 2;
-	const cells: P[] = [];
-	for (let h = 0; h < 1 << (3 * bits); h++) {
-		const x = [0, 0, 0];
-		for (let b = 0; b < bits; b++) for (let k = 0; k < 3; k++) if ((h >> (3 * (bits - 1 - b) + 2 - k)) & 1) x[k] |= 1 << (bits - 1 - b);
-		// Skilling's way from the count along the line to the place
-		const t = x[2] >> 1;
-		for (let i = 2; i > 0; i--) x[i] ^= x[i - 1];
-		x[0] ^= t;
-		for (let q = 2; q !== 1 << bits; q <<= 1)
-			for (let i = 2; i >= 0; i--) {
-				if (x[i] & q) x[0] ^= q - 1;
-				else {
-					const s = (x[0] ^ x[i]) & (q - 1);
-					x[0] ^= s;
-					x[i] ^= s;
-				}
-			}
-		cells.push(x.map((v) => (v - 1.5) * 0.4) as P);
+/** CP101: columns that are being sorted. Every column is made where it stands on its own; the scene moves it. */
+function sorting(n: number): Dots {
+	const out = new Float32Array(n * 8);
+	const r = 0.106;
+	const areas = Array.from({ length: COLUMNS }, (_, i) => columnHeight(i) + r / 2); // the side, and the lid
+	const total = areas.reduce((a, b) => a + b, 0);
+	for (let k = 0; k < n; k++) {
+		const [u, v, w] = even(k);
+		let s = u * total;
+		let i = 0;
+		while (i < COLUMNS - 1 && s > areas[i]) s -= areas[i++];
+		const [c, d, high] = [cos(v * TAU), sin(v * TAU), columnHeight(i)];
+		const lid = s > high;
+		const far = lid ? r * sqrt(w) : r;
+		out.set([c * far, (lid ? high : s) - 0.78, d * far, i / COLUMNS, ...(lid ? [0, 1, 0] : [c, 0, d]), COLUMN + i], k * 8);
 	}
-	let line = cells;
-	for (let k = 0; k < 4; k++) {
-		const cut: P[] = [line[0]];
-		for (let i = 0; i < line.length - 1; i++) {
-			const [a, b] = [line[i], line[i + 1]];
-			const w = k ? 0.25 : 0.3;
-			cut.push(a.map((v, j) => v + (b[j] - v) * w) as P, a.map((v, j) => v + (b[j] - v) * (1 - w)) as P);
-		}
-		cut.push(line[line.length - 1]);
-		line = cut;
-	}
-	return tubes(n, [line], 0.105, false);
+	return out;
 }
 
-/** CM101: a trefoil knot */
-const knot = (n: number) =>
-	tubes(n, [ring(420, (a) => {
-		const r = 0.6 + 0.27 * cos(3 * a);
-		return [r * cos(2 * a), r * sin(2 * a), 0.36 * sin(3 * a)];
-	})], 0.155);
+/** CM101: a triangle with the circle round it and the circle in it. Its sides are laid between the corners by the scene. */
+function incircle(n: number): Dots {
+	const [side, outer, inner] = [SIDES, 0.062, 0.07];
+	const long = [1.45, 1.45, 1.45, 2 * side, 2 * side, 2 * side];
+	const parts = [...long.map((l) => l * side), TAU * ROUND * outer, TAU * INNER * inner];
+	const total = parts.reduce((a, b) => a + b, 0);
+	const out = new Float32Array(n * 8);
+	for (let k = 0; k < n; k++) {
+		const [u, v] = even(k);
+		let s = u * total;
+		let i = 0;
+		while (i < parts.length - 1 && s > parts[i]) s -= parts[i++];
+		s /= parts[i];
+		const [c, d] = [cos(v * TAU), sin(v * TAU)];
+		if (i < 3) out.set([s, c, d, (i + s) / 3, c, d, 0, SIDE + i], k * 8);
+		else if (i < 6) {
+			const y = 1 - 2 * s;
+			const q = sqrt(1 - y * y);
+			out.set([q * c * side, y * side, q * d * side, (i - 3) / 3, q * c, y, q * d, SIDE + i], k * 8);
+		} else {
+			const [R, r, at] = i === 6 ? [ROUND, outer, [0, 0]] : [INNER, inner, CENTRE];
+			const [x, y] = [cos(s * TAU), sin(s * TAU)];
+			out.set([at[0] + x * (R + c * r), at[1] + y * (R + c * r), d * r, s, x * c, y * c, d, SOLID], k * 8);
+		}
+	}
+	return out;
+}
 
 /** Workshops: balls piled as closely as balls can be, as Kepler guessed and Hales proved */
 function pile(n: number): Dots {
@@ -239,81 +247,12 @@ const bloom = (n: number) =>
 		return [r * sin(a) * cos(b), r * cos(a), r * sin(a) * sin(b)];
 	}, (u, v) => v);
 
-/** The strokes of the letters, one high, standing on the line y = 0. */
-const arc = (x: number, y: number, rx: number, ry: number, from: number, to: number) =>
-	Array.from({ length: 41 }, (_, i) => {
-		const a = ((from + ((to - from) * i) / 40) / 360) * TAU;
-		return [x + rx * cos(a), y + ry * sin(a)];
-	});
-const LETTERS: Record<string, { wide: number; line: number[][] }> = {
-	C: { wide: 0.74, line: arc(0.42, 0.5, 0.42, 0.5, 48, 312) },
-	P: { wide: 0.6, line: [[0, 0], [0, 1], ...arc(0.3, 0.72, 0.3, 0.28, 90, -90), [0, 0.44]] },
-	M: { wide: 0.88, line: [[0, 0], [0, 1], [0.44, 0.28], [0.88, 1], [0.88, 0]] },
-	'1': { wide: 0.27, line: [[0, 0.77], [0.27, 1], [0.27, 0]] },
-	'0': { wide: 0.68, line: arc(0.34, 0.5, 0.34, 0.5, 90, 450) }
-};
-/** A word written with a rope. Dot for dot it runs from end to end like the ropes above, so a figure can unwind into it. */
-export function write(word: string, n: number): Dots {
-	const [thick, gap] = [0.13, 0.38];
-	const letters = [...word].map((c) => LETTERS[c]);
-	const wide = letters.reduce((sum, l) => sum + l.wide + gap, -gap);
-	const size = 2 / (wide + thick * 2);
-	const r = thick * size;
-	// straight pieces of rope, and round ends wherever a stroke stops or turns sharply
-	type Piece = { a: number[]; b: number[]; long: number; letter: number };
-	const pieces: Piece[] = [];
-	let x = -wide / 2;
-	letters.forEach(({ wide, line }, letter) => {
-		const at = line.map((p) => [(x + p[0]) * size, (p[1] - 0.5) * size]);
-		const way = (i: number) => Math.atan2(at[i + 1][1] - at[i][1], at[i + 1][0] - at[i][0]);
-		const closed = hypot(at[0][0] - at[at.length - 1][0], at[0][1] - at[at.length - 1][1]) < 1e-6;
-		at.forEach((p, i) => {
-			const last = i === at.length - 1;
-			if (i === 0 || last ? !closed : cos(way(i) - way(i - 1)) < 0.9) pieces.push({ a: p, b: p, long: 2 * r, letter });
-			if (!last) pieces.push({ a: p, b: at[i + 1], long: hypot(at[i + 1][0] - p[0], at[i + 1][1] - p[1]), letter });
-		});
-		x += wide + gap;
-	});
-	const total = pieces.reduce((sum, p) => sum + p.long, 0);
-	const inside = (p: P, letter: number) =>
-		pieces.some((s) => {
-			if (s.letter !== letter) return false;
-			const [dx, dy] = [s.b[0] - s.a[0], s.b[1] - s.a[1]];
-			const k = Math.max(0, Math.min(1, ((p[0] - s.a[0]) * dx + (p[1] - s.a[1]) * dy) / (dx * dx + dy * dy || 1)));
-			return hypot(p[0] - s.a[0] - dx * k, p[1] - s.a[1] - dy * k, p[2]) < r * 0.97;
-		});
-	const out = new Float32Array(n * 8);
-	for (let i = 0; i < n; i++) {
-		const [u, v] = even(i);
-		let s = u * total;
-		let piece = pieces[0];
-		for (piece of pieces) {
-			if (s <= piece.long) break;
-			s -= piece.long;
-		}
-		const { a, b, long, letter } = piece;
-		const end = a === b;
-		let [p, normal]: P[] = [[0, 0, 0], [0, 0, 1]];
-		// where strokes run into one another only the outside is drawn
-		for (let k = 0; k < 14; k++) {
-			const [e, f] = [((k ? chance(i * 31 + k) : v)) * TAU, k ? chance(i * 17 + k * 7 + 3) : s / long];
-			const [tx, ty] = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
-			const y = 1 - 2 * f;
-			normal = end ? [sqrt(1 - y * y) * cos(e), y, sqrt(1 - y * y) * sin(e)] : [-ty * cos(e), tx * cos(e), sin(e)];
-			const m = end ? 0 : k ? f * long : s;
-			p = [a[0] + tx * m + normal[0] * r, a[1] + ty * m + normal[1] * r, normal[2] * r];
-			if (!inside(p, letter)) break;
-		}
-		out.set([...p, u, ...normal, SOLID], i * 8);
-	}
-	return out;
-}
-
-/** How a figure is made, how far it leans towards the viewer, and how fast it turns. */
+/** How a figure is made, how far it leans towards the viewer, and how fast it turns; one with a front only sways about it. */
+export interface Figure { make: (n: number) => Dots; tilt: number; spin: number; front?: number; /** how much of the dots it needs; fewer dots are drawn stronger */ share?: number }
 export const figures = {
 	attractor: { make: attractor, tilt: 0.3, spin: 0.14 },
-	hilbert: { make: hilbert, tilt: 0.42, spin: 0.16 },
-	knot: { make: knot, tilt: 0.25, spin: 0.22 },
+	sorting: { make: sorting, tilt: 0.34, spin: 0, front: -0.28, share: 0.7 },
+	incircle: { make: incircle, tilt: 0.16, spin: 0, front: 0.12, share: 0.7 },
 	pile: { make: pile, tilt: 0.42, spin: 0.14 },
 	fibres: { make: fibres, tilt: 0.5, spin: 0.16 },
 	ripple: { make: ripple, tilt: 0.72, spin: 0.05 },
@@ -323,5 +262,5 @@ export const figures = {
 	rings: { make: rings, tilt: 0.4, spin: 0.2 },
 	dini: { make: dini, tilt: 0.35, spin: 0.16 },
 	bloom: { make: bloom, tilt: 0.4, spin: 0.15 }
-} satisfies Record<string, { make: (n: number) => Dots; tilt: number; spin: number }>;
+} satisfies Record<string, Figure>;
 export type FigureName = keyof typeof figures;

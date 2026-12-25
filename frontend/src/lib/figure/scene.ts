@@ -1,5 +1,6 @@
 import { Program } from '$lib/gl';
-import { figures, write, type Dots, type FigureName } from './figures';
+import { figures, type Dots, type Figure, type FigureName } from './figures';
+import { SIDES, Sorter, triangle } from './moves';
 
 // Drawn like an engraving: every dot has its own threshold and shows only where the figure is dark
 // enough for it (on white) or light enough (at night). So the shading itself is made of grain.
@@ -7,7 +8,8 @@ const VERTEX = `#version 300 es
 precision highp float;
 in vec4 aP, aN, bP, bN;
 uniform vec2 uRes, uPointer; uniform vec4 uTurn;
-uniform float uTime, uChange, uEnter, uR, uDot, uDay, uWarm, uVeil, uBig, uWord;
+uniform float uTime, uChange, uEnter, uR, uDot, uDay, uWarm, uVeil, uBig, uBold;
+uniform vec4 uColumns[9], uSides[3];
 out vec4 vInk;
 float hash(float n){ return fract(sin(n * 12.9898) * 43758.5453); }
 void ripple(inout vec3 p, inout vec3 n, float on){
@@ -15,14 +17,22 @@ void ripple(inout vec3 p, inout vec3 n, float on){
 	float r = length(p.xz), a = r * 15. - uTime * 1.5, k = .25 * exp(-r * 1.7), y = k * cos(a), s = -1.7 * y - 15. * k * sin(a);
 	p.y = y; vec2 d = p.xz / max(r, 1e-3); n = normalize(vec3(-s * d.x, 1., -s * d.y));
 }
+/** columns go to their places, the sides of the triangle are laid from corner to corner; gives how much a part stands out */
+float act(inout vec3 p, inout vec3 n, float kind){
+	if (kind < 9.5) return 0.;
+	if (kind < 29.5){ vec4 c = uColumns[int(kind - 9.5)]; p += vec3(c.x, 0., c.y); return c.z; }
+	int i = int(kind - 29.5);
+	if (i > 2) { p.xy += uSides[i - 3].xy; return .35; }
+	vec4 s = uSides[i]; vec2 t = normalize(s.zw - s.xy);
+	n = vec3(vec2(-t.y, t.x) * n.x, n.y); p = vec3(mix(s.xy, s.zw, p.x), 0.) + n * ${SIDES}; return .35;
+}
 void main(){
 	float own = hash(float(gl_VertexID % 65536) + .5), other = hash(float(gl_VertexID % 65536) + 7.7);
 	vec3 p = aP.xyz, n = aN.xyz, q = bP.xyz, m = bN.xyz; ripple(p, n, aN.w); ripple(q, m, bN.w);
-	// into a word the dots go one after the other, as if it were written by hand
-	float word = step(.01, uWord), wait = mix(.45, 1.3, word); q *= mix(1., uWord, word);
-	float t = clamp(uChange * (1. + wait) - wait * mix(other, bP.w * .94 + other * .06, word), 0., 1.); t = t * t * (3. - 2. * t);
+	float hot = act(p, n, aN.w), hotter = act(q, m, bN.w);
+	float t = clamp(uChange * 1.45 - .45 * other, 0., 1.); t = t * t * (3. - 2. * t);
 	p = mix(p, q, t) * (1. + .22 * sin(3.14159 * t) * (own - .3)); n = mix(n, m, t);
-	float flow = mix(aP.w, bP.w, step(.5, t)), cloud = mix(step(1.5, aN.w), step(1.5, bN.w), t);
+	float flow = mix(aP.w, bP.w, step(.5, t)), cloud = mix(float(aN.w == 2.), float(bN.w == 2.), t); hot = mix(hot, hotter, t);
 	// the dots come together out of a loose cloud
 	float in_ = clamp(uEnter * 1.5 - .5 * other, 0., 1.); in_ = 1. - pow(1. - in_, 3.); p *= 1. + (1. - in_) * (.12 + .5 * own);
 	p = vec3(p.x * uTurn.x + p.z * uTurn.y, p.y, p.z * uTurn.x - p.x * uTurn.y); n = vec3(n.x * uTurn.x + n.z * uTurn.y, n.y, n.z * uTurn.x - n.x * uTurn.y);
@@ -33,18 +43,18 @@ void main(){
 	s += normalize(away + 1e-3) * near * uR * .13 * (.35 + own);
 	gl_Position = vec4((s / uRes * 2. - 1.) * vec2(1., -1.), -p.z * .4, 1.);
 	if (uVeil > .5) { // first pass: a veil of wide spots that hides whatever lies behind the figure
-		gl_Position.z += mix(.02, .007, word * step(.5, uChange)) + (1. - smoothstep(.8, 1., min(abs(uChange * 2. - 1.), uEnter))) * 1.2 + near; gl_PointSize = cloud > .3 ? 0. : uBig * uDot * k;
+		gl_Position.z += .02 + (1. - smoothstep(.8, 1., min(uChange, uEnter))) * 1.2 + near; gl_PointSize = cloud > .3 ? 0. : uBig * uDot * k;
 		if (cloud > .3) gl_Position = vec4(3., 3., 3., 1.);
 		vInk = vec4(0.); return;
 	}
 	if (n.z < 0.) n = -n; n = normalize(n + vec3(0., 0., 1e-3));
 	float key = max(dot(n, normalize(vec3(-.52, .62, .58))), 0.), low = max(dot(n, normalize(vec3(.8, -.3, .4))), 0.), rim = pow(1. - n.z, 2.5);
-	float light = .04 + .92 * key * key + .13 * low, deep = mix(smoothstep(-1.1, .9, p.z), 1., word * t);
+	float light = .04 + .92 * key * key + .13 * low, deep = smoothstep(-1.1, .9, p.z);
 	float wave = fract(flow - uTime * .055), glow = exp(-pow((wave - .5) / .13, 2.));
 	float day = clamp(1.08 - light * .98 + .45 * rim, .12, 1.) * mix(.45, 1., deep), night = clamp(light * .95 + .30 * rim + .05, 0., 1.) * mix(.35, 1., deep);
 	float crowd = .30 + .45 * deep + .2 * sin(flow * 6.28 * 3.);
 	day = mix(day, crowd, cloud); night = mix(night, crowd, cloud);
-	float ink = mix(night, day, uDay); ink = clamp(ink + .16 * word * t + glow * .16 * (1. - cloud) * ink + near * .3, 0., 1.);
+	float ink = mix(night, day, uDay); ink = clamp(ink + uBold * mix(1.5, .8, uDay) * smoothstep(0., .2, ink) + .34 * hot + glow * .16 * (1. - cloud) * ink + near * .3, 0., 1.);
 	float size = smoothstep(own - .10, own + .16, ink) * in_;
 	vec3 white = mix(mix(vec3(.20,.56,.72), vec3(.10,.40,.55), smoothstep(.15, .7, ink)), vec3(.03,.20,.30), smoothstep(.7, 1., ink));
 	vec3 dark = mix(vec3(.10,.42,.58), vec3(.90,.97,1.), smoothstep(.15, .95, ink));
@@ -62,12 +72,6 @@ void main(){
 }`;
 
 const MOST = 90_000; // dots at most
-const written = new Map<string, Dots>();
-const dotsOfWord = (word: string) => {
-	let dots = written.get(word);
-	if (!dots) written.set(word, (dots = write(word, MOST)));
-	return dots;
-};
 const made = new Map<FigureName, Dots>(); // a figure is worked out once and shared by all pictures
 const dotsOf = (name: FigureName) => {
 	let dots = made.get(name);
@@ -84,10 +88,11 @@ export class FigureScene {
 	#from: WebGLBuffer;
 	#to: WebGLBuffer;
 	#change = 1;
-	#word = false;
-	#writes = false;
 	#tilt;
+	#share;
 	#time = 4;
+	#sorter = new Sorter();
+	#sides = new Float32Array(12);
 	#yaw = 0.5;
 	#pitch = 0;
 	#speed = [0, 0];
@@ -104,25 +109,26 @@ export class FigureScene {
 	#scale = Math.min(2, devicePixelRatio || 1);
 	#stop: (() => void)[] = [];
 
-	static create(canvas: HTMLCanvasElement, name: FigureName, word = '') {
+	static create(canvas: HTMLCanvasElement, name: FigureName) {
 		const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, premultipliedAlpha: true });
-		return gl ? new FigureScene(gl, canvas, name, word) : null;
+		return gl ? new FigureScene(gl, canvas, name) : null;
 	}
 
-	private constructor(gl: WebGL2RenderingContext, canvas: HTMLCanvasElement, name: FigureName, word: string) {
+	private constructor(gl: WebGL2RenderingContext, canvas: HTMLCanvasElement, name: FigureName) {
 		this.#gl = gl;
 		this.#canvas = canvas;
 		this.#name = name;
-		this.#word = !!word;
-		if (word) this.#change = 0;
-		this.#tilt = figures[name].tilt;
+		const figure: Figure = figures[name];
+		this.#tilt = figure.tilt;
+		this.#yaw = figure.front ?? 0.5;
+		this.#share = figure.share ?? 1;
 		this.#program = new Program(gl, VERTEX, FRAGMENT, ['aP', 'aN', 'bP', 'bN']);
 		this.#vao = gl.createVertexArray();
 		gl.bindVertexArray(this.#vao);
 		[this.#from, this.#to] = [0, 2].map((first) => {
 			const buffer = gl.createBuffer();
 			gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-			gl.bufferData(gl.ARRAY_BUFFER, first && word ? dotsOfWord(word) : dotsOf(name), gl.DYNAMIC_DRAW);
+			gl.bufferData(gl.ARRAY_BUFFER, dotsOf(name), gl.DYNAMIC_DRAW);
 			for (const i of [0, 1]) {
 				gl.enableVertexAttribArray(first + i);
 				gl.vertexAttribPointer(first + i, 4, gl.FLOAT, false, 32, i * 16);
@@ -178,14 +184,9 @@ export class FigureScene {
 		this.#moving = on;
 		this.wake();
 	}
-	/** Unwinds the figure into its word, or winds it up again; it may turn back at any moment. */
-	set writes(on: boolean) {
-		this.#writes = on;
-		this.wake();
-	}
 	/** Scatters the dots and gathers them again as another figure. */
 	set figure(name: FigureName) {
-		if (name === this.#name || this.#word) return;
+		if (name === this.#name) return;
 		const gl = this.#gl;
 		const load = (buffer: WebGLBuffer, which: FigureName) => {
 			gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -213,18 +214,20 @@ export class FigureScene {
 		const dt = Math.min(0.05, gap);
 		this.#last = now;
 		this.#age += Math.min(gap, 0.4);
-		const figure = figures[this.#name];
+		const figure: Figure = figures[this.#name];
 		if (this.#moving) this.#time += dt;
-		const writes = this.#word && this.#writes;
-		if (this.#word) this.#change = this.#moving ? Math.max(0, Math.min(1, this.#change + (writes ? dt / 1.5 : -dt / 1.1))) : +writes;
-		else this.#change = this.#moving ? Math.min(1, this.#change + dt / 1.1) : 1;
-		this.#tilt += ((writes ? 0.1 : figure.tilt) - this.#tilt) * (this.#moving ? 1 - Math.exp(-dt * 4) : 1);
+		if (this.#moving && this.#name === 'sorting') this.#sorter.step(dt);
+		triangle(1.1 + this.#time * 0.3, this.#sides);
+		this.#change = this.#moving ? Math.min(1, this.#change + dt / 1.1) : 1;
+		this.#tilt += (figure.tilt - this.#tilt) * (this.#moving ? 1 - Math.exp(-dt * 4) : 1);
+		this.#share += ((figure.share ?? 1) - this.#share) * (this.#moving ? 1 - Math.exp(-dt * 4) : 1);
 		if (!this.#held) {
-			if (writes) {
-				// a word is read from the front
-				const front = Math.round(this.#yaw / (2 * Math.PI)) * 2 * Math.PI + (this.#moving ? 0.14 * Math.sin(this.#time * 0.7) : 0);
-				this.#yaw += (front - this.#yaw) * (this.#moving ? 1 - Math.exp(-dt * 3.2) : 1);
-			} else if (this.#moving) this.#yaw += (figure.spin + this.#speed[0]) * dt;
+			if (this.#moving) this.#yaw += (figure.spin + this.#speed[0]) * dt;
+			if (this.#moving && figure.front !== undefined) {
+				const round = 2 * Math.PI;
+				const goal = figure.front + 0.3 * Math.sin(this.#time * 0.45) + Math.round((this.#yaw - figure.front) / round) * round;
+				this.#yaw += (goal - this.#yaw) * (1 - Math.exp(-dt * 1.4));
+			}
 			this.#pitch = this.#pitch * Math.exp(-dt * 0.7) + this.#speed[1] * dt * (this.#moving ? 1 : 0);
 			this.#speed = this.#speed.map((v) => v * Math.exp(-dt * 2.2));
 		}
@@ -246,7 +249,7 @@ export class FigureScene {
 			this.#canvas.height = h;
 		}
 		const R = Math.min(W, H) * 0.41;
-		const n = Math.min(MOST, Math.round(16_000 + R * R * 1.9));
+		const n = Math.min(MOST, Math.round((16_000 + R * R * 1.9) * this.#share));
 		const pitch = this.#tilt + this.#pitch;
 		gl.viewport(0, 0, w, h);
 		gl.clearColor(0, 0, 0, 0);
@@ -258,7 +261,8 @@ export class FigureScene {
 		gl.bindVertexArray(this.#vao);
 		const values = {
 			uRes: [W, H], uPointer: this.#pointer, uTurn: new Float32Array([Math.cos(this.#yaw), Math.sin(this.#yaw), Math.cos(pitch), Math.sin(pitch)]), uTime: this.#time,
-			uChange: this.#change, uEnter: this.#moving ? Math.min(1, this.#age / 1.6) : 1, uR: R, uDot: this.#scale, uDay: this.#day, uWarm: this.#moving ? this.#warm * (this.#word ? 1 - 0.8 * this.#change : 1) : 0, uWord: this.#word ? Math.min(1.5, (W * 0.47) / R) : 0, uBig: Math.max(4, Math.min(8, R * 0.036))
+			'uColumns[0]': this.#sorter.values, 'uSides[0]': this.#sides,
+			uBold: (1 - this.#share) * 0.45, uChange: this.#change, uEnter: this.#moving ? Math.min(1, this.#age / 1.6) : 1, uR: R, uDot: this.#scale, uDay: this.#day, uWarm: this.#moving ? this.#warm : 0, uBig: Math.max(4, Math.min(8, R * 0.036))
 		};
 		for (const veil of [1, 0]) {
 			gl.colorMask(!veil, !veil, !veil, !veil);
