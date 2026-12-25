@@ -32,7 +32,7 @@
     <AnnouncementBanner />
     <Navigation />
 
-    <main id="content" class="flex-1">
+    <main id="content" class="flex-1 overflow-x-clip">
         {@render children()}
     </main>
 

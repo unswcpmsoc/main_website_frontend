@@ -6,36 +6,31 @@
 @import 'tailwindcss';
 @plugin '@tailwindcss/typography';
 
-/* Squared paper by day, the same desk at night. The accent is the blue of the society's logo.
-   The red pencil marks days on the calendar and nothing else. */
+/* White and the blue of the society's logo, #2079a1. Everything else is a shade between them. */
 :root {
     color-scheme: light;
-    --bg: #f5f7f8;
+    --bg: #fbfdfe;
     --face: #ffffff;
-    --raised: #e9edef;
-    --ink: #12191d;
-    --ink-2: #47535a;
-    --ink-3: #616d75;
-    --hair: rgb(18 25 29 / .1);
-    --accent: #1b6b8f;
-    --pencil: #c5372f;
-    --rule: rgb(32 121 161 / .3);
-    --float: 0 1px 2px rgb(9 24 31 / .06), 0 12px 32px rgb(9 24 31 / .1);
+    --raised: #e8f1f5;
+    --ink: #0a1d27;
+    --ink-2: #3d535f;
+    --ink-3: #5a707c;
+    --hair: rgb(10 29 39 / .12);
+    --accent: #1a6b90;
+    --float: 0 1px 2px rgb(10 29 39 / .06), 0 12px 32px rgb(10 29 39 / .1);
     --ease: cubic-bezier(.22, 1, .36, 1);
 }
 :root[data-theme='dark'] {
     color-scheme: dark;
-    --bg: #101517;
-    --face: #232d32;
-    --raised: #2b363c;
-    --ink: #e8edef;
-    --ink-2: #a9b4ba;
-    --ink-3: #87949b;
-    --hair: rgb(232 237 239 / .1);
-    --accent: #83c4e0;
-    --pencil: #f0776d;
-    --rule: rgb(143 199 223 / .34);
-    --float: 0 0 0 1px rgb(232 237 239 / .08), 0 16px 40px rgb(0 0 0 / .4);
+    --bg: #071118;
+    --face: #101e27;
+    --raised: #172a35;
+    --ink: #f4fafc;
+    --ink-2: #adbfc9;
+    --ink-3: #8398a4;
+    --hair: rgb(244 250 252 / .12);
+    --accent: #7cc4e3;
+    --float: 0 0 0 1px rgb(244 250 252 / .08), 0 16px 40px rgb(0 0 0 / .5);
 }
 
 @theme inline {
@@ -48,7 +43,6 @@
     --color-ink-2: var(--ink-2);
     --color-ink-3: var(--ink-3);
     --color-accent: var(--accent);
-    --color-pencil: var(--pencil);
 }
 
 @layer base {
@@ -64,12 +58,12 @@
     .wrap { width: min(100%, 1280px); margin-inline: auto; padding-inline: 24px; }
     @media (min-width: 768px) { .wrap { padding-inline: 48px; } }
 
-    .display { font-size: clamp(2.5rem, 5.4vw, 4.5rem); line-height: 1.04; letter-spacing: -.03em; }
+    .display { font-size: clamp(2.5rem, 5.6vw, 4.75rem); line-height: 1.04; letter-spacing: -.03em; }
     .title { font-size: clamp(2rem, 3.8vw, 3rem); line-height: 1.1; letter-spacing: -.02em; }
     .lede { font-size: 1.125rem; line-height: 1.6; color: var(--ink-2); max-width: 36rem; }
 
-    .button { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding-inline: 20px; border-radius: 10px; background: var(--ink); color: var(--bg); font-weight: 500; transition: background-color .16s var(--ease), color .16s var(--ease), transform .12s ease-out; }
-    .button:hover { background: var(--accent); }
+    .button { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding-inline: 20px; border-radius: 10px; background: var(--accent); color: var(--bg); font-weight: 500; transition: background-color .16s var(--ease), color .16s var(--ease), transform .12s ease-out; }
+    .button:hover { background: var(--ink); }
     .button:active { transform: scale(.97); }
     .button.small { height: 36px; padding-inline: 14px; border-radius: 8px; font-size: .9375rem; }
     .button.quiet { background: var(--raised); color: var(--ink); }

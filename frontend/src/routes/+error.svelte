@@ -1,5 +1,5 @@
 <script lang="ts">
-    import MacGraphicError from '$lib/assets/error/MacGraphicError.jpg'
+    import SadMac from '$lib/ui/SadMac.svelte'
     import { onMount } from 'svelte';
 
     // Jokes taken from https://github.com/hotheadhacker/no-as-a-service/blob/main/reasons.json
@@ -26,13 +26,8 @@
 </script>
 
 <div class="wrap flex min-h-[70svh] flex-col items-center justify-center text-center">
-    <img src={MacGraphicError} alt="" width="96" class="error-mac" />
+    <SadMac />
     <h1 class="display mt-8">404</h1>
     <p class="lede mt-4">{randomReason}</p>
     <a href="/" class="button quiet mt-8">Back to the home page</a>
 </div>
-
-<style>
-    .error-mac { mix-blend-mode: multiply; }
-    :global([data-theme='dark']) .error-mac { mix-blend-mode: screen; filter: invert(1); }
-</style>

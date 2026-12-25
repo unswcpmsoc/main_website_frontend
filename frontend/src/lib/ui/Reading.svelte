@@ -49,6 +49,7 @@
 </div>
 
 <style>
+    .reading { position: relative; }
     .text { max-width: 704px; min-width: 0; }
     .wide { max-width: none; }
     nav { display: none; }

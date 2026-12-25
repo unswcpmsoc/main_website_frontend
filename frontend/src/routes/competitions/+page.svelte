@@ -52,7 +52,7 @@
     });
 </script>
 
-<PageHead title="Competitions" />
+<PageHead title="Competitions" scene="cloth" />
 
 <Reading>
     <figure class="mb-16">

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { motion } from '$lib/motion.svelte'
     import Logo from './Logo.svelte'
     import { DISCORD, FACEBOOK, INSTAGRAM, menus } from './links'
 </script>
@@ -29,6 +30,9 @@
     </div>
     <div class="mt-20 flex flex-wrap justify-between gap-x-8 gap-y-2 text-sm text-ink-3">
         <p>© 2026 UNSW Competitive Programming and Mathematics Society</p>
-        <p>Website by CPMSoc Infrastructure, <a href="/credits" class="link">credits</a></p>
+        <p class="flex flex-wrap gap-x-6 gap-y-2">
+            <button type="button" class="cursor-pointer transition-colors hover:text-ink" onclick={() => motion.toggle()}>{motion.on ? 'Pause animations' : 'Play animations'}</button>
+            <span>Website by CPMSoc Infrastructure, <a href="/credits" class="link">credits</a></span>
+        </p>
     </div>
 </footer>

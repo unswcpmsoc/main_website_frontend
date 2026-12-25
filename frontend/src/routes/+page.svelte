@@ -1,88 +1,71 @@
 <script lang="ts">
     import { onMount } from 'svelte'
-    import Crane from '$lib/assets/stayupdated/PaperSwan.webp'
-    import Calendar from '$lib/home/Calendar.svelte'
-    import { fetchUpcoming, formatWhen, sydneyDay, type Upcoming } from '$lib/home/events'
-    import { Sheet } from '$lib/paper/sheet'
-    import { theme } from '$lib/theme.svelte'
+    import Cloth from '$lib/cloth/Cloth.svelte'
+    import { fetchUpcoming, formatWhen, type Upcoming } from '$lib/home/events'
     import { DISCORD, FACEBOOK, INSTAGRAM } from '$lib/ui/links'
 
     let upcoming = $state<Upcoming | null>(null)
-    let today = $state('')
+    let now = $state(0)
     let chosen = $state(-1)
     let all = $state(false)
-    const shown = $derived(upcoming ? (all ? upcoming.events : upcoming.events.slice(0, 4)) : [])
-
-    let canvas: HTMLCanvasElement
+    let lift = $state(0)
     let places: HTMLElement[] = $state([])
-    let sheet: Sheet | null = $state.raw(null)
-    // without the moving sheet the calendar and the crane are simply there
-    let landed = $state(true)
-    let crane = $state(1)
+
+    onMount(() => {
+        now = Date.now()
+        fetchUpcoming().then((found) => (upcoming = found))
+    })
+
+    const DAY = 86_400_000
+    const START = 0.09 // where today stands on the wave
+    const events = $derived(upcoming?.events ?? [])
+    const shown = $derived(all ? events : events.slice(0, 4))
+    // the wave reaches from today to the last event on show, and four weeks at least
+    const marks = $derived.by(() => {
+        const days = shown.map((event) => Math.max(0, (new Date(event.start).getTime() - now) / DAY))
+        const reach = Math.max(28, ...days.filter(Number.isFinite))
+        return days.map((d) => START + (Number.isFinite(d) ? d / reach : 0) * (0.94 - START))
+    })
+    const balls = $derived([
+        { at: START, hot: false, big: false },
+        ...marks.map((at, i) => ({ at, hot: true, big: chosen === i }))
+    ])
+    const shortDay = (start: string) => new Date(start).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', timeZone: 'Australia/Sydney' })
+    // a date is written below its ball only where it has room beside the one before
+    let wide = $state(1000)
+    const written = $derived.by(() => {
+        let last = START
+        return marks.map((at) => {
+            if ((at - last) * wide < 60) return false
+            last = at
+            return true
+        })
+    })
 
     const guides = [
         { name: 'CP101', href: '/cp101', what: 'Competitive programming', line: 'Solve well-defined problems with code, against the clock.' },
         { name: 'CM101', href: '/cm101', what: 'Competitive mathematics', line: 'Solve problems from all over mathematics, against the clock.' }
     ]
-
-    onMount(() => {
-        today = sydneyDay(new Date())
-        fetchUpcoming().then((found) => (upcoming = found))
-
-        const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
-        const made = Sheet.create(
-            canvas,
-            (['wave', 'flat', 'hills', 'crane'] as const).map((pose, i) => ({ pose, at: places[i] })),
-            (report) => {
-                landed = report.landed
-                crane = report.crane
-            },
-            calm
-        )
-        if (!made) return
-        sheet = made
-        made.wake()
-        const first = setTimeout(() => scrollY < 200 && made.drop(0.62, 0.45, 0.05), 1300)
-        const move = (e: PointerEvent) => e.pointerType !== 'touch' && made.point(e.clientX, e.clientY)
-        const tap = (e: PointerEvent) => e.pointerType === 'touch' && made.point(e.clientX, e.clientY)
-        const size = new ResizeObserver(made.wake)
-        size.observe(document.body)
-        addEventListener('scroll', made.wake, { passive: true })
-        addEventListener('resize', made.wake)
-        addEventListener('pointermove', move, { passive: true })
-        addEventListener('pointerdown', tap, { passive: true })
-        document.addEventListener('visibilitychange', made.wake)
-        return () => {
-            clearTimeout(first)
-            size.disconnect()
-            removeEventListener('scroll', made.wake)
-            removeEventListener('resize', made.wake)
-            removeEventListener('pointermove', move)
-            removeEventListener('pointerdown', tap)
-            document.removeEventListener('visibilitychange', made.wake)
-            made.destroy()
-        }
-    })
-
-    $effect(() => {
-        const name = theme.name
-        if (sheet) sheet.theme = name
-    })
-
-    function lift(which: number) {
-        if (!sheet) return
-        sheet.lift = which
-        sheet.wake()
-    }
 </script>
 
-<canvas bind:this={canvas} class="pointer-events-none fixed inset-0 z-0 h-full w-full" aria-hidden="true"></canvas>
+<Cloth
+    class="fixed inset-0 z-0 h-full w-full"
+    {balls}
+    {lift}
+    stops={[
+        { pose: 'cloth', at: () => places[0], glow: 1 },
+        { pose: 'wave', at: () => places[1], glow: 0.42 },
+        { pose: 'hills', at: () => places[2], glow: 0.5 },
+        { pose: 'crane', at: () => places[3], glow: 0.75 }
+    ]}
+/>
 
 <div class="relative z-10">
-    <section class="wrap hero">
-        <div class="hero-words">
-            <h1 class="display">Competitive programming and mathematics at UNSW</h1>
-            <p class="lede mt-6">
+    <section class="hero">
+        <div bind:this={places[0]} class="hero-cloth"></div>
+        <div class="wrap">
+            <h1 class="display max-w-[12ch]">Competitive programming and mathematics at UNSW</h1>
+            <p class="lede mt-6 max-w-[30rem]">
                 We're a student society run by and for people who love problem solving. We run
                 regular workshops and competitions, as well as social and professional events.
                 Everyone is welcome, regardless of prior experience.
@@ -92,51 +75,58 @@
                 <a href="#get-started" class="link">New to this? Start here</a>
             </div>
         </div>
-        <div bind:this={places[0]} class="hero-sheet"></div>
     </section>
 
-    <section id="upcoming-events" class="wrap events scroll-mt-24">
-        <div class="max-w-xl">
-            <h2 class="title">Upcoming events</h2>
-            {#if !upcoming}
-                <p class="lede mt-6">Loading events</p>
-            {:else if upcoming.failed}
-                <p class="lede mt-6">The events can't be loaded right now. You can still find them on our Discord and Facebook page.</p>
-            {:else if upcoming.events.length === 0}
-                <p class="lede mt-6">Nothing is scheduled yet. Add our calendar to yours and new events will show up there on their own.</p>
-            {:else}
-                <ul class="mt-8">
-                    {#each shown as event, i (event.start + event.title)}
-                        <li class="event" class:chosen={chosen === i} onpointerenter={() => (chosen = i)} onpointerleave={() => (chosen = -1)}>
-                            <h3 class="text-lg">{event.title}</h3>
-                            <p class="text-[.9375rem] text-ink-3">
-                                <time datetime={event.start}>{formatWhen(event)}</time>{event.location ? `, ${event.location}` : ''}{event.recurrence ? `, ${event.recurrence.toLowerCase()}` : ''}
-                            </p>
-                            {#if event.description}
-                                <p class="mt-1 text-[.9375rem] text-ink-2">
-                                    {event.description.length > 180 ? `${event.description.slice(0, 180).trimEnd()}…` : event.description}
-                                </p>
-                            {/if}
-                        </li>
-                    {/each}
-                </ul>
-                {#if upcoming.events.length > shown.length}
-                    <button type="button" class="link mt-4 cursor-pointer" onclick={() => (all = true)}>Show all {upcoming.events.length} events</button>
+    <section id="upcoming-events" class="wrap events">
+        <div class="flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
+            <div>
+                <h2 class="title">Upcoming events</h2>
+                {#if !upcoming}
+                    <p class="lede mt-4">Loading events</p>
+                {:else if upcoming.failed}
+                    <p class="lede mt-4">The events can't be loaded right now. You can still find them on our Discord and Facebook page.</p>
+                {:else if !events.length}
+                    <p class="lede mt-4">Nothing is scheduled yet. Add our calendar to yours and new events will show up there on their own.</p>
                 {/if}
-            {/if}
+            </div>
             {#if upcoming?.google || upcoming?.ics}
-                <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+                <div class="flex flex-wrap items-center gap-x-6 gap-y-4">
                     {#if upcoming.google}<a href={upcoming.google} target="_blank" rel="noreferrer noopener" class="button quiet">Add to Google Calendar</a>{/if}
                     {#if upcoming.ics}<a href={upcoming.ics} target="_blank" rel="noreferrer noopener" class="link">Other calendars (ICS)</a>{/if}
                 </div>
             {/if}
         </div>
-        <div bind:this={places[1]} class="month">
-            {#if today}<Calendar {today} {landed} events={upcoming?.events ?? []} bind:chosen />{/if}
+
+        <div bind:this={places[1]} bind:clientWidth={wide} class="wave"></div>
+        <div class="dates" aria-hidden="true">
+            <span style="left: {START * 100}%">Today</span>
+            {#each shown as event, i (event.start + event.title)}
+                {#if written[i]}<span class="date" class:chosen={chosen === i} style="left: {marks[i] * 100}%">{shortDay(event.start)}</span>{/if}
+            {/each}
         </div>
+
+        {#if events.length}
+            <ul class="list">
+                {#each shown as event, i (event.start + event.title)}
+                    <li onpointerenter={() => (chosen = i)} onpointerleave={() => (chosen = -1)}>
+                        <p class="when"><time datetime={event.start}>{formatWhen(event)}</time></p>
+                        <h3 class="mt-1 text-xl tracking-[-.01em]">{event.title}</h3>
+                        <p class="mt-1 text-[.9375rem] text-ink-3">{[event.location, event.recurrence?.toLowerCase()].filter(Boolean).join(', ')}</p>
+                        {#if event.description}
+                            <p class="mt-3 text-[.9375rem] text-ink-2">
+                                {event.description.length > 140 ? `${event.description.slice(0, 140).trimEnd()}…` : event.description}
+                            </p>
+                        {/if}
+                    </li>
+                {/each}
+            </ul>
+            {#if events.length > shown.length}
+                <button type="button" class="link mt-10 cursor-pointer" onclick={() => (all = true)}>Show all {events.length} events</button>
+            {/if}
+        {/if}
     </section>
 
-    <section id="get-started" class="wrap start scroll-mt-24">
+    <section id="get-started" class="wrap start">
         <div class="text-center">
             <h2 class="title">Two ways to get started</h2>
             <p class="lede mx-auto mt-4 text-balance">If you're new to all this, one of our beginner guides is the place to begin.</p>
@@ -144,7 +134,7 @@
         <div bind:this={places[2]} class="hills"></div>
         <div class="guides">
             {#each guides as guide, i (guide.name)}
-                <a href={guide.href} class="guide" onpointerenter={() => lift(i + 1)} onpointerleave={() => lift(0)} onfocus={() => lift(i + 1)} onblur={() => lift(0)}>
+                <a href={guide.href} onpointerenter={() => (lift = i + 1)} onpointerleave={() => (lift = 0)} onfocus={() => (lift = i + 1)} onblur={() => (lift = 0)}>
                     <h3 class="text-2xl tracking-[-.015em]">{guide.what}</h3>
                     <p class="mt-2 text-ink-2">{guide.line}</p>
                     <span class="link mt-4 inline-block">Read {guide.name}</span>
@@ -154,6 +144,7 @@
     </section>
 
     <section class="wrap updates">
+        <div bind:this={places[3]} class="crane"></div>
         <div class="max-w-xl">
             <h2 class="title">Stay updated</h2>
             <p class="lede mt-6">
@@ -167,44 +158,40 @@
                 <li><a href={INSTAGRAM} target="_blank" rel="noreferrer noopener" class="link">Instagram</a></li>
                 {#if upcoming?.google}<li><a href={upcoming.google} target="_blank" rel="noreferrer noopener" class="link">Google Calendar</a></li>{/if}
             </ul>
+            <h2 class="mt-20 text-2xl tracking-[-.015em]">Questions?</h2>
+            <p class="lede mt-3">
+                We're always happy to help you out in any way we can. Message us on Facebook or
+                Discord, or shoot us an email.
+            </p>
+            <a href="/contact" class="button quiet mt-6">Contact us</a>
         </div>
-        <div bind:this={places[3]} class="crane">
-            <img src={Crane} alt="A crane folded from paper printed with circuits" width="1000" height="1000" style="opacity: {crane}; transform: scale({0.86 + 0.14 * crane}) rotate({(1 - crane) * -8}deg)" />
-        </div>
-    </section>
-
-    <section class="wrap questions">
-        <h2 class="title">Questions?</h2>
-        <p class="lede mt-4">
-            We're always happy to help you out in any way we can. Message us on Facebook or
-            Discord, or shoot us an email.
-        </p>
-        <a href="/contact" class="button quiet mt-8">Contact us</a>
     </section>
 </div>
 
 <style>
-    .hero { display: grid; align-items: center; gap: 32px; min-height: calc(100svh - 112px); padding-block: 48px 96px; }
-    .hero-sheet { width: min(100%, 62svh); aspect-ratio: 1.12; margin-inline: auto; }
-    .events, .updates { display: grid; gap: 56px; align-items: center; padding-block: 96px; }
-    .month { width: min(100%, 560px); margin-inline: auto; }
-    .event { padding: 12px 0; transition: color .16s var(--ease); }
-    .event h3 { transition: color .16s var(--ease); }
-    .event.chosen h3 { color: var(--pencil); }
-    .start { padding-block: 160px 96px; }
-    .hills { width: min(100%, 760px); aspect-ratio: 1.35; margin: 0 auto; }
-    .guides { display: grid; gap: 40px; max-width: 760px; margin: 8px auto 0; }
-    .guide { display: block; }
-    .crane { width: min(100%, 480px); aspect-ratio: 1; margin-inline: auto; }
-    .crane img { width: 100%; height: auto; will-change: transform, opacity; }
-    .questions { padding-block: 96px 64px; text-align: center; }
-    .questions .lede { margin-inline: auto; text-wrap: balance; }
-    @media (min-width: 640px) { .guides { grid-template-columns: 1fr 1fr; gap: 64px; text-align: center; } }
-    @media (min-width: 900px) {
-        .hero { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); padding-block: 24px 96px; }
-        .hero-sheet { width: 100%; aspect-ratio: 1; }
-        .events { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100svh; }
-        .updates { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100svh; padding-top: 28svh; }
-        .month { margin-right: 0; }
+    section { position: relative; }
+    .hero { display: flex; align-items: center; min-height: calc(100svh - 112px); padding-bottom: 72px; }
+    .hero .wrap { position: relative; }
+    .hero-cloth { position: absolute; left: 53%; width: 55%; top: 0; bottom: 3%; }
+    .events { padding-block: 128px; scroll-margin-top: 0; }
+    .wave { height: 190px; margin-top: 72px; }
+    .dates { position: relative; height: 24px; margin-top: 20px; font-size: .875rem; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+    .dates span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+    .date { color: var(--accent); }
+    .list { display: grid; gap: 40px 48px; margin-top: 56px; }
+    .when { font-size: .9375rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .start { padding-block: 128px 96px; scroll-margin-top: 0; }
+    .hills { width: min(100%, 880px); height: 440px; margin: 0 auto; }
+    .guides { display: grid; gap: 40px; max-width: 880px; margin: 32px auto 0; }
+    .updates { display: grid; gap: 48px; align-items: center; padding-block: 128px 64px; }
+    .crane { width: min(100%, 560px); aspect-ratio: 1; margin-inline: auto; }
+    @media (min-width: 640px) { .list { grid-template-columns: repeat(2, 1fr); } .guides { grid-template-columns: 1fr 1fr; gap: 64px; text-align: center; } }
+    @media (min-width: 1024px) { .list { grid-template-columns: repeat(4, 1fr); } .updates { grid-template-columns: 1.1fr 1fr; gap: 64px; min-height: 100svh; padding-top: 34svh; } }
+    @media (max-width: 899px) {
+        .hero { flex-direction: column-reverse; align-items: stretch; padding-block: 40px 24px; }
+        .hero-cloth { position: static; width: 100%; height: 340px; margin-top: 56px; }
+        .wave { height: 120px; }
+        .hills { height: 260px; }
+        .events, .start { padding-block: 88px; }
     }
 </style>
