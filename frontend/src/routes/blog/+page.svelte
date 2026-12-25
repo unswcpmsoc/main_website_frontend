@@ -26,31 +26,10 @@
     const availableTags = ["Mathematics", "Computer Science"]
     let selectedTags = $state<string[]>([])
 
-    let innerWidth = $state(0)
-
-    let numCols = $derived.by(() => {
-        if (innerWidth >= 1280) return 4
-        if (innerWidth >= 1024) return 3
-        if (innerWidth >= 640) return 2
-        return 1;
-    });
-
-    function getTypeColourGradient(tag: string) {
-        if (tag === 'Mathematics') return 'from-[#ef4444] to-[#f87171]'
-        if (tag === 'Computer Science') return 'from-[#5b63f5] to-[#818cf8]'
-        return 'from-gray-100 to-gray-200'
-    }
-
-    function getTagColor(tag: string) {
-        if (tag === 'Mathematics') return 'bg-[#ef4444]'
-        if (tag === 'Computer Science') return 'bg-[#5b63f5]'
-        return 'bg-gray-300'
-    }
 
     function formatDate(dateStr: string) {
         if (!dateStr) return ''
-        const [y, m, d] = dateStr.split('-')
-        return `${d}/${m}/${y}`
+        return new Date(`${dateStr}T12:00:00Z`).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })
     }
 
     async function fetchPosts() {
@@ -95,81 +74,35 @@
     });
 </script>
 
-<!-- This is to get the like window width so we know how many columns to use -->
-<svelte:window bind:innerWidth />
+<PageHead title="Blog" />
 
-<PageHead title="Blog" picture="silk" values={() => ({ uWaves: 1, uDeep: 0.7 })} />
-
-<div class="paper">
-<div class="mx-auto w-full max-w-[1600px] px-4 py-12 md:px-8">
+<div class="wrap">
     {#if error}
-        <div class="min-h-[70vh] flex items-center justify-center py-20">
-            <ErrorPage />
-        </div>
+        <ErrorPage />
     {:else}
-        <div class="flex flex-wrap gap-4 lg:mx-20 sm:mx-10 mx-5">
-            {#each availableTags as tag}
-                {@const isSelected = selectedTags.includes(tag)}
-                <button
-                        onclick={() => toggleTag(tag)}
-                        class="px-6 py-2 text-sm font-mono font-bold border cursor-pointer
-                {isSelected
-                    ? `bg-gradient-to-r ${getTypeColourGradient(tag)} text-white border-transparent`
-                    : 'border-ink hover:bg-ink hover:text-cream'}"
-                >
-                    {tag}
-                </button>
+        <div class="flex flex-wrap gap-2" role="group" aria-label="Filter by topic">
+            {#each availableTags as tag (tag)}
+                <button type="button" class="tag" aria-pressed={selectedTags.includes(tag)} onclick={() => toggleTag(tag)}>{tag}</button>
             {/each}
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 lg:mx-20 sm:mx-10">
-
-            {#each blogPosts as post, index}
-                {@const isLastInRow = (index + 1) % numCols === 0}
-
-                <a
-                        href={`/blog/${post.slug}`}
-                        class="group block h-full border-b border-ink/25 py-8 cursor-pointer"
-                >
-                    <div class="flex flex-col h-full px-6 border-ink/25 {!isLastInRow ? 'border-r' : ''}">
-
-                        <div class="w-full aspect-[5/4] overflow-hidden mb-5 bg-ink/10">
-                            <img
-                                    src={post.tile_image}
-                                    alt={post.blog_name}
-                                    class="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-500 ease-out"
-                            />
-                        </div>
-
-                        <div class="flex flex-col flex-grow">
-
-                            <h2 class="text-2xl font-semibold leading-tight tracking-tight text-ink mb-3 group-hover:text-link transition-colors hover:cursor-pointer">
-                                {post.blog_name}
-                            </h2>
-
-                            <div class="mt-auto space-y-1 mb-4">
-                                <p class="text-sm font-mono font-medium text-ink/75">
-                                    {formatDate(post.date_published)}
-                                </p>
-                                <p class="text-sm font-mono font-medium text-ink">
-                                    {post.author}
-                                </p>
-                                <p class="text-sm leading-relaxed text-ink/75 line-clamp-3">
-                                    {post.tldr_text}
-                                </p>
-                            </div>
-
-                            <div class="flex gap-2">
-                                {#each post.tags as tag}
-                                    <div class={`h-[4px] w-8 ${getTagColor(tag)}`}></div>
-                                {/each}
-                            </div>
-                        </div>
-                    </div>
+        <div class="mt-12 grid gap-x-10 gap-y-16 sm:grid-cols-2 lg:grid-cols-3">
+            {#each blogPosts as post (post.id)}
+                <a href={`/blog/${post.slug}`} class="post">
+                    <img src={post.tile_image} alt="" loading="lazy" class="aspect-[4/3] w-full rounded-xl bg-raised object-cover" />
+                    <h2 class="mt-5 text-xl leading-snug tracking-[-.01em]">{post.blog_name}</h2>
+                    <p class="mt-1 text-sm text-ink-3">{post.author}, {formatDate(post.date_published)}</p>
+                    <p class="mt-3 line-clamp-3 text-[.9375rem] text-ink-2">{post.tldr_text}</p>
                 </a>
             {/each}
-
         </div>
     {/if}
 </div>
-</div>
+
+<style>
+    .tag { height: 36px; padding-inline: 14px; border-radius: 8px; font-size: .9375rem; background: var(--raised); color: var(--ink-2); cursor: pointer; transition: background-color .16s var(--ease), color .16s var(--ease); }
+    .tag:hover { color: var(--ink); }
+    .tag[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
+    .post h2 { transition: color .16s var(--ease); }
+    .post:hover h2 { color: var(--accent); }
+</style>

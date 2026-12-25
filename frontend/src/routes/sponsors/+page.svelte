@@ -107,28 +107,28 @@
     ]
 </script>
 
-<PageHead title="Sponsors" picture="dish" values={({ w, h }) => ({ uLow: 0.42, uSide: w / h > 1 ? 0.72 : 0.6 })} />
+<PageHead title="Sponsors" />
 
 <Reading wide>
-    <h2 class="text-4xl font-bold text-head mb-3">
+    <h2>
         Principal Sponsors
     </h2>
 
     <SponsorGridEffect sponsors={principalSponsors}/>
 
-    <h2 class="text-4xl font-bold text-head mt-15 mb-3">
+    <h2>
         Minor Sponsors
     </h2>
 
     <SponsorGridEffect sponsors={minorSponsors}/>
 
-    <h2 class="text-4xl font-bold text-head mt-15 mb-3">
+    <h2>
         Affiliate Sponsors
     </h2>
 
     <SponsorGridEffect sponsors={affiliateSponsors}/>
 
-    <h2 class="text-4xl font-bold text-head mt-15 mb-3">
+    <h2>
         Faculty Sponsors
     </h2>
 

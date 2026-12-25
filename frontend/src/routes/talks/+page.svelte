@@ -1,5 +1,4 @@
 <script lang="ts">
-    import type { Frame } from '$lib/scenes/stage'
     import PageHead from '$lib/ui/PageHead.svelte'
     import Reading from '$lib/ui/Reading.svelte'
     import ArrowUpRight from 'phosphor-svelte/lib/ArrowUpRight'
@@ -7,13 +6,6 @@
     const APPLY_URL = 'https://forms.gle/7kfwtajHtwkcbbak8'
 
     let { data } = $props()
-
-    // the curtain opens when the page does; if nothing may move it is open from the start
-    let began = -1
-    const values = ({ t, dt }: Frame) => {
-        if (began < 0) began = dt === 0 ? t - 9 : t
-        return { uOpen: Math.min(1, Math.max(0, (t - began - 0.5) / 3.6)) }
-    }
 </script>
 
 <svelte:head>
@@ -24,33 +16,33 @@
     />
 </svelte:head>
 
-<PageHead title="Undergraduate Mathematics Weekly Talks" picture="theatre" tall {values} still={6}>
+<PageHead title="Undergraduate mathematics weekly talks">
     <p>
         Thirty to forty-five minutes of mathematics, every week of term presented to primarily undergraduate audiences. We are looking for speakers now.
     </p>
-    <a href={APPLY_URL} target="_blank" rel="noreferrer noopener" class="key mt-7">
+    <a href={APPLY_URL} target="_blank" rel="noreferrer noopener" class="button mt-8 gap-2">
         Apply to speak
-        <ArrowUpRight size={16} weight="bold" />
+        <ArrowUpRight size={16} />
     </a>
 </PageHead>
 
 <Reading>
-    <div class="max-w-3xl">
+    <div class="talk">
         {@html data.html}
     </div>
 
-    <div class="mt-10 flex w-full max-w-3xl flex-col items-start justify-between gap-4 border-t border-black/10 pt-8 sm:flex-row sm:items-center">
-        <p class="text-lg font-semibold text-ink/85">
+    <div class="mt-10 flex w-full  flex-col items-start justify-between gap-4  sm:flex-row sm:items-center">
+        <p class="text-ink">
             Speaker applications — Term 1 2027
         </p>
         <a
             href={APPLY_URL}
             target="_blank"
             rel="noreferrer noopener"
-            class="key key-ink shrink-0"
+            class="button gap-2 shrink-0"
         >
             Open application form
-            <ArrowUpRight size={16} weight="bold" />
+            <ArrowUpRight size={16} />
         </a>
     </div>
 </Reading>

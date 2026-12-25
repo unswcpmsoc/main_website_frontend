@@ -1,135 +1,119 @@
 @import '@fontsource/instrument-sans/400.css';
 @import '@fontsource/instrument-sans/500.css';
 @import '@fontsource/instrument-sans/600.css';
-@import '@fontsource/instrument-sans/700.css';
 @import '@fontsource/space-mono/400.css';
-@import '@fontsource/space-mono/700.css';
 
-@import "tailwindcss";
-@plugin "tailwindcss-animate";
-@plugin "@tailwindcss/typography";
-@plugin "@tailwindcss/forms";
-@plugin "@tailwindcss/typography";
+@import 'tailwindcss';
+@plugin '@tailwindcss/typography';
 
-/* These are all from here: https://bits-ui.com/docs/components/navigation-menu */
-
+/* Squared paper by day, the same desk at night. The accent is the blue of the society's logo.
+   The red pencil marks days on the calendar and nothing else. */
 :root {
-    /* the menus are dark; reading pages are paper */
-    --background: #170d2c;
-    --foreground: #f8eedd;
-
-    --muted: #2c1a50;
-    --muted-foreground: rgb(248 238 221 / 0.68);
-
-    --border: #4a2f7d;
-    --border-card: rgb(24 14 44 / 0.14);
-    --border-input: rgb(24 14 44 / 0.25);
-
-    --accent: #3b2069;
-    --accent-foreground: #ffffff;
-
-    --popover: #170d2c;
-    --popover-foreground: #f8eedd;
-
-    --shadow-mini: none;
-    --shadow-popover: 0 18px 50px rgb(8 3 20 / 0.55);
+    color-scheme: light;
+    --bg: #f5f7f8;
+    --face: #ffffff;
+    --raised: #e9edef;
+    --ink: #12191d;
+    --ink-2: #47535a;
+    --ink-3: #616d75;
+    --hair: rgb(18 25 29 / .1);
+    --accent: #1b6b8f;
+    --pencil: #c5372f;
+    --rule: rgb(32 121 161 / .3);
+    --float: 0 1px 2px rgb(9 24 31 / .06), 0 12px 32px rgb(9 24 31 / .1);
+    --ease: cubic-bezier(.22, 1, .36, 1);
 }
-
-@theme {
-    --color-ink: #180e2c;
-    --color-night: #0e0819;
-    --color-paper: #f4ecdf;
-    --color-cream: #f8eedd;
-    --color-head: #4d1fa3;
-    --color-link: #b02f4c;
-    --color-coral: #ff8a72;
-    --color-lilac: #b9a5ff;
+:root[data-theme='dark'] {
+    color-scheme: dark;
+    --bg: #101517;
+    --face: #232d32;
+    --raised: #2b363c;
+    --ink: #e8edef;
+    --ink-2: #a9b4ba;
+    --ink-3: #87949b;
+    --hair: rgb(232 237 239 / .1);
+    --accent: #83c4e0;
+    --pencil: #f0776d;
+    --rule: rgb(143 199 223 / .34);
+    --float: 0 0 0 1px rgb(232 237 239 / .08), 0 16px 40px rgb(0 0 0 / .4);
 }
 
 @theme inline {
-    --color-background: var(--background);
-    --color-foreground: var(--foreground);
-    --color-muted: var(--muted);
-    --color-muted-foreground: var(--muted-foreground);
-    --color-border: var(--border);
-    --color-border-card: var(--border-card);
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'Space Mono', ui-monospace, monospace;
+    --color-bg: var(--bg);
+    --color-face: var(--face);
+    --color-raised: var(--raised);
+    --color-ink: var(--ink);
+    --color-ink-2: var(--ink-2);
+    --color-ink-3: var(--ink-3);
     --color-accent: var(--accent);
-    --color-accent-foreground: var(--accent-foreground);
-    --color-popover: var(--popover);
-    --color-popover-foreground: var(--popover-foreground);
-
-    --shadow-mini: var(--shadow-mini);
-    --shadow-popover: var(--shadow-popover);
-
-    --animate-scale-in: scale-in 0.2s ease;
-    --animate-scale-out: scale-out 0.15s ease;
-    --animate-enter-from-left: enter-from-left 0.2s ease;
-    --animate-enter-from-right: enter-from-right 0.2s ease;
-    --animate-exit-to-left: exit-to-left 0.2s ease;
-    --animate-exit-to-right: exit-to-right 0.2s ease;
-    --animate-fade-in: fade-in 0.2s ease;
-    --animate-fade-out: fade-out 0.15s ease;
-
-    @keyframes scale-in {
-        from { opacity: 0; transform: rotateX(-10deg) scale(0.9); }
-        to { opacity: 1; transform: rotateX(0deg) scale(1); }
-    }
-    @keyframes scale-out {
-        from { opacity: 1; transform: rotateX(0deg) scale(1); }
-        to { opacity: 0; transform: rotateX(-10deg) scale(0.95); }
-    }
-    @keyframes enter-from-right {
-        from { opacity: 0; transform: translateX(200px); }
-        to { opacity: 1; transform: translateX(0); }
-    }
-    @keyframes enter-from-left {
-        from { opacity: 0; transform: translateX(-200px); }
-        to { opacity: 1; transform: translateX(0); }
-    }
-    @keyframes exit-to-right {
-        from { opacity: 1; transform: translateX(0); }
-        to { opacity: 0; transform: translateX(200px); }
-    }
-    @keyframes exit-to-left {
-        from { opacity: 1; transform: translateX(0); }
-        to { opacity: 0; transform: translateX(-200px); }
-    }
-    @keyframes fade-in {
-        from { opacity: 0; }
-        to { opacity: 1; }
-    }
-    @keyframes fade-out {
-        from { opacity: 1; }
-        to { opacity: 0; }
-    }
+    --color-pencil: var(--pencil);
 }
 
 @layer base {
-    body {
-        font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
-        background-color: var(--color-night);
-        color: var(--color-ink);
-    }
-
-    ::selection { background: #ff8a72; color: #180e2c; }
-
-    :focus-visible { outline: 2px solid #ff8a72; outline-offset: 3px; }
-
-    h1, h2, h3 { text-wrap: balance; }
-
-    *, ::after, ::before {
-        border-color: var(--border-card);
-    }
+    html { background: var(--bg); scrollbar-gutter: stable; }
+    body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 1rem; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    h1, h2, h3 { font-weight: 500; text-wrap: balance; }
+    p, li { text-wrap: pretty; }
+    ::selection { background: var(--accent); color: var(--bg); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
 }
 
-/* These are the custom fonts used in the project, mainly Instrument Sans and Space Mono */
-@layer utilities {
-    .font-mono {
-        font-family: 'Space Mono', ui-monospace, monospace;
-    }
-    .font-instrument-sans {
-        font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
-    }
+@layer components {
+    .wrap { width: min(100%, 1280px); margin-inline: auto; padding-inline: 24px; }
+    @media (min-width: 768px) { .wrap { padding-inline: 48px; } }
+
+    .display { font-size: clamp(2.5rem, 5.4vw, 4.5rem); line-height: 1.04; letter-spacing: -.03em; }
+    .title { font-size: clamp(2rem, 3.8vw, 3rem); line-height: 1.1; letter-spacing: -.02em; }
+    .lede { font-size: 1.125rem; line-height: 1.6; color: var(--ink-2); max-width: 36rem; }
+
+    .button { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding-inline: 20px; border-radius: 10px; background: var(--ink); color: var(--bg); font-weight: 500; transition: background-color .16s var(--ease), color .16s var(--ease), transform .12s ease-out; }
+    .button:hover { background: var(--accent); }
+    .button:active { transform: scale(.97); }
+    .button.small { height: 36px; padding-inline: 14px; border-radius: 8px; font-size: .9375rem; }
+    .button.quiet { background: var(--raised); color: var(--ink); }
+    .button.quiet:hover { background: var(--ink); color: var(--bg); }
+
+    .link { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentcolor 35%, transparent); text-decoration-thickness: 1px; text-underline-offset: 4px; transition: text-decoration-color .16s var(--ease); }
+    .link:hover { text-decoration-color: currentcolor; }
+}
+
+/* Reading pages: plain elements, styled here once */
+.text { font-size: 1.0625rem; line-height: 1.65; color: var(--ink-2); }
+.text > * + *, .text :is(h2, h3, p, ul, ol, pre, div) + :is(p, ul, ol, pre, div) { margin-top: 16px; }
+.text h2 { font-size: 1.75rem; line-height: 1.2; letter-spacing: -.015em; color: var(--ink); margin-top: 64px; scroll-margin-top: 112px; }
+.text h3 { font-size: 1.1875rem; line-height: 1.4; color: var(--ink); margin-top: 32px; scroll-margin-top: 112px; }
+.text > :first-child { margin-top: 0; }
+.text :is(b, strong) { font-weight: 500; color: var(--ink); }
+.text :is(ul, ol) { padding-left: 24px; }
+.text ul { list-style: disc; }
+.text ol { list-style: decimal; }
+.text li { padding-left: 4px; }
+.text li + li { margin-top: 8px; }
+.text li::marker { color: var(--ink-3); }
+.text a:not(.button) { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentcolor 35%, transparent); text-decoration-thickness: 1px; text-underline-offset: 4px; transition: text-decoration-color .16s var(--ease); }
+.text a:not(.button):hover { text-decoration-color: currentcolor; }
+.text img { border-radius: 12px; }
+
+/* Workshop and competition lists */
+.sessions ul { list-style: none; padding: 0; margin-top: 16px; }
+.sessions li { padding: 16px 0; border-top: 1px solid var(--hair); }
+.sessions li + li { margin-top: 0; }
+.sessions .session { display: grid; gap: 4px 24px; }
+.sessions .when { font-size: .9375rem; line-height: 1.75rem; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sessions .what { color: var(--ink); line-height: 1.75rem; }
+.sessions .links { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: .9375rem; }
+@media (min-width: 640px) {
+    .sessions .session:has(.when) { grid-template-columns: 136px 1fr; }
+    .sessions .session:has(.when) > * { grid-column: 2; }
+    .sessions .session > .when { grid-column: 1; }
+}
+
+/* Pages dissolve into one another */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .24s; animation-timing-function: var(--ease); }
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 
 /* Leaderboard formatting since I can't change the underlying HTML */
@@ -152,12 +136,12 @@
 .leaderboard-page td {
     padding: 6px 6px;
     text-align: left;
-    border-bottom: 1px solid rgb(24 14 44 / .14);
+    border-bottom: 1px solid var(--hair);
     vertical-align: bottom;
 }
 
 .leaderboard-page th {
-    font-weight: 600;
+    font-weight: 500;
 }
 
 .leaderboard-page th a {
@@ -167,8 +151,8 @@
 
 .leaderboard-page h3 {
     font-size: 2em;
-    font-weight: 600;
-    color: var(--color-head);
+    font-weight: 500;
+    color: var(--ink);
     margin-top: 24px;
     margin-bottom: 8px;
 }
@@ -176,70 +160,19 @@
 .leaderboard-page > div > button {
     padding: 8px 16px;
     margin-bottom: 16px;
-    border: 1px solid var(--color-ink);
+    border: 1px solid var(--ink);
     background: transparent;
     cursor: pointer;
     font-size: 14px;
 }
 
 .leaderboard-page > div > button:hover {
-    background: var(--color-ink);
-    color: var(--color-cream);
+    background: var(--ink);
+    color: var(--bg);
 }
 
 .leaderboard-page p {
     font-size: 1em;
     line-height: 1.7;
     margin-bottom: 12px;
-}
-
-/* Paper: a still grain pressed into the cream, never a flat fill */
-.paper {
-    background-color: var(--color-paper);
-    background-image: url('$lib/assets/paper-grain.png');
-    background-size: 320px 320px;
-    color: var(--color-ink);
-}
-
-/* Buttons */
-.key {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: .5rem;
-    padding: .7rem 1.25rem;
-    font-family: 'Space Mono', ui-monospace, monospace;
-    font-size: .9rem;
-    line-height: 1.3;
-    background: var(--color-cream);
-    color: var(--color-ink);
-    transition: background-color .2s, color .2s, transform .2s;
-}
-.key:hover { background: var(--color-coral); }
-.key:active { transform: translateY(1px); }
-.key-line { background: transparent; color: var(--color-cream); box-shadow: inset 0 0 0 1px rgb(248 238 221 / .5); }
-.key-line:hover { background: var(--color-cream); color: var(--color-ink); }
-.key-ink { background: var(--color-ink); color: var(--color-cream); }
-.key-ink:hover { background: var(--color-head); }
-
-/* Things that come up as the page reaches them */
-[data-rise] { opacity: 0; transform: translateY(26px); }
-[data-rise].risen { opacity: 1; transform: none; transition: opacity .8s ease, transform .9s cubic-bezier(.2, .7, .2, 1); transition-delay: var(--late, 0s); }
-@media (prefers-reduced-motion: reduce) { [data-rise] { opacity: 1; transform: none; } }
-@media (scripting: none) { [data-rise] { opacity: 1; transform: none; } }
-
-/* Workshop and competition lists */
-.sessions > ul { list-style: none; margin: 0 0 1.5rem; padding: 0; }
-.sessions li { padding: 1.05rem 0; border-top: 1px solid rgb(24 14 44 / .16); font-size: 1.05rem; line-height: 1.5; }
-.sessions .session { display: grid; gap: .2rem 1.5rem; }
-.sessions .when { font-family: 'Space Mono', ui-monospace, monospace; font-size: .85rem; color: rgb(24 14 44 / .74); }
-.sessions .what { font-size: 1.2rem; font-weight: 600; letter-spacing: -.01em; }
-.sessions .links { display: flex; flex-wrap: wrap; gap: .25rem 1.1rem; }
-.sessions .links a { text-decoration: underline; text-decoration-color: rgb(176 47 76 / .35); text-underline-offset: 4px; padding: .15rem 0; }
-.sessions .links a:hover { text-decoration-color: currentcolor; }
-@media (min-width: 640px) {
-    .sessions .session { grid-template-columns: 10.5rem 1fr; }
-    .sessions .session:not(:has(.when)) { grid-template-columns: 1fr; }
-    .sessions .session:has(.when) > * { grid-column: 2; }
-    .sessions .session > .when { grid-column: 1; padding-top: .3rem; }
 }

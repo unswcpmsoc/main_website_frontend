@@ -20,12 +20,12 @@
         const renderer = {
             heading(token: { text: string; depth: number }): string {
                 if (token.depth === 1) {
-                    return `<h1 class="text-5xl font-bold text-head tracking-tight mb-4">${token.text}</h1>`;
+                    return `<h2>${token.text}</h2>`;
                 }
                 if (token.depth === 2) {
-                    return `<h2 class="text-4xl font-bold text-head tracking-tight mt-4 mb-2">${token.text}</h2>`;
+                    return `<h2>${token.text}</h2>`;
                 }
-                return `<h3 class="text-2xl font-bold text-head tracking-tight mt-3 mb-2">${token.text}</h3>`;
+                return `<h3>${token.text}</h3>`;
             },
 
             link(token: { href: string; text: string }): string {
@@ -33,11 +33,11 @@
                 if (!href.startsWith('http') && !href.startsWith('https') && !href.startsWith('/')) {
                     href = `${basePath}/${href}`;
                 }
-                return `<a href="${href}" target="_blank" rel="noreferrer" class="text-link hover:underline">${token.text}</a>`;
+                return `<a href="${href}" target="_blank" rel="noreferrer">${token.text}</a>`;
             },
 
             paragraph(token: { text: string }): string {
-                return `<p class="text-xl leading-relaxed mb-4">${token.text}</p>`;
+                return `<p>${token.text}</p>`;
             }
         };
 
@@ -81,7 +81,7 @@
     });
 </script>
 
-<PageHead title={data.title} picture="galaxy" />
+<PageHead title={data.title} />
 
 <Reading wide={data.type === 'html'}>
 {#if data.type === 'html'}
@@ -91,19 +91,17 @@
                 {@html stripScripts(data.html)}
             </div>
         {:else}
-            <p class="text-xl text-gray-500">Leaderboard not found.</p>
+            <p class="">Leaderboard not found.</p>
         {/if}
     </div>
 {:else}
-    <div class="flex flex-col gap-4">
+    <div>
 
         {#if renderedContent}
-            <div class="flex flex-col gap-4
-    [&>ul]:list-disc [&>ul]:list-outside [&>ul]:pl-5 [&>ul]:text-xl [&>ul]:leading-relaxed [&>ul]:ml-5 [&>ul]:space-y-1
-    [&>ol]:list-decimal [&>ol]:list-outside [&>ol]:pl-5 [&>ol]:text-xl [&>ol]:leading-relaxed [&>ol]:ml-5 [&>ol]:space-y-1 [&>ol>li]:pl-2">
+            <div class="text">
                 {@html renderedContent}
             </div>        {:else}
-            <p class="text-xl text-gray-500">Competition not found.</p>
+            <p class="">Competition not found.</p>
         {/if}
     </div>
 {/if}

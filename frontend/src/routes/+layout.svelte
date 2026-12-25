@@ -5,7 +5,21 @@
     import Navigation from '$lib/ui/Navigation.svelte'
     import Footer from "$lib/ui/Footer.svelte";
 
+	import { onNavigate } from '$app/navigation';
+
 	let { children } = $props();
+
+	// one page dissolves into the next
+	onNavigate((navigation) => {
+		if (!document.startViewTransition || navigation.from?.url.pathname === navigation.to?.url.pathname) return;
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		return new Promise((resolve) => {
+			document.startViewTransition(async () => {
+				resolve();
+				await navigation.complete;
+			});
+		});
+	});
 </script>
 
 <svelte:head>
@@ -13,13 +27,12 @@
     <link rel="icon" href={CPMSoc_Logo} />
 </svelte:head>
 
-<div class="min-h-screen flex flex-col">
-    <header class="sticky top-0 z-100">
-        <AnnouncementBanner />
-        <Navigation />
-    </header>
+<a href="#content" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-face focus:p-3">Skip to content</a>
+<div class="flex min-h-screen flex-col">
+    <AnnouncementBanner />
+    <Navigation />
 
-    <main class="flex-1 h-full">
+    <main id="content" class="flex-1">
         {@render children()}
     </main>
 

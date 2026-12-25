@@ -15,7 +15,7 @@
 
         const renderer = {
             heading(token: { text: string; depth: number }): string {
-                return `<h1 class="text-4xl font-bold text-head tracking-tight mt-2">${token.text}</h1>`;
+                return `<h2>${token.text}</h2>`;
             },
 
             link(token: { href: string; text: string }): string {
@@ -23,7 +23,7 @@
                 if (!href.startsWith('http') && !href.startsWith('https') && !href.startsWith('/')) {
                     href = `/workshops/${href}`;
                 }
-                return `<a href="${href}" target="_blank" rel="noreferrer" class="text-link hover:underline">${token.text}</a>`;
+                return `<a href="${href}" target="_blank" rel="noreferrer">${token.text}</a>`;
             },
 
             listitem(token: { text: string }): string {
@@ -31,7 +31,7 @@
             },
 
             paragraph(token: { text: string }): string {
-                return `<p class="text-xl leading-relaxed mb-4">${token.text}</p>`;
+                return `<p>${token.text}</p>`;
             }
         };
 
@@ -48,15 +48,15 @@
     });
 </script>
 
-<PageHead title="Workshops" picture="lattice" />
+<PageHead title="Workshops" />
 
 <Reading>
-    <figure class="mb-6">
-        <img src={CPMSocGroupPhoto} alt="CPMSoc members on a lawn with the society banner" class="aspect-[16/8] w-full object-cover object-[center_35%]" />
+    <figure class="mb-16">
+        <img src={CPMSocGroupPhoto} alt="CPMSoc members on a lawn with the society banner" class="aspect-[2/1] w-full object-cover object-[center_35%]" />
     </figure>
 
     {#if renderedContent}
-        <div class="sessions flex flex-col gap-4">
+        <div class="sessions">
             {@html renderedContent}
         </div>
     {/if}

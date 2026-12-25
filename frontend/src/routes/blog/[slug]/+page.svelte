@@ -35,18 +35,9 @@
     let isLoading = $state(true);
     let error = $state<string | null>(null);
 
-    // This is a repeat of /blog but will refactor later. For now its alright as not too many different options to keep
-    // track of
-    function getTagColor(tag: string) {
-        if (tag === 'Mathematics') return 'bg-[#ef4444] text-white';
-        if (tag === 'Computer Science') return 'bg-[#5b63f5] text-white';
-        return 'bg-gray-200 text-gray-800';
-    }
-
     function formatDate(dateStr: string) {
         if (!dateStr) return '';
-        const [y, m, d] = dateStr.split('-');
-        return `${d}/${m}/${y}`;
+        return new Date(`${dateStr}T12:00:00Z`).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' });
     }
 
     const localMarkedInstance = new Marked();
@@ -147,116 +138,41 @@
     }
 </script>
 
-<div class="paper w-full min-h-screen">
-
-    {#if isLoading}
-<!--        <div class="h-screen flex items-center justify-center font-mono text-gray-400">Loading...</div>-->
-    {:else if error || !post}
-        <div class="min-h-[70vh] flex items-center justify-center py-20">
-            <ErrorPage />
-        </div>
-    {:else}
-
-        <div class="max-w-[1200px] mx-auto px-10 pt-12">
-
-            <div class="flex gap-4 mb-6">
-                {#each post.tags as tag}
-                    <span class={`flex items-center justify-center px-4 py-1 text-sm font-mono tracking-wider ${getTagColor(tag)}`}>
-                        {tag}
-                    </span>
-                {/each}
-            </div>
-
-            <h1 class="text-4xl md:text-6xl font-extrabold text-ink mb-5 leading-tight">
-                {post.blog_name}
-            </h1>
-
-            <div class="flex flex-col md:flex-row gap-8 items-start mb-8">
-
-                <div class="flex gap-4 items-center shrink-0">
-
-                    <button
-                            onclick={() => shareLinks('facebook')}
-                            class="p-2 border border-ink/40 hover:bg-ink hover:cursor-pointer hover:text-white transition-colors"
-                            aria-label="Share on Facebook"
-                    >
-                        <FacebookLogo size={20} weight="fill" />
-                    </button>
-
-                    <button
-                            onclick={() => shareLinks('copy')}
-                            class="p-2 border border-ink/40 hover:bg-ink hover:cursor-pointer hover:text-white transition-colors"
-                            aria-label="Copy Link"
-                    >
-                        <Link size={20} />
-                    </button>
-
-                    <button
-                            onclick={() => shareLinks('email')}
-                            class="p-2 border border-ink/40 hover:bg-ink hover:cursor-pointer hover:text-white transition-colors"
-                            aria-label="Share via Email"
-                    >
-                        <EnvelopeSimpleOpen size={20} />
-                    </button>
-
-                </div>
-                <div class="font-mono text-ink/80 text-sm leading-relaxed italic border-l-4 border-link/50 pl-4">
-                    {post.tldr_text}
+{#if isLoading}
+    <div class="min-h-[80svh]"></div>
+{:else if error || !post}
+    <ErrorPage />
+{:else}
+    <article class="wrap">
+        <header class="mx-auto max-w-[704px] pb-10 pt-16 md:pt-26">
+            <h1 class="title">{post.blog_name}</h1>
+            <p class="lede mt-5">{post.tldr_text}</p>
+            <div class="mt-6 flex flex-wrap items-center justify-between gap-4 text-[.9375rem] text-ink-3">
+                <p>{post.author}, {formatDate(post.date_published)}{post.tags.length ? `, ${post.tags.join(' and ').toLowerCase()}` : ''}</p>
+                <div class="-mr-2 flex">
+                    <button type="button" class="share" onclick={() => shareLinks('facebook')} aria-label="Share on Facebook"><FacebookLogo size={18} /></button>
+                    <button type="button" class="share" onclick={() => shareLinks('copy')} aria-label="Copy link"><Link size={18} /></button>
+                    <button type="button" class="share" onclick={() => shareLinks('email')} aria-label="Share by email"><EnvelopeSimpleOpen size={18} /></button>
                 </div>
             </div>
-        </div>
-
-        <div class="w-[85%] h-[400px] md:h-[600px] overflow-hidden mb-8 mx-auto">
-            <img
-                    src={post.blog_image}
-                    alt={post.blog_name}
-                    class="w-full h-full object-cover"
-            />
-        </div>
-
-        <div class="max-w-[1200px] mx-auto px-4 md:px-8 flex flex-col md:flex-row gap-12">
-
-            <div class="md:w-1/4 shrink-0">
-                <div class="flex flex-col justify-center">
-
-                    <p class="text-2xl font-bold leading-tight pb-4 text-center">
-                        {post.author}
-                    </p>
-
-                    <div class="border-y-1 border-ink/40 py-2 font-mono italic text-m text-center">
-                        {formatDate(post.date_published)}
-                    </div>
-
-                </div>
-            </div>
-
-            <div class="md:w-3/4">
-                <article class="prose prose-lg prose-headings:text-head prose-a:text-link max-w-none prose-headings:font-bold prose-p:font-['Instrument_Sans'] prose-p:leading-loose">
-                    {@html renderContent(post.text)}
-                </article>
-            </div>
-        </div>
-
-    {/if}
+        </header>
+        <img src={post.blog_image} alt="" class="mx-auto max-h-[560px] w-full max-w-[960px] rounded-2xl object-cover" />
+        <div class="prose prose-lg article mx-auto mt-14 max-w-[704px]">{@html renderContent(post.text)}</div>
+    </article>
 
     {#if nextPost}
-        <a href={`/blog/${nextPost.slug}`} class="group block relative w-full h-[275px] md:h-[350px] mt-12 overflow-hidden cursor-pointer">
-            <div class="absolute inset-0">
-                <img
-                        src={nextPost.blog_image}
-                        alt="Next Article"
-                        class="w-full h-full object-cover filter brightness-65 blur-sm group-hover:scale-108 scale-105 transition-all duration-400"
-                />
-            </div>
-
-            <div class="absolute inset-0 flex flex-col items-center justify-center text-white z-10 text-center px-4">
-                <p class="font-mono text-sm md:text-base mb-4 tracking-widest opacity-90">
-                    Read another article
-                </p>
-                <h2 class="text-4xl md:text-6xl font-bold">
-                    {nextPost.blog_name}
-                </h2>
-            </div>
-        </a>
+        <div class="wrap pt-24 text-center">
+            <p class="text-ink-3">Read another article</p>
+            <a href={`/blog/${nextPost.slug}`} class="title mt-2 inline-block transition-colors hover:text-accent">{nextPost.blog_name}</a>
+        </div>
     {/if}
-</div>
+{/if}
+
+<style>
+    .share { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; color: var(--ink-2); cursor: pointer; transition: background-color .16s var(--ease); }
+    .share:hover { background: var(--raised); }
+    .article { --tw-prose-body: var(--ink-2); --tw-prose-headings: var(--ink); --tw-prose-links: var(--accent); --tw-prose-bold: var(--ink); --tw-prose-bullets: var(--ink-3); --tw-prose-counters: var(--ink-3); --tw-prose-code: var(--ink); --tw-prose-quotes: var(--ink); --tw-prose-captions: var(--ink-3); --tw-prose-hr: var(--hair); --tw-prose-quote-borders: var(--hair); --tw-prose-th-borders: var(--hair); --tw-prose-td-borders: var(--hair); --tw-prose-pre-bg: var(--raised); --tw-prose-pre-code: var(--ink); overflow-wrap: anywhere; }
+    .article :global(:is(h1, h2, h3, h4)) { font-weight: 500; letter-spacing: -.015em; }
+    .article :global(.katex-display) { overflow-x: auto; overflow-y: hidden; }
+    :global([data-theme='dark']) .article :global(img) { background: #fff; border-radius: 12px; }
+</style>
