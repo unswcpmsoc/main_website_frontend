@@ -10,10 +10,10 @@
         at: () => HTMLElement | undefined
         glow?: number
         balls?: Ball[]
-        lift?: number
+        hills?: number[]
         class?: string
     }
-    let { pose, at, glow = 1, balls = [], lift = 0, class: name = '' }: Props = $props()
+    let { pose, at, glow = 1, balls = [], hills, class: name = '' }: Props = $props()
 
     let canvas: HTMLCanvasElement
     let scene: ClothScene | null = $state.raw(null)
@@ -31,10 +31,10 @@
         if (scene) scene.moving = on
     })
     $effect(() => {
-        const [now, up] = [balls, lift]
+        const [now, up] = [balls, hills]
         if (!scene) return
         scene.balls = now
-        scene.lift = up
+        if (up) scene.hills = up
         scene.wake()
     })
 </script>

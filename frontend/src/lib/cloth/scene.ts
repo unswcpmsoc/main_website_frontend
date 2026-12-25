@@ -37,8 +37,8 @@ interface Roller { x: number; y: number; u: number; v: number; r: number; hot: n
 const ROLLERS = [[-0.3, 0.1, 1.5, 1], [0.12, -0.28, 1, 0], [0.3, 0.22, 1.25, 1], [-0.05, 0.3, 0.9, 0], [0.02, 0.02, 1.7, 0], [0.34, -0.12, 0.85, 1], [-0.22, -0.3, 1.1, 1]];
 
 export class ClothScene {
-	/** which peak is being pointed at: 0 none, 1 left, 2 right */
-	lift = 0;
+	/** the hills from left to right; 1 is one that is pointed at, 0 any other */
+	hills = [0, 0];
 	balls: Ball[] = [];
 	#rollers: Roller[] = ROLLERS.map(([x, y, r, hot]) => ({ x, y, u: 0, v: 0, r, hot }));
 	#gl: WebGL2RenderingContext;
@@ -56,7 +56,7 @@ export class ClothScene {
 	#drops = new Float32Array(24);
 	#next = 0;
 	#from = { x: -999, y: -999 };
-	#lifted = [0, 0];
+	#hills = new Float32Array(24);
 	#turn = [0, 0];
 	#look = [0, 0];
 	#day = 0;
@@ -185,13 +185,25 @@ export class ClothScene {
 		const near = (rate: number) => (this.#moving ? 1 - Math.exp(-dt * rate) : 1);
 		this.#day = mix(this.#day, this.#dayGoal, near(9));
 		for (const k of [0, 1]) {
-			this.#lifted[k] = mix(this.#lifted[k], this.lift === k + 1 ? 1 : 0, near(7));
 			this.#turn[k] = mix(this.#turn[k], this.#moving ? this.#look[k] : 0, near(2.5));
 		}
+		if (this.#pose === 'hills') this.#raise(near(5));
 		this.#draw();
 		if (this.#moving && (this.#pose !== 'air' || this.#age < 1.5 || Math.abs(this.#day - this.#dayGoal) > 0.002)) this.#request = requestAnimationFrame(this.#frame);
 		else this.#last = 0;
 	};
+
+	/** Lets the hills grow, sink and move to where they belong. */
+	#raise(k: number) {
+		const n = Math.min(6, this.hills.length);
+		for (let i = 0; i < 6; i++) {
+			const [at, on] = [i * 4, i < n];
+			const narrow = Math.min(1, 2.6 / n);
+			const goal = [((i + 0.5) / n - 0.5) * 0.96 * (n > 2 ? 0.86 : 1), n > 2 ? (i % 2 ? 0.07 : -0.1) : -0.05, on ? 0.27 * narrow ** 0.4 + 0.09 * this.hills[i] : 0, 0.0135 * narrow];
+			const fresh = this.#hills[at + 2] < 0.001; // a new hill grows where it stands
+			for (let j = 0; j < 4; j++) if (on || j === 2) this.#hills[at + j] = mix(this.#hills[at + j], goal[j], fresh && j !== 2 ? 1 : k);
+		}
+	}
 
 	/** Downhill along the cloth, off the rim and off one another. */
 	#roll(dt: number) {
@@ -270,7 +282,7 @@ export class ClothScene {
 		gl.bindVertexArray(this.#mesh);
 		this.#cloth.set({
 			...all, uPose: [POSES[pose as keyof typeof POSES]], uBox: [box.x, box.y, box.w, box.h], uTime: this.#time, uYaw: this.#turn[0] * 0.28,
-			uLift: this.#lifted, 'uDrops[0]': this.#drops, uAlpha: entered
+			'uHills[0]': this.#hills, 'uDrops[0]': this.#drops, uAlpha: entered
 		});
 		gl.drawElements(gl.TRIANGLES, this.#count, gl.UNSIGNED_SHORT, 0);
 

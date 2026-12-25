@@ -7,7 +7,9 @@
     import { DISCORD, FACEBOOK, INSTAGRAM } from '$lib/ui/links'
 
     let upcoming = $state<Upcoming | null>(null)
-    let lift = $state(0)
+    let pointed = $state(-1) // the event pointed at
+    let written = $state('') // the guide whose figure writes its name
+    let touched = 0
     let places: HTMLElement[] = $state([])
 
     onMount(() => {
@@ -15,6 +17,9 @@
     })
 
     const events = $derived(upcoming?.events ?? [])
+    // every event is a hill of the land beside them
+    const hills = $derived(events.length ? events.slice(0, 6).map((_, i) => +(i === pointed)) : [0, 0])
+    const guides = [{ name: 'CP101', figure: 'hilbert' }, { name: 'CM101', figure: 'knot' }] as const
 </script>
 
 <div class="relative z-10">
@@ -37,6 +42,7 @@
     </section>
 
     <section id="upcoming-events" class="wrap events">
+        <Cloth class="scene" pose="hills" at={() => places[1]} glow={0.5} {hills} />
         <div class="events-head">
             <div>
                 <h2 class="title">Upcoming Events</h2>
@@ -54,13 +60,13 @@
                 </div>
             {/if}
             </div>
-            <Figure name="helicoid" class="orbits" />
+            <div bind:this={places[1]} class="land"></div>
         </div>
 
         {#if events.length}
             <ul class="list">
-                {#each events as event (event.start + event.title)}
-                    <li>
+                {#each events as event, i (event.start + event.title)}
+                    <li onpointerenter={() => (pointed = i)} onpointerleave={() => (pointed = -1)}>
                         <p class="when"><time datetime={event.start}>{formatWhen(event)}</time></p>
                         <h3 class="mt-1 text-xl tracking-[-.01em]">{event.title}</h3>
                         {#if event.recurrence}<p class="mt-1 text-[.9375rem] text-ink-3">{event.recurrence}</p>{/if}
@@ -77,7 +83,7 @@
     </section>
 
     <section id="get-started" class="wrap start">
-        <Cloth class="scene" pose="hills" at={() => places[1]} glow={0.5} {lift} />
+        <Cloth class="scene" pose="air" at={() => places[3]} glow={0.6} />
         <div class="text-center">
             <h2 class="title">Get Started</h2>
             <p class="lede mx-auto mt-4 text-balance">
@@ -86,13 +92,18 @@
                 CM101 for competitive maths.
             </p>
         </div>
-        <div bind:this={places[1]} class="hills">
-            <Figure name="hilbert" class="over left" />
-            <Figure name="knot" class="over right" />
-        </div>
-        <div class="guides">
-            {#each ['CP101', 'CM101'] as guide, i (guide)}
-                <a href="/{guide.toLowerCase()}" class="button" onpointerenter={() => (lift = i + 1)} onpointerleave={() => (lift = 0)} onfocus={() => (lift = i + 1)} onblur={() => (lift = 0)}>{guide}</a>
+        <div bind:this={places[3]} class="guides">
+            {#each guides as { name, figure } (name)}
+                <div
+                    class="guide"
+                    onpointerenter={(e) => e.pointerType !== 'touch' && (written = name)}
+                    onpointerleave={(e) => e.pointerType !== 'touch' && (written = '')}
+                    onpointerdown={(e) => (touched = e.clientX)}
+                    onpointerup={(e) => e.pointerType === 'touch' && Math.abs(e.clientX - touched) < 10 && (written = written === name ? '' : name)}
+                >
+                    <Figure name={figure} word={name} writes={written === name} class="figure" />
+                    <a href="/{name.toLowerCase()}" class="button" onfocus={() => (written = name)} onblur={() => (written = '')}>{name}</a>
+                </div>
             {/each}
         </div>
     </section>
@@ -137,16 +148,16 @@
     .hero-cloth { position: absolute; left: max(53%, 660px); width: 55%; top: 0; bottom: 3%; }
     .events { padding-block: 72px 96px; scroll-margin-top: 0; }
     .events-head { display: grid; gap: 24px; align-items: center; }
-    .events-head :global(.orbits) { display: block; width: 100%; height: 300px; }
-    @media (min-width: 900px) { .events-head { grid-template-columns: 1fr 1fr; gap: 48px; } .events-head :global(.orbits) { height: 380px; } }
+    .land { width: min(100%, 480px); height: 300px; margin-inline: auto; }
+    @media (min-width: 900px) { .events-head { grid-template-columns: 1fr 1.25fr; gap: 48px; } .land { width: 100%; height: 420px; } }
+    @media (min-width: 1280px) { .land { width: 116%; } }
     .list { display: grid; gap: 40px 48px; margin-top: 56px; }
     .when { font-size: .9375rem; color: var(--accent); font-variant-numeric: tabular-nums; }
     .start { padding-block: 128px 96px; scroll-margin-top: 0; }
-    .hills { position: relative; width: min(100%, 880px); height: 440px; margin: 200px auto 0; }
-    .hills :global(.over) { position: absolute; top: -190px; width: 38%; height: 270px; }
-    .hills :global(.left) { left: 6%; }
-    .hills :global(.right) { right: 6%; }
-    .guides { display: grid; grid-template-columns: 1fr 1fr; justify-items: center; max-width: 480px; margin: 32px auto 0; }
+    .guides { display: grid; gap: 48px; max-width: 960px; margin: 32px auto 0; }
+    .guide { display: grid; justify-items: center; gap: 16px; }
+    .guide :global(.figure) { display: block; width: 100%; max-width: 440px; height: 280px; }
+    @media (min-width: 640px) { .guides { grid-template-columns: 1fr 1fr; } .guide :global(.figure) { height: 340px; } }
     .code { font-family: var(--font-mono); font-size: clamp(.625rem, 2.9vw, .8125rem); line-height: 1.9; color: var(--ink-3); overflow-wrap: anywhere; }
     .updates { display: grid; gap: 48px; align-items: center; padding-block: 128px 64px; }
     .flower { width: min(100%, 560px); aspect-ratio: 1; margin-inline: auto; }
@@ -157,10 +168,6 @@
         .hero-cloth { position: static; width: min(100%, 480px); height: clamp(340px, 60vw, 440px); margin: 56px auto 0; }
     }
     @media (max-width: 899px) {
-        .hills { height: 260px; margin-top: 130px; }
-        .hills :global(.over) { top: -120px; width: 46%; height: 170px; }
-        .hills :global(.left) { left: 0; }
-        .hills :global(.right) { right: 0; }
         .events { padding-block: 48px 88px; } .start { padding-block: 88px; }
     }
 </style>

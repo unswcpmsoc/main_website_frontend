@@ -239,6 +239,76 @@ const bloom = (n: number) =>
 		return [r * sin(a) * cos(b), r * cos(a), r * sin(a) * sin(b)];
 	}, (u, v) => v);
 
+/** The strokes of the letters, one high, standing on the line y = 0. */
+const arc = (x: number, y: number, rx: number, ry: number, from: number, to: number) =>
+	Array.from({ length: 41 }, (_, i) => {
+		const a = ((from + ((to - from) * i) / 40) / 360) * TAU;
+		return [x + rx * cos(a), y + ry * sin(a)];
+	});
+const LETTERS: Record<string, { wide: number; line: number[][] }> = {
+	C: { wide: 0.74, line: arc(0.42, 0.5, 0.42, 0.5, 48, 312) },
+	P: { wide: 0.6, line: [[0, 0], [0, 1], ...arc(0.3, 0.72, 0.3, 0.28, 90, -90), [0, 0.44]] },
+	M: { wide: 0.88, line: [[0, 0], [0, 1], [0.44, 0.28], [0.88, 1], [0.88, 0]] },
+	'1': { wide: 0.27, line: [[0, 0.77], [0.27, 1], [0.27, 0]] },
+	'0': { wide: 0.68, line: arc(0.34, 0.5, 0.34, 0.5, 90, 450) }
+};
+/** A word written with a rope. Dot for dot it runs from end to end like the ropes above, so a figure can unwind into it. */
+export function write(word: string, n: number): Dots {
+	const [thick, gap] = [0.13, 0.38];
+	const letters = [...word].map((c) => LETTERS[c]);
+	const wide = letters.reduce((sum, l) => sum + l.wide + gap, -gap);
+	const size = 2 / (wide + thick * 2);
+	const r = thick * size;
+	// straight pieces of rope, and round ends wherever a stroke stops or turns sharply
+	type Piece = { a: number[]; b: number[]; long: number; letter: number };
+	const pieces: Piece[] = [];
+	let x = -wide / 2;
+	letters.forEach(({ wide, line }, letter) => {
+		const at = line.map((p) => [(x + p[0]) * size, (p[1] - 0.5) * size]);
+		const way = (i: number) => Math.atan2(at[i + 1][1] - at[i][1], at[i + 1][0] - at[i][0]);
+		const closed = hypot(at[0][0] - at[at.length - 1][0], at[0][1] - at[at.length - 1][1]) < 1e-6;
+		at.forEach((p, i) => {
+			const last = i === at.length - 1;
+			if (i === 0 || last ? !closed : cos(way(i) - way(i - 1)) < 0.9) pieces.push({ a: p, b: p, long: 2 * r, letter });
+			if (!last) pieces.push({ a: p, b: at[i + 1], long: hypot(at[i + 1][0] - p[0], at[i + 1][1] - p[1]), letter });
+		});
+		x += wide + gap;
+	});
+	const total = pieces.reduce((sum, p) => sum + p.long, 0);
+	const inside = (p: P, letter: number) =>
+		pieces.some((s) => {
+			if (s.letter !== letter) return false;
+			const [dx, dy] = [s.b[0] - s.a[0], s.b[1] - s.a[1]];
+			const k = Math.max(0, Math.min(1, ((p[0] - s.a[0]) * dx + (p[1] - s.a[1]) * dy) / (dx * dx + dy * dy || 1)));
+			return hypot(p[0] - s.a[0] - dx * k, p[1] - s.a[1] - dy * k, p[2]) < r * 0.97;
+		});
+	const out = new Float32Array(n * 8);
+	for (let i = 0; i < n; i++) {
+		const [u, v] = even(i);
+		let s = u * total;
+		let piece = pieces[0];
+		for (piece of pieces) {
+			if (s <= piece.long) break;
+			s -= piece.long;
+		}
+		const { a, b, long, letter } = piece;
+		const end = a === b;
+		let [p, normal]: P[] = [[0, 0, 0], [0, 0, 1]];
+		// where strokes run into one another only the outside is drawn
+		for (let k = 0; k < 14; k++) {
+			const [e, f] = [((k ? chance(i * 31 + k) : v)) * TAU, k ? chance(i * 17 + k * 7 + 3) : s / long];
+			const [tx, ty] = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
+			const y = 1 - 2 * f;
+			normal = end ? [sqrt(1 - y * y) * cos(e), y, sqrt(1 - y * y) * sin(e)] : [-ty * cos(e), tx * cos(e), sin(e)];
+			const m = end ? 0 : k ? f * long : s;
+			p = [a[0] + tx * m + normal[0] * r, a[1] + ty * m + normal[1] * r, normal[2] * r];
+			if (!inside(p, letter)) break;
+		}
+		out.set([...p, u, ...normal, SOLID], i * 8);
+	}
+	return out;
+}
+
 /** How a figure is made, how far it leans towards the viewer, and how fast it turns. */
 export const figures = {
 	attractor: { make: attractor, tilt: 0.3, spin: 0.14 },

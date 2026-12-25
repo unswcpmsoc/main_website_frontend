@@ -46,7 +46,7 @@ export const POSES = { cloth: 0, wave: 1, hills: 2 } as const;
 export const CLOTH_VERTEX = `#version 300 es
 precision highp float;
 in vec2 aUv;
-uniform int uPose; uniform vec4 uBox; uniform float uTime, uYaw; uniform vec2 uLift;
+uniform int uPose; uniform vec4 uBox; uniform float uTime, uYaw; uniform vec4 uHills[6]; // where each hill stands, how high and how wide
 out vec3 vN; out vec2 vUv; out float vHigh;
 ${PROJECT}
 vec3 view(vec3 w, float yaw, float pitch){
@@ -63,10 +63,13 @@ vec4 shape(vec2 p){
 		return vec4(x, box.y - wave((x - box.x) / box.z + .5, t) * box.w * .5 + p.y * 3.4, 0., .5);
 	}
 	if (uPose == ${POSES.hills}){
-		vec2 l = p - vec2(-.24, -.05), r = p - vec2(.24, -.05);
-		float a = exp(-dot(l * vec2(1.05, .8), l) / .0135) * (1. + .13 * sin(atan(l.y, l.x) * 5.) * smoothstep(.0, .012, dot(l, l))), b = exp(-dot(r * vec2(1.05, .8), r) / .0135) * (1. + .13 * sin(atan(r.y, r.x) * 5. + 2.) * smoothstep(.0, .012, dot(r, r)));
-		h = a * (.27 + .1 * uLift.x) + b * (.27 + .1 * uLift.y) + .012 * sin(p.x * 17. + t * .5) * sin(p.y * 13. - t * .4);
-		return vec4(vec3(box.xy + vec2(0., box.z * .055), 0.) + view(vec3(p.x * 1.05, h, p.y * .86), 0., .46) * box.z * .82, h * 2.6 + .12 + (a * uLift.x + b * uLift.y) * .25);
+		for (int i = 0; i < 6; i++){
+			vec4 k = uHills[i]; if (k.z < .001) continue;
+			vec2 l = p - k.xy; float far = dot(l, l);
+			h += k.z * exp(-dot(l * vec2(1.05, .8), l) / k.w) * (1. + .13 * sin(atan(l.y, l.x) * 5. + float(i) * 2.) * smoothstep(.0, .9 * k.w, far));
+		}
+		h += .012 * sin(p.x * 17. + t * .5) * sin(p.y * 13. - t * .4);
+		return vec4(vec3(box.xy + vec2(0., box.z * .055), 0.) + view(vec3(p.x * 1.05, h, p.y * .86), 0., .46) * box.z * .82, h * 2.6 + .12);
 	}
 	h = .085 * sin(p.x * 6.4 + p.y * 2.3 + t * .52) + .062 * sin(p.y * 7.6 - p.x * 2.1 - t * .43 + 1.2) + .036 * sin((p.x + p.y) * 11.5 + t * .67) + .02 * sin(p.x * 15. - p.y * 9. - t * .5);
 	return vec4(vec3(box.xy, 0.) + view(vec3(p.x, h, p.y), .74 + .05 * sin(t * .13), .68) * box.z * .86, .42 + h * 2.7);
