@@ -10,7 +10,7 @@
     import { slide } from 'svelte/transition'
     import { theme } from '$lib/theme.svelte'
     import Logo from './Logo.svelte'
-    import { DISCORD, menus } from './links'
+    import { DISCORD, FACEBOOK, INSTAGRAM, menus } from './links'
 
     let open = $state(false)
     afterNavigate(() => (open = false))
@@ -57,12 +57,12 @@
                 </NavigationMenu.List>
             </NavigationMenu.Root>
             {@render themeButton()}
-            <a href={DISCORD} target="_blank" rel="noreferrer noopener" class="button small ml-2">Join Discord</a>
+            <a href={DISCORD} target="_blank" rel="noreferrer noopener" class="button small ml-2">Discord</a>
         </div>
 
         <div class="-mr-2 flex items-center gap-1 md:hidden">
             {@render themeButton()}
-            <button type="button" class="icon" onclick={() => (open = !open)} aria-label="Menu" aria-expanded={open}>
+            <button type="button" class="icon" onclick={() => (open = !open)} aria-label="Toggle Menu" aria-expanded={open}>
                 {#if open}<X size={22} />{:else}<List size={22} />{/if}
             </button>
         </div>
@@ -70,6 +70,7 @@
 
     {#if open}
         <nav transition:slide={{ duration: 220 }} class="wrap max-h-[calc(100svh-72px)] overflow-y-auto pb-8 md:hidden" aria-label="Main">
+            <a href="/" onclick={() => (open = false)} class="block py-2 text-lg">Home</a>
             {#each menus as menu (menu.title)}
                 <p class="mt-6 text-sm text-ink-3">{menu.title}</p>
                 <ul class="mt-1">
@@ -78,7 +79,11 @@
                     {/each}
                 </ul>
             {/each}
-            <a href={DISCORD} target="_blank" rel="noreferrer noopener" class="button mt-8 w-full">Join Discord</a>
+            <a href={DISCORD} target="_blank" rel="noreferrer noopener" class="button mt-8 w-full">Discord</a>
+            <div class="mt-6 flex gap-6 text-lg">
+                <a href={FACEBOOK} target="_blank" rel="noreferrer noopener" class="link">Facebook</a>
+                <a href={INSTAGRAM} target="_blank" rel="noreferrer noopener" class="link">Instagram</a>
+            </div>
         </nav>
     {/if}
 </header>

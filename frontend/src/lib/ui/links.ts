@@ -14,19 +14,32 @@ export const menus = [
 	{
 		title: 'Events',
 		items: [
-			{ title: 'Upcoming events', href: '/#upcoming-events', what: 'Workshops, events and activities' },
-			{ title: 'Weekly talks', href: '/talks', what: 'Undergraduate mathematics weekly talks' },
-			{ title: 'Past workshops', href: '/workshops', what: 'Slides, problems and recordings' },
-			{ title: 'Past competitions', href: '/competitions', what: 'Outcomes and resources' }
+			{ title: 'Weekly Talks', href: '/talks', what: 'Undergraduate mathematics weekly talks' },
+			{ title: 'Upcoming Events', href: '/#upcoming-events', what: "CPMSoc's upcoming workshops, events and activities" },
+			{ title: 'Past Workshops', href: '/workshops', what: 'Past workshop resources' },
+			{ title: 'Past Competitions', href: '/competitions', what: 'Past competition outcomes and resources' }
 		]
 	},
 	{
-		title: 'About us',
+		title: 'About Us',
 		items: [
-			{ title: 'Contact', href: '/contact', what: 'Email and social media' },
-			{ title: 'Constitution', href: '/constitution', what: 'The official constitution of CPMSoc' },
-			{ title: 'Grievances', href: '/grievances', what: 'Our resolution policy and form' },
+			{ title: 'Contact', href: '/contact', what: 'Contact us via email or connect on social media' },
+			{ title: 'Constitution', href: '/constitution', what: 'The official constitution of CPMSoc UNSW' },
+			{ title: 'Grievances', href: '/grievances', what: 'Our grievance resolution policy and form' },
 			{ title: 'Sponsors', href: '/sponsors', what: 'Sponsors of CPMSoc' }
 		]
 	}
+];
+
+// the footer groups the same pages a little differently
+export const footer = [
+	menus[0],
+	{
+		title: 'Competitions',
+		items: [
+			{ title: 'Workshops', href: '/workshops' },
+			{ title: 'Competitions', href: '/competitions' }
+		]
+	},
+	menus[2]
 ];

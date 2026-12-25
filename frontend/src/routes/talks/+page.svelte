@@ -16,7 +16,7 @@
     />
 </svelte:head>
 
-<PageHead title="Undergraduate mathematics weekly talks">
+<PageHead title="Undergraduate Mathematics Weekly Talks">
     <p>
         Thirty to forty-five minutes of mathematics, every week of term presented to primarily undergraduate audiences. We are looking for speakers now.
     </p>

@@ -29,7 +29,8 @@
 
     function formatDate(dateStr: string) {
         if (!dateStr) return ''
-        return new Date(`${dateStr}T12:00:00Z`).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })
+        const [y, m, d] = dateStr.split('-')
+        return `${d}/${m}/${y}`
     }
 
     async function fetchPosts() {
@@ -74,7 +75,7 @@
     });
 </script>
 
-<PageHead title="Blog" />
+<PageHead title="BLOG" />
 
 <div class="wrap">
     {#if error}
@@ -89,9 +90,9 @@
         <div class="mt-12 grid gap-x-10 gap-y-16 sm:grid-cols-2 lg:grid-cols-3">
             {#each blogPosts as post (post.id)}
                 <a href={`/blog/${post.slug}`} class="post">
-                    <img src={post.tile_image} alt="" loading="lazy" class="aspect-[4/3] w-full rounded-xl bg-raised object-cover" />
+                    <img src={post.tile_image} alt={post.blog_name} loading="lazy" class="aspect-[4/3] w-full rounded-xl bg-raised object-cover" />
                     <h2 class="mt-5 text-xl leading-snug tracking-[-.01em]">{post.blog_name}</h2>
-                    <p class="mt-1 text-sm text-ink-3">{post.author}, {formatDate(post.date_published)}</p>
+                    <p class="mt-1 text-sm flex gap-4 text-ink-3"><span>{formatDate(post.date_published)}</span><span>{post.author}</span></p>
                     <p class="mt-3 line-clamp-3 text-[.9375rem] text-ink-2">{post.tldr_text}</p>
                 </a>
             {/each}

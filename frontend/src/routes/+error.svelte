@@ -29,5 +29,4 @@
     <SadMac />
     <h1 class="display mt-8">404</h1>
     <p class="lede mt-4">{randomReason}</p>
-    <a href="/" class="button quiet mt-8">Back to the home page</a>
 </div>

@@ -1,38 +1,42 @@
 <script lang="ts">
+    import Pause from 'phosphor-svelte/lib/Pause'
+    import Play from 'phosphor-svelte/lib/Play'
     import { motion } from '$lib/motion.svelte'
     import Logo from './Logo.svelte'
-    import { DISCORD, FACEBOOK, INSTAGRAM, menus } from './links'
+    import { DISCORD, FACEBOOK, INSTAGRAM, footer } from './links'
 </script>
 
 <footer class="wrap pb-12 pt-32 text-[.9375rem] text-ink-2">
     <div class="grid gap-12 md:grid-cols-[1fr_auto]">
-        <div><a href="/" class="-ml-1 inline-block"><Logo /></a></div>
+        <div>
+            <a href="/" class="-ml-1 inline-block"><Logo /></a>
+            <ul class="mt-6 flex gap-6">
+                <li><a href={FACEBOOK} target="_blank" rel="noreferrer noopener" class="transition-colors hover:text-ink">Facebook</a></li>
+                <li><a href={INSTAGRAM} target="_blank" rel="noreferrer noopener" class="transition-colors hover:text-ink">Instagram</a></li>
+                <li><a href={DISCORD} target="_blank" rel="noreferrer noopener" class="transition-colors hover:text-ink">Discord</a></li>
+            </ul>
+        </div>
         <div class="grid grid-cols-2 gap-x-16 gap-y-12 sm:grid-cols-4">
-            {#each menus as menu (menu.title)}
+            <div><a href="/" class="transition-colors hover:text-ink">Home</a></div>
+            {#each footer as column (column.title)}
                 <div>
-                    <p class="text-ink-3">{menu.title}</p>
+                    <p class="text-ink-3">{column.title}</p>
                     <ul class="mt-3 space-y-2">
-                        {#each menu.items as item (item.href)}
+                        {#each column.items as item (item.href)}
                             <li><a href={item.href} class="transition-colors hover:text-ink">{item.title}</a></li>
                         {/each}
                     </ul>
                 </div>
             {/each}
-            <div>
-                <p class="text-ink-3">Follow</p>
-                <ul class="mt-3 space-y-2">
-                    <li><a href={DISCORD} target="_blank" rel="noreferrer noopener" class="transition-colors hover:text-ink">Discord</a></li>
-                    <li><a href={FACEBOOK} target="_blank" rel="noreferrer noopener" class="transition-colors hover:text-ink">Facebook</a></li>
-                    <li><a href={INSTAGRAM} target="_blank" rel="noreferrer noopener" class="transition-colors hover:text-ink">Instagram</a></li>
-                </ul>
-            </div>
         </div>
     </div>
-    <div class="mt-20 flex flex-wrap justify-between gap-x-8 gap-y-2 text-sm text-ink-3">
-        <p>© 2026 UNSW Competitive Programming and Mathematics Society</p>
-        <p class="flex flex-wrap gap-x-6 gap-y-2">
-            <button type="button" class="cursor-pointer transition-colors hover:text-ink" onclick={() => motion.toggle()}>{motion.on ? 'Pause animations' : 'Play animations'}</button>
-            <span>Website by CPMSoc Infrastructure, <a href="/credits" class="link">credits</a></span>
-        </p>
+    <div class="mt-20 flex flex-wrap items-center justify-between gap-x-8 gap-y-2 text-sm text-ink-3">
+        <p>Website by CPMSoc Infrastructure. See credits <a href="/credits" class="link">here</a>.</p>
+        <div class="flex items-center gap-3">
+            <p>© 2026 UNSW Competitive Programming and Mathematics Society</p>
+            <button type="button" class="-m-2 cursor-pointer p-2 transition-colors hover:text-ink" onclick={() => motion.toggle()} aria-label={motion.on ? 'Pause animations' : 'Play animations'}>
+                {#if motion.on}<Pause size={16} />{:else}<Play size={16} />{/if}
+            </button>
+        </div>
     </div>
 </footer>

@@ -97,7 +97,7 @@
 .sessions .session { display: grid; gap: 4px 24px; }
 .sessions .when { font-size: .9375rem; line-height: 1.75rem; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .sessions .what { color: var(--ink); line-height: 1.75rem; }
-.sessions .links { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: .9375rem; }
+.sessions .links { font-size: .9375rem; }
 @media (min-width: 640px) {
     .sessions .session:has(.when) { grid-template-columns: 136px 1fr; }
     .sessions .session:has(.when) > * { grid-column: 2; }

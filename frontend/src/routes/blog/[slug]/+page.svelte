@@ -37,7 +37,8 @@
 
     function formatDate(dateStr: string) {
         if (!dateStr) return '';
-        return new Date(`${dateStr}T12:00:00Z`).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' });
+        const [y, m, d] = dateStr.split('-')
+        return `${d}/${m}/${y}`
     }
 
     const localMarkedInstance = new Marked();
@@ -148,11 +149,11 @@
             <h1 class="title">{post.blog_name}</h1>
             <p class="lede mt-5">{post.tldr_text}</p>
             <div class="mt-6 flex flex-wrap items-center justify-between gap-4 text-[.9375rem] text-ink-3">
-                <p>{post.author}, {formatDate(post.date_published)}{post.tags.length ? `, ${post.tags.join(' and ').toLowerCase()}` : ''}</p>
+                <p class="flex flex-wrap gap-x-4 gap-y-1"><span>{post.author}</span><span>{formatDate(post.date_published)}</span>{#each post.tags as tag (tag)}<span>{tag}</span>{/each}</p>
                 <div class="-mr-2 flex">
                     <button type="button" class="share" onclick={() => shareLinks('facebook')} aria-label="Share on Facebook"><FacebookLogo size={18} /></button>
-                    <button type="button" class="share" onclick={() => shareLinks('copy')} aria-label="Copy link"><Link size={18} /></button>
-                    <button type="button" class="share" onclick={() => shareLinks('email')} aria-label="Share by email"><EnvelopeSimpleOpen size={18} /></button>
+                    <button type="button" class="share" onclick={() => shareLinks('copy')} aria-label="Copy Link"><Link size={18} /></button>
+                    <button type="button" class="share" onclick={() => shareLinks('email')} aria-label="Share via Email"><EnvelopeSimpleOpen size={18} /></button>
                 </div>
             </div>
         </header>

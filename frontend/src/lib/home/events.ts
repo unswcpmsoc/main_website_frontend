@@ -41,7 +41,7 @@ export function formatWhen(event: UpcomingEvent): string {
 	if (Number.isNaN(start.getTime())) return '';
 	const day = start.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: ZONE });
 	if (event.all_day) return day;
-	return `${day}, ${start.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', timeZone: ZONE })}`;
+	return `${day} · ${start.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', timeZone: ZONE })}`;
 }
 
 /** The calendar day in Sydney, as 2026-12-25. */

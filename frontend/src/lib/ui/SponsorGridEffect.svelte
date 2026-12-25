@@ -1,4 +1,5 @@
 <script lang="ts">
+    import CaretDown from 'phosphor-svelte/lib/CaretDown'
     interface Sponsor {
         name: string;
         logo: string;
@@ -24,7 +25,7 @@
             {/if}
             {#if sponsor.text_p1.trim()}
                 <details>
-                    <summary>About {sponsor.name}</summary>
+                    <summary aria-label={sponsor.name}><CaretDown size={16} /></summary>
                     <div class="about">{@html sponsor.text_p1}</div>
                 </details>
             {/if}
@@ -42,7 +43,10 @@
     .tile img { max-height: 56px; max-width: 100%; object-fit: contain; border-radius: 0; }
     .brief .tile { height: 136px; }
     :global([data-theme='dark']) .tile { background: #e8edef; }
-    summary { margin-top: 12px; cursor: pointer; font-size: .9375rem; color: var(--ink-3); transition: color .16s var(--ease); }
+    summary { display: grid; place-items: center; height: 40px; list-style: none; cursor: pointer; font-size: .9375rem; color: var(--ink-3); transition: color .16s var(--ease); }
     summary:hover, details[open] summary { color: var(--ink); }
+    summary::-webkit-details-marker { display: none; }
+    summary :global(svg) { transition: transform .18s var(--ease); }
+    details[open] summary :global(svg) { transform: rotate(180deg); }
     .about { margin-top: 12px; font-size: .9375rem; display: grid; gap: 12px; }
 </style>

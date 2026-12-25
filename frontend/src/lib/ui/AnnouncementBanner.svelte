@@ -33,7 +33,7 @@
     <div class="relative z-30 text-sm text-ink-2">
         <div class="wrap flex items-center gap-4 pt-2">
             <a href={announcement.href} class="group min-w-0 flex-1">
-                {announcement.message.replace(' | ', ': ')}
+                {announcement.message}
                 <span class="link ml-2 whitespace-nowrap">{announcement.cta}</span>
             </a>
             <button type="button" onclick={dismiss} aria-label="Dismiss announcement" class="-mr-2 shrink-0 cursor-pointer p-2 text-ink-3 transition-colors hover:text-ink">
