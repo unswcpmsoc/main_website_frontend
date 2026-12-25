@@ -48,7 +48,7 @@
     });
 </script>
 
-<PageHead title="Workshops" scene="wave" />
+<PageHead title="Workshops" />
 
 <Reading>
     <figure class="mb-16">

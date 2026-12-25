@@ -2,21 +2,24 @@
     import { onMount } from 'svelte'
     import { motion } from '$lib/motion.svelte'
     import { theme } from '$lib/theme.svelte'
-    import { ClothScene, type Ball, type Stop } from './scene'
+    import { ClothScene, type Ball, type Pose } from './scene'
 
     interface Props {
-        stops: Stop[]
+        pose: Pose
+        /** the element the picture fills; the canvas may be larger, to give the light room */
+        at: () => HTMLElement | undefined
+        glow?: number
         balls?: Ball[]
         lift?: number
         class?: string
     }
-    let { stops, balls = [], lift = 0, class: name = '' }: Props = $props()
+    let { pose, at, glow = 1, balls = [], lift = 0, class: name = '' }: Props = $props()
 
     let canvas: HTMLCanvasElement
     let scene: ClothScene | null = $state.raw(null)
 
     onMount(() => {
-        scene = ClothScene.create(canvas, stops)
+        scene = ClothScene.create(canvas, pose, at, glow)
         return () => scene?.destroy()
     })
     $effect(() => {

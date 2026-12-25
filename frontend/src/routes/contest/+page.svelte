@@ -3,7 +3,7 @@
     import Reading from '$lib/ui/Reading.svelte'
 </script>
 
-<PageHead title="CPMSoc contests of 2026" scene="hills" />
+<PageHead title="CPMSoc contests of 2026" />
 
 <Reading>
 

@@ -13,8 +13,8 @@ float grain(){
 vec3 ramp(float x){
 	x = clamp(x, 0., 1.);
 	// night ink, deep blue, the blue of the society's logo (#2079a1), sky, white
-	vec3 a = mix(vec3(.022,.066,.094), vec3(.040,.250,.360), uDay);
-	vec3 b = mix(vec3(.035,.185,.270), vec3(.075,.375,.520), uDay);
+	vec3 a = mix(vec3(.022,.066,.094), vec3(.070,.345,.480), uDay);
+	vec3 b = mix(vec3(.035,.185,.270), vec3(.100,.425,.575), uDay);
 	vec3 c = vec3(.125,.475,.631), d = vec3(.300,.660,.810), e = vec3(.600,.835,.925);
 	vec3 f = mix(vec3(.985,.995,1.), vec3(.900,.962,.985), uDay);
 	vec3 o = mix(a, b, smoothstep(0., .24, x));
@@ -41,13 +41,13 @@ float ripple(vec2 at){
 	return d;
 }`;
 
-export const POSES = { cloth: 0, wave: 1, hills: 2, square: 3, saddle: 4 } as const;
+export const POSES = { cloth: 0, wave: 1, hills: 2 } as const;
 
 export const CLOTH_VERTEX = `#version 300 es
 precision highp float;
 in vec2 aUv;
-uniform int uA, uB; uniform vec4 uBoxA, uBoxB; uniform float uMix, uTime, uYaw; uniform vec2 uLift;
-out vec3 vN; out vec2 vUv; out float vHigh, vLine, vFold;
+uniform int uPose; uniform vec4 uBox; uniform float uTime, uYaw; uniform vec2 uLift;
+out vec3 vN; out vec2 vUv; out float vHigh;
 ${PROJECT}
 vec3 view(vec3 w, float yaw, float pitch){
 	float c = cos(yaw), s = sin(yaw); w = vec3(w.x * c + w.z * s, w.y, w.z * c - w.x * s);
@@ -55,81 +55,54 @@ vec3 view(vec3 w, float yaw, float pitch){
 	return vec3(w.x, -(w.y * c - w.z * s), w.y * s + w.z * c);
 }
 float wave(float x, float t){ return sin(x * 9.4 + t * .55) * .58 + sin(x * 16.3 - t * .38 + 1.) * .26 + sin(x * 4.1 + t * .2) * .16; }
-// one pose of the cloth; p runs from -.5 to .5; w is how high the point lies, 0..1
-vec4 shape(int pose, vec2 p, vec4 box){
-	float t = uTime, h = 0.;
-	if (pose == ${POSES.wave}){
+// p runs from -.5 to .5; w is how high the point lies, 0..1
+vec4 shape(vec2 p){
+	float t = uTime, h = 0.; vec4 box = uBox;
+	if (uPose == ${POSES.wave}){
 		float x = box.x + p.x * uRes.x * 1.12;
 		return vec4(x, box.y - wave((x - box.x) / box.z + .5, t) * box.w * .5 + p.y * 3.4, 0., .5);
 	}
-	if (pose == ${POSES.hills}){
+	if (uPose == ${POSES.hills}){
 		vec2 l = p - vec2(-.24, -.05), r = p - vec2(.24, -.05);
 		float a = exp(-dot(l * vec2(1.05, .8), l) / .0135) * (1. + .13 * sin(atan(l.y, l.x) * 5.) * smoothstep(.0, .012, dot(l, l))), b = exp(-dot(r * vec2(1.05, .8), r) / .0135) * (1. + .13 * sin(atan(r.y, r.x) * 5. + 2.) * smoothstep(.0, .012, dot(r, r)));
 		h = a * (.27 + .1 * uLift.x) + b * (.27 + .1 * uLift.y) + .012 * sin(p.x * 17. + t * .5) * sin(p.y * 13. - t * .4);
 		return vec4(vec3(box.xy + vec2(0., box.z * .055), 0.) + view(vec3(p.x * 1.05, h, p.y * .86), 0., .46) * box.z * .82, h * 2.6 + .12 + (a * uLift.x + b * uLift.y) * .25);
 	}
-	if (pose == ${POSES.square}){
-		vec2 d = vec2(p.x + p.y, p.y - p.x) * .70711;
-		return vec4(vec3(box.xy, 0.) + view(vec3(d.x, 0., d.y), uYaw, .42) * box.z * .78, .5);
-	}
-	if (pose == ${POSES.saddle}){
-		h = (p.x * p.x - p.y * p.y) * 1.25 + .02 * sin(p.x * 9. + t * .6);
-		return vec4(vec3(box.xy, 0.) + view(vec3(p.x, h, p.y), .62 + .22 * sin(t * .16), .52) * box.z, .5 + h * 1.5);
-	}
 	h = .085 * sin(p.x * 6.4 + p.y * 2.3 + t * .52) + .062 * sin(p.y * 7.6 - p.x * 2.1 - t * .43 + 1.2) + .036 * sin((p.x + p.y) * 11.5 + t * .67) + .02 * sin(p.x * 15. - p.y * 9. - t * .5);
 	return vec4(vec3(box.xy, 0.) + view(vec3(p.x, h, p.y), .74 + .05 * sin(t * .13), .68) * box.z * .86, .42 + h * 2.7);
 }
-vec4 place(vec2 p){
-	// the change runs through the cloth from one side to the other
-	float m = clamp(uMix * 1.35 - .35 * (p.x + .5), 0., 1.); m = m * m * (3. - 2. * m);
-	vec4 q = m <= 0. ? shape(uA, p, uBoxA) : m >= 1. ? shape(uB, p, uBoxB) : mix(shape(uA, p, uBoxA), shape(uB, p, uBoxB), m);
-	float d = ripple(q.xy); q.y -= d * .75; q.z += d; q.w += d * .006;
-	return q;
-}
+vec4 place(vec2 p){ vec4 q = shape(p); float d = ripple(q.xy); q.y -= d * .75; q.z += d; q.w += d * .006; return q; }
 void main(){
-	vec2 p = aUv - .5; const float E = .004;
+	vec2 p = aUv - .5; const float E = .003;
 	vec4 q = place(p), r = place(p + vec2(E, 0.)), s = place(p + vec2(0., E));
-	vN = cross(r.xyz - q.xyz, s.xyz - q.xyz); vUv = aUv; vHigh = q.w; vFold = 0.;
-	float m = clamp(uMix * 1.35 - .35 * aUv.x, 0., 1.);
-	vLine = (uA == 1 ? 1. - m : 0.) + (uB == 1 ? m : 0.);
+	vN = cross(r.xyz - q.xyz, s.xyz - q.xyz); vUv = aUv; vHigh = q.w;
 	gl_Position = project(q.xyz);
 }`;
 
-export const CRANE_VERTEX = `#version 300 es
-precision highp float;
-in vec3 aP; in vec3 aN; in vec3 aInfo;
-out vec3 vN; out vec2 vUv; out float vHigh, vLine, vFold;
-${PROJECT}
-void main(){ vN = aN; vUv = aInfo.xy; vFold = aInfo.z; vHigh = .5; vLine = 0.; gl_Position = project(aP); }`;
-
 export const CLOTH_FRAGMENT = `#version 300 es
 precision highp float;
-in vec3 vN; in vec2 vUv; in float vHigh, vLine, vFold;
-uniform float uPaper, uAlpha; uniform sampler2D uCircuit;
+in vec3 vN; in vec2 vUv; in float vHigh;
+uniform highp int uPose; uniform float uAlpha;
 out vec4 o;
 ${COMMON}
 void main(){
 	vec3 n = normalize(vN); if (n.z < 0.) n = -n;
-	float g = grain();
+	float g = grain(), line = uPose == ${POSES.wave} ? 1. : 0., peaks = uPose == ${POSES.hills} ? 1. : 0.;
 	float key = max(dot(n, normalize(vec3(-.55, -.62, .56))), 0.), low = max(dot(n, normalize(vec3(.75, .35, .45))), 0.);
-	// the cloth: lit from the upper left, warm on its heights, dark in its valleys
+	// lit from the upper left, bright on its heights, dark in its valleys
 	float b = -.02 + .62 * key * key + .56 * vHigh + .10 * low;
-	b = mix(b, .34 + .5 * smoothstep(0., 1., vUv.x) + .08 * sin(vUv.x * 19.), vLine);
+	b = mix(b, .34 + .5 * smoothstep(0., 1., vUv.x) + .08 * sin(vUv.x * 19.), line);
+	b = mix(b, mix(.16, .30, peaks) + b * mix(.84, .72, peaks), uDay * (1. - line)); // on white the shadows stay open
 	vec2 cell = vUv * 28., w = max(fwidth(cell), 1e-5), f = abs(fract(cell + .5) - .5) / w;
-	float rule = clamp(1.15 - min(f.x, f.y), 0., 1.) * clamp(1.5 - max(w.x, w.y) * 2.2, 0., 1.) * (1. - vLine);
+	float rule = clamp(1.15 - min(f.x, f.y), 0., 1.) * clamp(1.5 - max(w.x, w.y) * 2.2, 0., 1.) * (1. - line);
 	vec2 e = min(vUv, 1. - vUv) / max(fwidth(vUv), vec2(1e-5));
-	float rim = clamp(1.6 - min(e.x, e.y), 0., 1.) * (1. - vLine);
+	float rim = clamp(1.6 - min(e.x, e.y), 0., 1.) * (1. - line) * (1. - peaks);
 	float lit = b + g * (.055 + .075 * smoothstep(.75, .2, b));
-	vec3 cloth = ramp(lit);
-	cloth = mix(cloth, ramp(lit + .30), rule * .55 + rim * .8);
-	// the paper of the crane: white, blue towards the creases, printed with circuits
-	float shade = .50 + .40 * key + .22 * low + g * .05;
-	float deep = clamp(vFold * vFold * .95 + (.62 - shade) * 1.1 + g * .10 * smoothstep(0., .5, vFold), 0., 1.);
-	vec3 paper = mix(mix(vec3(.965,.982,.992), vec3(.800,.905,.955), uDay), mix(vec3(.58,.81,.91), vec3(.46,.74,.87), uDay), smoothstep(0., .45, deep));
-	paper = mix(paper, vec3(.085,.400,.555), smoothstep(.40, 1., deep)) * (.74 + .33 * shade);
-	paper = mix(paper, paper * vec3(.70,.85,.93), rule * .5);
-	paper = mix(paper, vec3(.04,.20,.29), texture(uCircuit, vUv).r * .72);
-	o = vec4(mix(cloth, paper, uPaper), 1.) * uAlpha;
+	vec3 c = ramp(lit);
+	c = mix(c, ramp(lit + .30), rule * .55 + rim * .8);
+	// the ground of the peaks crumbles into the page
+	vec2 m = abs(vUv - .5) * 2.; float ground = smoothstep(.0, .42, 1. - length(m * m) + g * .16);
+	o = vec4(c, 1.) * uAlpha * mix(1., ground, peaks);
 }`;
 
 export const FULL_VERTEX = `#version 300 es
@@ -138,13 +111,13 @@ void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position
 /** The light in the air behind the cloth, and the shade below it. */
 export const GLOW_FRAGMENT = `#version 300 es
 precision highp float;
-uniform vec2 uRes, uAt, uWide; uniform float uStrength;
+uniform vec2 uRes, uAt, uWide; uniform float uStrength, uFloor;
 out vec4 o;
 ${COMMON}
 void main(){
 	vec2 p = vec2(gl_FragCoord.x, uRes.y * uDot - gl_FragCoord.y) / uDot;
 	vec2 d = (p - uAt) / uWide, low = (p - uAt - vec2(0., uWide.y * .62)) / (uWide * vec2(.95, .34));
-	float air = exp(-dot(d, d) * 1.7), floor_ = exp(-dot(low, low) * 1.5);
+	float air = exp(-dot(d, d) * 1.7), floor_ = exp(-dot(low, low) * 1.5) * uFloor;
 	float g = grain(), b = (air * .40 + floor_ * .46) * uStrength;
 	b *= 1. + g * mix(.85, .16, smoothstep(.05, .45, b));
 	vec3 c = mix(ramp(.10 + b * .92), mix(vec3(.56,.80,.90), vec3(.30,.66,.81), smoothstep(.1, .7, floor_ * uStrength)), uDay);
@@ -169,4 +142,44 @@ void main(){
 	float air = exp(-(r - 1.) * 1.9) * (.34 + .3 * uHot) * (1. + g * .8) * smoothstep(3., 1.6, r) * (1. - a) * mix(1., .55, uDay);
 	vec3 c = ramp(mix(mix(.40, .70, uHot), .50, uDay));
 	o = vec4(body * a + c * air, a + air);
+}`;
+
+/** The flower of folds: a ball of folded sheets that slowly turns inside out, after Lemma's part "Flower of folded sheets". */
+export const FLOWER_FRAGMENT = `#version 300 es
+precision highp float;
+uniform vec2 uRes, uLook; uniform vec3 uBall; uniform float uTime, uAlpha;
+out vec4 o;
+${COMMON}
+float sheet(vec3 x){
+	float k = uTime * .16 + 1.; vec3 y = x * 3.1 + vec3(.32, -.21, .17) * k;
+	y += .95 * vec3(sin(2.2 * x.y + .5 * k), sin(2.5 * x.z + 1.1 - .4 * k), sin(2. * x.x + 2.3 + .3 * k));
+	return dot(sin(y), cos(y.zxy * 1.07 + .6)) - .12;
+}
+float ball(vec3 x){ vec3 n = x / max(length(x), 1e-3); return 1. + .06 * sin(3.1 * n.x + 2. * n.y + uTime * .11) + .05 * sin(4.3 * n.y - 2.6 * n.z + 1. - uTime * .08); }
+float cloth(vec3 x){ return max(abs(sheet(x)) / 6.4 - .008, length(x) - ball(x)); }
+void main(){
+	vec2 q = (vec2(gl_FragCoord.x, uRes.y * uDot - gl_FragCoord.y) / uDot - uBall.xy) / uBall.z; q.y = -q.y;
+	float c = cos(uLook.x), s = sin(uLook.x); mat3 yaw = mat3(c, 0., -s, 0., 1., 0., s, 0., c);
+	vec3 eye = yaw * vec3(q * 1.02, 2.6), ray = yaw * normalize(vec3(q * -.10, -1.)), x = eye;
+	float b = dot(eye, ray), h = b * b - dot(eye, eye) + 1.26; if (h <= 0.) { o = vec4(0.); return; }
+	float z = -b - sqrt(h), far = -b + sqrt(h), near = 9., dot_ = 1. / (uBall.z * uDot); bool hit = false;
+	for (int i = 0; i < 110; i++){
+		x = eye + ray * z; float d = cloth(x); near = min(near, d);
+		if (d < .0022) { hit = true; break; }
+		z += clamp(d * .62, .004, .09); if (z > far) break;
+	}
+	float cover = hit ? 1. : smoothstep(1.6 * dot_, .3 * dot_, near); if (cover <= 0.) { o = vec4(0.); return; }
+	const vec2 e = vec2(.006, 0.); float s0 = sheet(x), out_ = length(x) / ball(x);
+	vec3 n = normalize(vec3(sheet(x + e.xyy) - s0, sheet(x + e.yxy) - s0, sheet(x + e.yyx) - s0) + 1e-6);
+	if (out_ > .985 && abs(s0) / 6.4 < .007) n = normalize(mix(n, normalize(x), .6)); // the cut edge of a sheet
+	if (dot(n, ray) > 0.) n = -n;
+	vec3 v = n * yaw, X = x * yaw; float g = grain();
+	float key = max(dot(v, normalize(vec3(-.55, .62, .56))), 0.), low = max(dot(v, normalize(vec3(.75, -.35, .45))), 0.);
+	float graze = pow(1. - clamp(-dot(n, ray), 0., 1.), 2.), edge = smoothstep(.35, 1., out_), deep = smoothstep(-.9, .9, X.z);
+	float l = .02 + .50 * key * key + .12 * low + .30 * edge * (.4 + .6 * deep) + .20 * graze * edge + .10 * deep;
+	l = mix(l, .14 + l * .92, uDay);
+	vec2 uv = vec2(atan(x.y + .3 * x.z, x.x), acos(clamp(x.z / max(length(x), 1e-3), -1., 1.))) * vec2(15., 17.) + 1.2 * x.xy;
+	vec2 w = clamp(fwidth(uv), vec2(1e-4), vec2(.35)), f = clamp(1.2 - (.5 - abs(fract(uv) - .5)) / w, 0., 1.);
+	float net = max(f.x, f.y) * smoothstep(.34, .10, max(w.x, w.y)), lit = l + g * (.055 + .075 * smoothstep(.75, .2, l));
+	o = vec4(mix(ramp(lit), ramp(lit + .30), net * .42 * (.35 + .65 * edge)), 1.) * cover * uAlpha;
 }`;

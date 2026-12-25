@@ -3,7 +3,7 @@
     import Reading from '$lib/ui/Reading.svelte'
 </script>
 
-<PageHead title="Contact" scene="flock" />
+<PageHead title="Contact" />
 
 <Reading>
 

@@ -48,20 +48,9 @@
     ]
 </script>
 
-<Cloth
-    class="fixed inset-0 z-0 h-full w-full"
-    {balls}
-    {lift}
-    stops={[
-        { pose: 'cloth', at: () => places[0], glow: 1 },
-        { pose: 'wave', at: () => places[1], glow: 0.42 },
-        { pose: 'hills', at: () => places[2], glow: 0.5 },
-        { pose: 'crane', at: () => places[3], glow: 0.75 }
-    ]}
-/>
-
 <div class="relative z-10">
     <section class="hero">
+        <Cloth class="scene" pose="cloth" at={() => places[0]} />
         <div bind:this={places[0]} class="hero-cloth"></div>
         <div class="wrap">
             <h1 class="display max-w-[12ch]">Competitive programming and mathematics at UNSW</h1>
@@ -78,6 +67,7 @@
     </section>
 
     <section id="upcoming-events" class="wrap events">
+        <Cloth class="scene" pose="wave" at={() => places[1]} glow={0.42} {balls} />
         <div class="flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
             <div>
                 <h2 class="title">Upcoming events</h2>
@@ -127,6 +117,7 @@
     </section>
 
     <section id="get-started" class="wrap start">
+        <Cloth class="scene" pose="hills" at={() => places[2]} glow={0.5} {lift} />
         <div class="text-center">
             <h2 class="title">Two ways to get started</h2>
             <p class="lede mx-auto mt-4 text-balance">If you're new to all this, one of our beginner guides is the place to begin.</p>
@@ -144,7 +135,8 @@
     </section>
 
     <section class="wrap updates">
-        <div bind:this={places[3]} class="crane"></div>
+        <Cloth class="scene" pose="flower" at={() => places[3]} glow={0.7} />
+        <div bind:this={places[3]} class="flower"></div>
         <div class="max-w-xl">
             <h2 class="title">Stay updated</h2>
             <p class="lede mt-6">
@@ -170,6 +162,9 @@
 
 <style>
     section { position: relative; }
+    /* the pictures lie below all the words and thin out above and below, so that no section has an edge */
+    section > :global(.scene) { position: absolute; z-index: -1; left: 50%; top: -64px; width: 100vw; height: calc(100% + 128px); transform: translateX(-50%); mask-image: linear-gradient(transparent, #000 128px, #000 calc(100% - 128px), transparent); }
+    .hero > :global(.scene) { top: -112px; height: calc(100% + 176px); mask-image: linear-gradient(#000 calc(100% - 128px), transparent); }
     .hero { display: flex; align-items: center; min-height: calc(100svh - 112px); padding-bottom: 72px; }
     .hero .wrap { position: relative; }
     .hero-cloth { position: absolute; left: 53%; width: 55%; top: 0; bottom: 3%; }
@@ -184,12 +179,12 @@
     .hills { width: min(100%, 880px); height: 440px; margin: 0 auto; }
     .guides { display: grid; gap: 40px; max-width: 880px; margin: 32px auto 0; }
     .updates { display: grid; gap: 48px; align-items: center; padding-block: 128px 64px; }
-    .crane { width: min(100%, 560px); aspect-ratio: 1; margin-inline: auto; }
+    .flower { width: min(100%, 560px); aspect-ratio: 1; margin-inline: auto; }
     @media (min-width: 640px) { .list { grid-template-columns: repeat(2, 1fr); } .guides { grid-template-columns: 1fr 1fr; gap: 64px; text-align: center; } }
-    @media (min-width: 1024px) { .list { grid-template-columns: repeat(4, 1fr); } .updates { grid-template-columns: 1.1fr 1fr; gap: 64px; min-height: 100svh; padding-top: 34svh; } }
+    @media (min-width: 1024px) { .list { grid-template-columns: repeat(4, 1fr); } .updates { grid-template-columns: 1.1fr 1fr; gap: 80px; } }
     @media (max-width: 899px) {
         .hero { flex-direction: column-reverse; align-items: stretch; padding-block: 40px 24px; }
-        .hero-cloth { position: static; width: 100%; height: 340px; margin-top: 56px; }
+        .hero-cloth { position: static; width: min(100%, 480px); height: clamp(340px, 60vw, 440px); margin: 56px auto 0; }
         .wave { height: 120px; }
         .hills { height: 260px; }
         .events, .start { padding-block: 88px; }
