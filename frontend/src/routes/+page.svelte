@@ -3,46 +3,18 @@
     import Cloth from '$lib/cloth/Cloth.svelte'
     import Figure from '$lib/figure/Figure.svelte'
     import { fetchUpcoming, formatWhen, type Upcoming } from '$lib/home/events'
-    import Atlas from '$lib/ui/Atlas.svelte'
-    import Formulas from '$lib/ui/Formulas.svelte'
     import Typed from '$lib/ui/Typed.svelte'
     import { DISCORD, FACEBOOK, INSTAGRAM } from '$lib/ui/links'
 
     let upcoming = $state<Upcoming | null>(null)
-    let now = $state(0)
-    let chosen = $state(-1)
     let lift = $state(0)
     let places: HTMLElement[] = $state([])
 
     onMount(() => {
-        now = Date.now()
         fetchUpcoming().then((found) => (upcoming = found))
     })
 
-    const DAY = 86_400_000
-    const START = 0.09 // where today would stand on the wave
     const events = $derived(upcoming?.events ?? [])
-    // the wave reaches from today to the last event on show, and four weeks at least
-    const marks = $derived.by(() => {
-        const days = events.map((event) => Math.max(0, (new Date(event.start).getTime() - now) / DAY))
-        const reach = Math.max(28, ...days.filter(Number.isFinite))
-        return days.map((d) => START + (Number.isFinite(d) ? d / reach : 0) * (0.94 - START))
-    })
-    const balls = $derived([
-        ...marks.map((at, i) => ({ at, hot: true, big: chosen === i }))
-    ])
-    const shortDay = (start: string) => new Date(start).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', timeZone: 'Australia/Sydney' })
-    // a date is written below its ball only where it has room beside the one before
-    let wide = $state(1000)
-    const written = $derived.by(() => {
-        let last = -1
-        return marks.map((at) => {
-            if ((at - last) * wide < 60) return false
-            last = at
-            return true
-        })
-    })
-
 </script>
 
 <div class="relative z-10">
@@ -64,10 +36,7 @@
         </div>
     </section>
 
-    <Formulas />
-
     <section id="upcoming-events" class="wrap events">
-        <Cloth class="scene" pose="wave" at={() => places[1]} glow={0.42} {balls} />
         <div class="events-head">
             <div>
                 <h2 class="title">Upcoming Events</h2>
@@ -88,17 +57,10 @@
             <Figure name="helicoid" class="orbits" />
         </div>
 
-        <div bind:this={places[1]} bind:clientWidth={wide} class="wave"></div>
-        <div class="dates" aria-hidden="true">
-            {#each events as event, i (event.start + event.title)}
-                {#if written[i]}<span class="date" class:chosen={chosen === i} style="left: {marks[i] * 100}%">{shortDay(event.start)}</span>{/if}
-            {/each}
-        </div>
-
         {#if events.length}
             <ul class="list">
-                {#each events as event, i (event.start + event.title)}
-                    <li onpointerenter={() => (chosen = i)} onpointerleave={() => (chosen = -1)}>
+                {#each events as event (event.start + event.title)}
+                    <li>
                         <p class="when"><time datetime={event.start}>{formatWhen(event)}</time></p>
                         <h3 class="mt-1 text-xl tracking-[-.01em]">{event.title}</h3>
                         {#if event.recurrence}<p class="mt-1 text-[.9375rem] text-ink-3">{event.recurrence}</p>{/if}
@@ -115,7 +77,7 @@
     </section>
 
     <section id="get-started" class="wrap start">
-        <Cloth class="scene" pose="hills" at={() => places[2]} glow={0.5} {lift} />
+        <Cloth class="scene" pose="hills" at={() => places[1]} glow={0.5} {lift} />
         <div class="text-center">
             <h2 class="title">Get Started</h2>
             <p class="lede mx-auto mt-4 text-balance">
@@ -124,7 +86,7 @@
                 CM101 for competitive maths.
             </p>
         </div>
-        <div bind:this={places[2]} class="hills">
+        <div bind:this={places[1]} class="hills">
             <Figure name="hilbert" class="over left" />
             <Figure name="knot" class="over right" />
         </div>
@@ -135,19 +97,10 @@
         </div>
     </section>
 
-    <section class="wrap atlas">
-        <Atlas />
-    </section>
-
     <section class="wrap updates">
-        <Cloth class="scene" pose="flower" at={() => places[3]} glow={0.7} />
+        <Cloth class="scene" pose="flower" at={() => places[2]} glow={0.7} />
         <div>
-            <div bind:this={places[3]} class="flower"></div>
-            <div class="code mt-6 text-center">
-                <p>10001010101110101101010101</p>
-                <p>float Q_rsqrt(void) &#123; i  = 0x5f3759df - ( i >> 1 ); &#125;</p>
-                <p>0100001101001111010011010101000001010011</p>
-            </div>
+            <div bind:this={places[2]} class="flower"></div>
         </div>
         <div class="max-w-xl">
             <h2 class="title">Stay Updated</h2>
@@ -178,17 +131,14 @@
     /* the pictures lie below all the words and thin out above and below, so that no section has an edge */
     section > :global(.scene) { position: absolute; z-index: -1; left: 50%; top: -64px; width: 100vw; height: calc(100% + 128px); transform: translateX(-50%); mask-image: linear-gradient(transparent, #000 128px, #000 calc(100% - 128px), transparent); }
     .hero > :global(.scene) { top: -112px; height: calc(100% + 176px); mask-image: linear-gradient(#000 calc(100% - 128px), transparent); }
-    .hero { display: flex; align-items: center; min-height: calc(100svh - 208px); padding-bottom: 32px; }
+    .hero { display: flex; align-items: center; min-height: calc(100svh - 112px); padding-bottom: 64px; }
     .hero .wrap { position: relative; }
-    .hero-cloth { position: absolute; left: 53%; width: 55%; top: 0; bottom: 3%; }
-    .events { padding-block: 72px 128px; scroll-margin-top: 0; }
+    /* never so far left that the sheet's corner runs under the words */
+    .hero-cloth { position: absolute; left: max(53%, 660px); width: 55%; top: 0; bottom: 3%; }
+    .events { padding-block: 72px 96px; scroll-margin-top: 0; }
     .events-head { display: grid; gap: 24px; align-items: center; }
     .events-head :global(.orbits) { display: block; width: 100%; height: 300px; }
     @media (min-width: 900px) { .events-head { grid-template-columns: 1fr 1fr; gap: 48px; } .events-head :global(.orbits) { height: 380px; } }
-    .wave { height: 190px; margin-top: 24px; }
-    .dates { position: relative; height: 24px; margin-top: 20px; font-size: .875rem; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-    .dates span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
-    .date { color: var(--accent); }
     .list { display: grid; gap: 40px 48px; margin-top: 56px; }
     .when { font-size: .9375rem; color: var(--accent); font-variant-numeric: tabular-nums; }
     .start { padding-block: 128px 96px; scroll-margin-top: 0; }
@@ -196,17 +146,17 @@
     .hills :global(.over) { position: absolute; top: -190px; width: 38%; height: 270px; }
     .hills :global(.left) { left: 6%; }
     .hills :global(.right) { right: 6%; }
-    .atlas { padding-block: 96px; }
     .guides { display: grid; grid-template-columns: 1fr 1fr; justify-items: center; max-width: 480px; margin: 32px auto 0; }
     .code { font-family: var(--font-mono); font-size: clamp(.625rem, 2.9vw, .8125rem); line-height: 1.9; color: var(--ink-3); overflow-wrap: anywhere; }
     .updates { display: grid; gap: 48px; align-items: center; padding-block: 128px 64px; }
     .flower { width: min(100%, 560px); aspect-ratio: 1; margin-inline: auto; }
     @media (min-width: 640px) { .list { grid-template-columns: repeat(2, 1fr); } }
     @media (min-width: 1024px) { .list { grid-template-columns: repeat(4, 1fr); } .updates { grid-template-columns: 1.1fr 1fr; gap: 80px; } }
-    @media (max-width: 899px) {
-        .hero { flex-direction: column-reverse; align-items: stretch; padding-block: 40px 24px; }
+    @media (max-width: 1099px) {
+        .hero { flex-direction: column-reverse; align-items: stretch; padding-block: 40px 48px; }
         .hero-cloth { position: static; width: min(100%, 480px); height: clamp(340px, 60vw, 440px); margin: 56px auto 0; }
-        .wave { height: 120px; }
+    }
+    @media (max-width: 899px) {
         .hills { height: 260px; margin-top: 130px; }
         .hills :global(.over) { top: -120px; width: 46%; height: 170px; }
         .hills :global(.left) { left: 0; }
