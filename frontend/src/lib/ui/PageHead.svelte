@@ -19,7 +19,7 @@
             <h1 class="display" class:long={title.length > 24}>{title}</h1>
             {#if children}<div class="lede mt-6">{@render children()}</div>{/if}
         </div>
-        {#if figure}<Figure name={figure} glow={0.9} class="figure" />{/if}
+        {#if figure}<Figure name={figure} class="figure" />{/if}
     </div>
 </div>
 

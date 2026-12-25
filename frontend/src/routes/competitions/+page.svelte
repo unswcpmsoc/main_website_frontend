@@ -52,7 +52,7 @@
     });
 </script>
 
-<PageHead title="Competitions" figure="tree" />
+<PageHead title="Competitions" figure="fibres" />
 
 <Reading>
     <figure class="mb-16">

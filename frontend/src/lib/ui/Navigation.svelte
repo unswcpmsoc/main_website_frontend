@@ -9,12 +9,11 @@
     import Figure from '$lib/figure/Figure.svelte'
     import type { FigureName } from '$lib/figure/figures'
     import Logo from './Logo.svelte'
-    import ScrollWave from './ScrollWave.svelte'
     import ThemeButton from './ThemeButton.svelte'
     import { DISCORD, FACEBOOK, INSTAGRAM, menus } from './links'
 
     let open = $state(false)
-    let shown = $state<FigureName>('primes') // the figure of the page pointed at in an open menu
+    let shown = $state<FigureName>('attractor') // the figure of the page pointed at in an open menu
     // a soft plate glides from one entry of the menu bar to the next
     let bar: HTMLElement
     let plate = $state({ x: 0, w: 0, on: false })
@@ -50,7 +49,7 @@
                                 <CaretDown size={12} class="caret" aria-hidden="true" />
                             </NavigationMenu.Trigger>
                             <NavigationMenu.Content class="nav-panel">
-                                <div class="nav-figure"><Figure name={shown} glow={0.6} class="h-full w-full" /></div>
+                                <div class="nav-figure"><Figure name={shown} class="h-full w-full" /></div>
                                 <ul>
                                     {#each menu.items as item (item.href)}
                                         <li onpointerenter={() => (shown = item.figure)} onfocusin={() => (shown = item.figure)}>
@@ -97,7 +96,6 @@
             </div>
         </nav>
     {/if}
-    <ScrollWave />
 </header>
 
 <style>

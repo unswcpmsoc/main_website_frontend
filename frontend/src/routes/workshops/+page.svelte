@@ -48,7 +48,7 @@
     });
 </script>
 
-<PageHead title="Workshops" figure="packing" />
+<PageHead title="Workshops" figure="pile" />
 
 <Reading>
     <figure class="mb-16">

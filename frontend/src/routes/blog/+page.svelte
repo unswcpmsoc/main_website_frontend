@@ -75,7 +75,7 @@
     });
 </script>
 
-<PageHead title="BLOG" figure="primes" />
+<PageHead title="BLOG" figure="attractor" />
 
 <div class="wrap">
     {#if error}

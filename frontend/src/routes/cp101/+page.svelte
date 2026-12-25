@@ -4,7 +4,7 @@
     import CompetitiveProgrammingHeaderImage from "$lib/assets/resources/CompetitiveProgrammingHeaderImage.webp";
 </script>
 
-<PageHead title="CP101" figure="graph" />
+<PageHead title="CP101" figure="hilbert" />
 
 <Reading>
 

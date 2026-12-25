@@ -85,7 +85,7 @@
                 </div>
             {/if}
             </div>
-            <Figure name="orbits" glow={0} class="orbits" />
+            <Figure name="helicoid" class="orbits" />
         </div>
 
         <div bind:this={places[1]} bind:clientWidth={wide} class="wave"></div>
@@ -125,8 +125,8 @@
             </p>
         </div>
         <div bind:this={places[2]} class="hills">
-            <Figure name="graph" glow={0} class="over left" />
-            <Figure name="knot" glow={0} class="over right" />
+            <Figure name="hilbert" class="over left" />
+            <Figure name="knot" class="over right" />
         </div>
         <div class="guides">
             {#each ['CP101', 'CM101'] as guide, i (guide)}

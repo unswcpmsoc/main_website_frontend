@@ -1,329 +1,257 @@
-// The solid figures of the site, all built of balls and rods, after parts of the Lemma library.
-// A figure is a function of time that puts its pieces into a list; every piece is a rod with two
-// ends, and a ball is a rod without length. So one figure can turn into any other, piece by piece.
+// The figures of the site: surfaces out of mathematics, each given as a great many points spread
+// evenly over it. The scene draws them as an engraver would, with nothing but fine dots.
 
 type P = [number, number, number];
-/** end, radius, end, radius, light at both ends, strength, 1 where the rod goes on at its ends */
-export type Piece = [number, number, number, number, number, number, number, number, number, number, number, number];
-export interface Figure {
-	make: (t: number, out: Piece[]) => void;
-	/** turns per second in radians; 0 for figures that only sway */
-	spin: number;
-	tilt: number;
-}
+
+/** Eight numbers a point: place, how far along the figure it lies (0..1), normal, kind. */
+export type Dots = Float32Array;
+/** solid hides what lies behind it, a ripple also moves, a cloud is only a crowd of points */
+const SOLID = 0, RIPPLE = 1, CLOUD = 2;
 
 const TAU = Math.PI * 2;
-const clamp = (x: number) => Math.max(0, Math.min(1, x));
-const smooth = (a: number, b: number, x: number) => {
-	const t = clamp((x - a) / (b - a));
-	return t * t * (3 - 2 * t);
+const { sin, cos, sqrt, abs, floor, hypot } = Math;
+const cross = (a: P, b: P): P => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const less = (a: P, b: P): P => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const unit = (a: P): P => {
+	const l = hypot(...a) || 1;
+	return [a[0] / l, a[1] / l, a[2] / l];
 };
-const bump = (x: number, w: number) => Math.exp((-x * x) / (w * w));
-function dice(seed: number) {
-	return () => {
-		seed = (seed * 1664525 + 1013904223) >>> 0;
-		return seed / 4294967296;
-	};
+/** Fills a square evenly, and so does every beginning of it, so any number of dots will do; the third number is chance. */
+const chance = (i: number) => {
+	let h = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b);
+	h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+	return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+const even = (i: number): P => [(0.5 + i * 0.7548776662466927) % 1, (0.5 + i * 0.5698402909980532) % 1, chance(i)];
+
+/** A surface given by two numbers; places that are stretched wide get more of the dots. */
+function surface(n: number, at: (u: number, v: number) => P, flow: (u: number, v: number) => number, kind = SOLID): Dots {
+	const out = new Float32Array(n * 8);
+	const e = 1e-3;
+	const size = (u: number, v: number) => cross(less(at(u + e, v), at(u - e, v)), less(at(u, v + e), at(u, v - e)));
+	let most = 0;
+	for (let i = 0; i < 900; i++) most = Math.max(most, hypot(...size(...(even(i).slice(0, 2) as [number, number]))));
+	for (let i = 0, k = 0; k < n && i < n * 40; i++) {
+		const [u, v, w] = even(i);
+		const s = size(u, v);
+		if (hypot(...s) < w * most) continue;
+		out.set([...at(u, v), flow(u, v), ...unit(s), kind], k++ * 8);
+	}
+	return out;
 }
-const far = (a: P, b: P) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-const ball = (out: Piece[], p: P, r: number, heat = 0, k = 1) => out.push([...p, r, ...p, r, heat, heat, k, 0]);
-const rod = (out: Piece[], a: P, b: P, r: number, h = 0, g = h, k = 1, r2 = r) => out.push([...a, r, ...b, r2, h, g, k, 0]);
-/** a tube through many points */
-function tube(out: Piece[], n: number, at: (u: number) => P, r: number, heat: (u: number) => number, closed = true) {
-	const p = Array.from({ length: n + 1 }, (_, i) => at(i / n));
-	for (let i = 0; i < n; i++) out.push([...p[i], r, ...p[i + 1], r, heat(i / n), heat((i + 1) / n), 1, !closed && (i === 0 || i === n - 1) ? 0 : 1]);
+/** Tubes along closed or open lines. */
+function tubes(n: number, lines: P[][], r: number, closed = true): Dots {
+	const out = new Float32Array(n * 8);
+	const parts = lines.map((line) => {
+		const m = line.length;
+		const next = (i: number) => (closed ? line[(i + 1) % m] : line[Math.min(m - 1, i + 1)]);
+		const last = (i: number) => (closed ? line[(i - 1 + m) % m] : line[Math.max(0, i - 1)]);
+		const long = [0];
+		for (let i = 0; i < (closed ? m : m - 1); i++) long.push(long[i] + hypot(...less(next(i), line[i])));
+		// a frame carried along the line without twisting
+		let side: P = unit(cross(less(next(0), last(0)), [0.31, 0.87, 0.39]));
+		const frames = line.map((_, i) => {
+			const t = unit(less(next(i), last(i)));
+			const d = side[0] * t[0] + side[1] * t[1] + side[2] * t[2];
+			side = unit([side[0] - t[0] * d, side[1] - t[1] * d, side[2] - t[2] * d]);
+			return [side, cross(t, side)];
+		});
+		return { line, long, frames, next };
+	});
+	const total = parts.reduce((sum, p) => sum + p.long[p.long.length - 1], 0);
+	for (let k = 0; k < n; k++) {
+		const [u, v] = even(k);
+		let s = u * total;
+		let part = parts[0];
+		for (part of parts) {
+			const l = part.long[part.long.length - 1];
+			if (s <= l) break;
+			s -= l;
+		}
+		let [lo, hi] = [0, part.long.length - 1];
+		while (hi - lo > 1) {
+			const mid = (lo + hi) >> 1;
+			if (part.long[mid] <= s) lo = mid;
+			else hi = mid;
+		}
+		const f = (s - part.long[lo]) / (part.long[hi] - part.long[lo] || 1);
+		const [a, b] = [part.line[lo], part.next(lo)];
+		const [p, q] = part.frames[lo];
+		const [c, d] = [cos(v * TAU), sin(v * TAU)];
+		const normal: P = [p[0] * c + q[0] * d, p[1] * c + q[1] * d, p[2] * c + q[2] * d];
+		out.set([a[0] + (b[0] - a[0]) * f + normal[0] * r, a[1] + (b[1] - a[1]) * f + normal[1] * r, a[2] + (b[2] - a[2]) * f + normal[2] * r, s / part.long[part.long.length - 1], ...normal, SOLID], k * 8);
+	}
+	return out;
 }
-/** points spread evenly over a sphere */
-const spread = (n: number): P[] =>
-	Array.from({ length: n }, (_, i) => {
-		const y = 1 - (2 * (i + 0.5)) / n;
-		const a = i * 2.399963;
-		return [Math.cos(a) * Math.sqrt(1 - y * y), y, Math.sin(a) * Math.sqrt(1 - y * y)];
-	});
+const ring = (m: number, at: (a: number) => P): P[] => Array.from({ length: m }, (_, i) => at((i / m) * TAU));
 
-/** CP101: a graph that is searched breadth first, over and over, each time from another point */
-const graph: Figure = (() => {
-	const random = dice(11);
-	const nodes: P[] = [];
-	while (nodes.length < 40) {
-		const p: P = [random() * 2 - 1, (random() * 2 - 1) * 0.86, random() * 2 - 1];
-		if (Math.hypot(p[0], p[1] / 0.86, p[2]) < 1 && nodes.every((q) => far(p, q) > 0.34)) nodes.push(p);
-		else if (random() < 0.0005) break;
-	}
-	const edges: [number, number][] = [];
-	nodes.forEach((p, i) => {
-		const near = nodes.map((q, j) => [far(p, q), j]).filter(([, j]) => j !== i).sort((a, b) => a[0] - b[0]).slice(0, 3);
-		for (const [, j] of near) if (!edges.some(([a, b]) => (a === j && b === i) || (a === i && b === j))) edges.push([i, j]);
-	});
-	const search = (from: number) => {
-		const depth = nodes.map(() => 99);
-		depth[from] = 0;
-		for (let queue = [from]; queue.length; ) {
-			const at = queue.shift()!;
-			for (const [a, b] of edges) {
-				const to = a === at ? b : b === at ? a : -1;
-				if (to >= 0 && depth[to] === 99) (depth[to] = depth[at] + 1), queue.push(to);
-			}
+/** Blog: a strange attractor, the path of one point that never comes back to where it was */
+function attractor(n: number): Dots {
+	const out = new Float32Array(n * 8);
+	let [x, y, z] = [0.1, 0, 0];
+	const step = 97; // the dots are dealt out in turn, so that any part of them shows the whole
+	const place = Array.from({ length: n }, (_, i) => i).sort((a, b) => ((a * 0.6180339887) % 1) - ((b * 0.6180339887) % 1));
+	for (let i = -400; i < n; i++) {
+		for (let s = 0; s < (i < 0 ? 10 : 2); s++) {
+			const d = 0.0061;
+			const [dx, dy] = [(z - 0.7) * x - 3.5 * y, 3.5 * x + (z - 0.7) * y];
+			const dz = 0.6 + 0.95 * z - z ** 3 / 3 - (x * x + y * y) * (1 + 0.25 * z) + 0.1 * z * x ** 3;
+			[x, y, z] = [x + dx * d, y + dy * d, z + dz * d];
 		}
-		return depth;
-	};
-	const depths = nodes.map((_, i) => search(i));
-	return {
-		spin: 0.16,
-		tilt: 0.25,
-		make(t, out) {
-			const round = 9;
-			const depth = depths[(Math.floor(t / round) * 7) % nodes.length];
-			const time = t % round;
-			const front = time * 1.25 - 0.4;
-			const gone = 1 - smooth(round - 1.4, round - 0.2, time);
-			const lit = (d: number) => smooth(-0.1, 0.35, front - d) * gone;
-			for (const [a, b] of edges) {
-				const tree = Math.abs(depth[a] - depth[b]) === 1;
-				rod(out, nodes[a], nodes[b], tree ? 0.013 + 0.006 * Math.min(lit(depth[a]), lit(depth[b])) : 0.011, lit(depth[a]) * (tree ? 0.8 : 0.3), lit(depth[b]) * (tree ? 0.8 : 0.3));
-			}
-			nodes.forEach((p, i) => ball(out, p, 0.058 + 0.026 * lit(depth[i]) + 0.03 * bump(front - depth[i] - 0.2, 0.3), lit(depth[i])));
-		}
-	};
-})();
-
-/** CM101: a trefoil knot with light running along it */
-const knot: Figure = {
-	spin: 0.3,
-	tilt: 0.35,
-	make(t, out) {
-		const at = (u: number): P => {
-			const a = u * TAU;
-			const r = 0.62 + 0.27 * Math.cos(3 * a);
-			return [r * Math.cos(2 * a), r * Math.sin(2 * a), 0.33 * Math.sin(3 * a)];
-		};
-		const heat = (u: number) => [0, 0.5].reduce((sum, k) => sum + bump(((((u - t * 0.07 + k) % 1) + 1) % 1) - 0.5, 0.09), 0);
-		tube(out, 180, at, 0.105, heat);
+		if (i >= 0) out.set([x * 0.64, (z - 0.62) * 0.64, y * 0.64, ((i * step) / n) % 1, 0, 0, 0, CLOUD], place[i] * 8);
 	}
-};
+	return out;
+}
 
-/** Workshops: a glass cube that fills with balls */
-const packing: Figure = {
-	spin: 0.2,
-	tilt: 0.42,
-	make(t, out) {
-		const s = 0.66;
-		const corner = (i: number): P => [i & 1 ? s : -s, i & 2 ? s : -s, i & 4 ? s : -s];
-		for (let i = 0; i < 8; i++) for (const bit of [1, 2, 4]) if (!(i & bit)) rod(out, corner(i), corner(i | bit), 0.011, 0.35);
-		const time = t % 15;
-		const n = 4;
-		for (let k = 0; k < n * n * n; k++) {
-			const [x, z, y] = [k % n, Math.floor(k / n) % n, Math.floor(k / n / n)];
-			const start = 0.4 + y * 1.5 + ((x * 5 + z * 3) % 16) * 0.085;
-			const down = clamp((time - start) / 0.62);
-			const fall = down < 1 ? 1 - down * down : 0.05 * Math.abs(Math.sin((time - start - 0.62) * 9)) * Math.exp(-(time - start - 0.62) * 5);
-			const out_ = smooth(12.2 + ((x + z + y) % 5) * 0.2, 13.2 + ((x + z + y) % 5) * 0.2, time);
-			const step = (2 * s) / n;
-			ball(out, [-s + (x + 0.5) * step, -s + (y + 0.5) * step + fall * 0.9, -s + (z + 0.5) * step], step * 0.485 * smooth(0, 0.25, down) * (1 - out_), (x + y + z) % 2 ? 0.75 : 0.05);
-		}
-	}
-};
-
-/** Competitions: a tournament; the winners' light climbs from the leaves to the top */
-const tree: Figure = (() => {
-	const rows = [16, 8, 4, 2, 1];
-	const at = (row: number, i: number): P => {
-		const r = [0.88, 0.64, 0.4, 0.2, 0][row];
-		const a = ((i + 0.5) / rows[row]) * TAU;
-		return [r * Math.cos(a), -0.6 + row * 0.35, r * Math.sin(a)];
-	};
-	return {
-		spin: 0.22,
-		tilt: 0.3,
-		make(t, out) {
-			const round = 8;
-			const random = dice(7 + Math.floor(t / round) * 31);
-			const time = t % round;
-			const gone = 1 - smooth(round - 1.1, round - 0.1, time);
-			const wins = rows.map((n, row) => Array.from({ length: n }, () => (row === 4 ? 0 : Math.floor(random() * 2))));
-			for (let row = 0; row < 5; row++) {
-				const reached = smooth(row * 1.05, row * 1.05 + 0.5, time) * gone;
-				for (let i = 0; i < rows[row]; i++) {
-					ball(out, at(row, i), 0.05 + row * 0.014 + 0.03 * bump(time - row * 1.05 - 0.45, 0.28) + (row === 4 ? 0.03 : 0), reached);
-					if (row === 4) continue;
-					const won = wins[row + 1][i >> 1] === (i & 1);
-					const climb = won ? smooth(row * 1.05 + 0.35, row * 1.05 + 1.1, time) * gone : 0;
-					const [a, b] = [at(row, i), at(row + 1, i >> 1)];
-					rod(out, a, b, 0.014, won ? reached : 0.05, climb);
-					if (climb > 0.01 && climb < 0.99 && gone === 1) ball(out, [a[0] + (b[0] - a[0]) * climb, a[1] + (b[1] - a[1]) * climb, a[2] + (b[2] - a[2]) * climb], 0.034, 1);
+/** CP101: one line that passes through every cell of a cube, after Hilbert */
+function hilbert(n: number): Dots {
+	const bits = 2;
+	const cells: P[] = [];
+	for (let h = 0; h < 1 << (3 * bits); h++) {
+		const x = [0, 0, 0];
+		for (let b = 0; b < bits; b++) for (let k = 0; k < 3; k++) if ((h >> (3 * (bits - 1 - b) + 2 - k)) & 1) x[k] |= 1 << (bits - 1 - b);
+		// Skilling's way from the count along the line to the place
+		const t = x[2] >> 1;
+		for (let i = 2; i > 0; i--) x[i] ^= x[i - 1];
+		x[0] ^= t;
+		for (let q = 2; q !== 1 << bits; q <<= 1)
+			for (let i = 2; i >= 0; i--) {
+				if (x[i] & q) x[0] ^= q - 1;
+				else {
+					const s = (x[0] ^ x[i]) & (q - 1);
+					x[0] ^= s;
+					x[i] ^= s;
 				}
 			}
-		}
-	};
-})();
-
-/** Weekly talks: three tubes that swing against each other, like a voice on its way */
-const waves: Figure = {
-	spin: 0,
-	tilt: 0.1,
-	make(t, out) {
-		for (let k = 0; k < 3; k++) {
-			const phase = (k * TAU) / 3;
-			const at = (u: number): P => {
-				const x = u * 2 - 1;
-				const loud = Math.cos((x * Math.PI) / 2) ** 0.8 * (0.42 + 0.16 * Math.sin(t * 0.9 + x * 2.2));
-				const a = x * 7 - t * 1.1 + phase;
-				return [x * 1.12, loud * Math.sin(a), loud * 0.8 * Math.cos(a)];
-			};
-			tube(out, 64, at, 0.05, (u) => bump((((u * 1.4 - t * 0.22 + k / 3) % 1) + 1) % 1 - 0.5, 0.16), false);
-		}
+		cells.push(x.map((v) => (v - 1.5) * 0.4) as P);
 	}
-};
-
-/** Contact: a globe with messages on their way round it */
-const globe: Figure = (() => {
-	const points = spread(64).map((p) => p.map((x) => x * 0.86) as P);
-	const edges: [number, number][] = [];
-	points.forEach((p, i) => points.forEach((q, j) => j > i && far(p, q) < 0.415 && edges.push([i, j])));
-	const random = dice(3);
-	const trips = Array.from({ length: 9 }, () => [Math.floor(random() * 64), Math.floor(random() * 64), random()]).filter(([a, b]) => a !== b && far(points[a], points[b]) < 1.6);
-	const over = (a: P, b: P, u: number): P => {
-		const p = a.map((x, i) => x + (b[i] - x) * u) as P;
-		const l = Math.hypot(...p) || 1;
-		const r = 0.88 + 0.32 * Math.sin(Math.PI * u) * Math.min(1, far(a, b));
-		return p.map((x) => (x / l) * r) as P;
-	};
-	return {
-		spin: 0.2,
-		tilt: 0.35,
-		make(t, out) {
-			for (const [a, b] of edges) rod(out, points[a], points[b], 0.0075, 0.05);
-			const heat = points.map(() => 0);
-			for (const [a, b, off] of trips) {
-				const u = ((t * 0.2 + off) % 1) * 1.5;
-				const head = Math.min(1, u);
-				const tail = clamp(u - 0.45);
-				heat[a] = Math.max(heat[a], bump(u, 0.2));
-				heat[b] = Math.max(heat[b], bump(u - 1.05, 0.2));
-				for (let i = 0; i < 10; i++) {
-					const [v, w] = [tail + ((head - tail) * i) / 10, tail + ((head - tail) * (i + 1)) / 10];
-					out.push([...over(points[a], points[b], v), 0.006 + 0.01 * (i / 10), ...over(points[a], points[b], w), 0.006 + 0.01 * ((i + 1) / 10), 1, 1, head > tail + 0.01 ? 1 : 0, 1]);
-				}
-				ball(out, over(points[a], points[b], head), 0.034 * (1 - smooth(1.2, 1.45, u)), 1);
-			}
-			points.forEach((p, i) => ball(out, p, 0.026 + 0.045 * heat[i], heat[i]));
+	let line = cells;
+	for (let k = 0; k < 4; k++) {
+		const cut: P[] = [line[0]];
+		for (let i = 0; i < line.length - 1; i++) {
+			const [a, b] = [line[i], line[i + 1]];
+			const w = k ? 0.25 : 0.3;
+			cut.push(a.map((v, j) => v + (b[j] - v) * w) as P, a.map((v, j) => v + (b[j] - v) * (1 - w)) as P);
 		}
-	};
-})();
-
-/** Constitution: a lattice that leans and stands up again */
-const lattice: Figure = {
-	spin: 0.14,
-	tilt: 0.32,
-	make(t, out) {
-		const n = 4;
-		const lean = 0.32 * Math.sin(t * 0.5);
-		const p = (i: number, j: number, k: number): P => {
-			const y = (j / 3 - 0.5) * 1.24;
-			return [(i / 3 - 0.5) * 1.24 + y * lean, y, (k / 3 - 0.5) * 1.24 + y * lean * 0.4];
-		};
-		for (let i = 0; i < n; i++)
-			for (let j = 0; j < n; j++)
-				for (let k = 0; k < n; k++) {
-					const heat = (a: number, b: number, c: number) => bump((((a + b + c) / 9 - t * 0.16) % 1 + 1) % 1 - 0.5, 0.13);
-					const h = heat(i, j, k);
-					if (i < 3) rod(out, p(i, j, k), p(i + 1, j, k), 0.012, h * 0.7, heat(i + 1, j, k) * 0.7);
-					if (j < 3) rod(out, p(i, j, k), p(i, j + 1, k), 0.012, h * 0.7, heat(i, j + 1, k) * 0.7);
-					if (k < 3) rod(out, p(i, j, k), p(i, j, k + 1), 0.012, h * 0.7, heat(i, j, k + 1) * 0.7);
-					ball(out, p(i, j, k), 0.05 + 0.022 * h, h);
-				}
+		cut.push(line[line.length - 1]);
+		line = cut;
 	}
-};
+	return tubes(n, [line], 0.105, false);
+}
+
+/** CM101: a trefoil knot */
+const knot = (n: number) =>
+	tubes(n, [ring(420, (a) => {
+		const r = 0.6 + 0.27 * cos(3 * a);
+		return [r * cos(2 * a), r * sin(2 * a), 0.36 * sin(3 * a)];
+	})], 0.155);
+
+/** Workshops: balls piled as closely as balls can be, as Kepler guessed and Hales proved */
+function pile(n: number): Dots {
+	const r = 0.222;
+	const balls: P[] = [];
+	for (let row = 0; row < 4; row++)
+		for (let i = 0; i <= row; i++)
+			for (let j = 0; j <= i; j++) balls.push([(j - i / 2) * 2 * r, (1.5 - row) * r * 1.633 - 0.04, (i - row * (2 / 3)) * r * 1.732]);
+	const out = new Float32Array(n * 8);
+	for (let k = 0; k < n; k++) {
+		const [u, v] = even(floor(k / balls.length)); // every ball gets its turn
+		const y = 1 - 2 * u;
+		const s = sqrt(1 - y * y);
+		const normal: P = [s * cos(v * TAU), y, s * sin(v * TAU)];
+		const c = balls[k % balls.length];
+		out.set([c[0] + normal[0] * r, c[1] + normal[1] * r, c[2] + normal[2] * r, c[1] / 2 + 0.5, ...normal, SOLID], k * 8);
+	}
+	return out;
+}
+
+/** Competitions: Hopf's rings; each goes through every other one */
+const fibres = (n: number) =>
+	tubes(n, Array.from({ length: 16 }, (_, k) =>
+		ring(160, (t) => {
+			const f = (k / 16) * TAU;
+			const w = 0.4 / (1 - Math.SQRT1_2 * sin(t + f));
+			return [Math.SQRT1_2 * cos(t) * w, Math.SQRT1_2 * cos(t + f) * w * 1.15, Math.SQRT1_2 * sin(t) * w];
+		})
+	), 0.034);
+
+/** Weekly talks: the skin of a drum */
+const ripple = (n: number) =>
+	surface(n, (u, v) => [sqrt(u) * cos(v * TAU), 0, sqrt(u) * sin(v * TAU)], (u) => sqrt(u), RIPPLE);
+
+/** Upcoming events: a stair that winds round and round */
+const helicoid = (n: number) =>
+	surface(n, (u, v) => {
+		const [a, r] = [(u - 0.5) * TAU * 2.1, (v - 0.5) * 1.36];
+		return [r * cos(a), (u - 0.5) * 1.72, r * sin(a)];
+	}, (u) => u);
+
+/** Contact: Möbius' band, which has only one side */
+const mobius = (n: number) =>
+	surface(n, (u, v) => {
+		const [a, w] = [u * TAU, (v - 0.5) * 0.56];
+		const r = 0.7 + w * cos(a * 0.5);
+		return [r * cos(a), w * sin(a * 0.5), r * sin(a)];
+	}, (u) => u);
+
+/** Constitution: the gyroid, a surface that divides space into two equal halves */
+function gyroid(n: number): Dots {
+	const out = new Float32Array(n * 8);
+	const f = 5.6;
+	for (let i = 0, k = 0; k < n && i < n * 60; i++) {
+		let p = even(i).map((v) => v * 2 - 1) as P;
+		if (hypot(...p) > 0.94) continue;
+		const g = () => sin(f * p[0]) * cos(f * p[1]) + sin(f * p[1]) * cos(f * p[2]) + sin(f * p[2]) * cos(f * p[0]);
+		const slope = (): P => [
+			f * (cos(f * p[0]) * cos(f * p[1]) - sin(f * p[2]) * sin(f * p[0])),
+			f * (cos(f * p[1]) * cos(f * p[2]) - sin(f * p[0]) * sin(f * p[1])),
+			f * (cos(f * p[2]) * cos(f * p[0]) - sin(f * p[1]) * sin(f * p[2]))
+		];
+		let d = slope();
+		if (abs(g()) > 0.03 * hypot(...d)) continue;
+		for (let s = 0; s < 2; s++) {
+			const step = g() / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2);
+			p = p.map((v, j) => v - d[j] * step) as P;
+			d = slope();
+		}
+		out.set([...p, p[1] / 1.9 + 0.5, ...unit(d), SOLID], k++ * 8);
+	}
+	return out;
+}
 
 /** Grievances: two rings, each passing through the other */
-const rings: Figure = {
-	spin: 0.26,
-	tilt: 0.4,
-	make(t, out) {
-		const sway = 0.12 * Math.sin(t * 0.7);
-		const heat = (s: number) => (u: number) => bump((((u * 2 + s * t * 0.16) % 1) + 1) % 1 - 0.5, 0.17);
-		tube(out, 72, (u) => [-0.3 + 0.58 * Math.cos(u * TAU), 0.58 * Math.sin(u * TAU) * Math.cos(sway), 0.58 * Math.sin(u * TAU) * Math.sin(sway)], 0.1, heat(1));
-		tube(out, 72, (u) => [0.3 + 0.58 * Math.cos(u * TAU), 0.58 * Math.sin(u * TAU) * Math.sin(sway), 0.58 * Math.sin(u * TAU) * Math.cos(sway)], 0.1, heat(-1));
-	}
-};
+const rings = (n: number) =>
+	tubes(n, [ring(200, (a) => [-0.3 + 0.56 * cos(a), 0.56 * sin(a), 0]), ring(200, (a) => [0.3 + 0.56 * cos(a), 0, 0.56 * sin(a)])], 0.135);
 
-/** Sponsors: a cube of four dimensions, turning through the fourth */
-const hypercube: Figure = {
-	spin: 0.12,
-	tilt: 0.3,
-	make(t, out) {
-		const [a, b] = [t * 0.42, t * 0.27];
-		const p = Array.from({ length: 16 }, (_, i): P => {
-			let [x, y, z, w]: number[] = [1, 2, 4, 8].map((bit) => (i & bit ? 1 : -1));
-			[x, w] = [x * Math.cos(a) - w * Math.sin(a), x * Math.sin(a) + w * Math.cos(a)];
-			[z, w] = [z * Math.cos(b) - w * Math.sin(b), z * Math.sin(b) + w * Math.cos(b)];
-			const k = 1.32 / (3.1 - w);
-			return [x * k, y * k, z * k];
-		});
-		for (let i = 0; i < 16; i++) for (const bit of [1, 2, 4, 8]) if (!(i & bit)) rod(out, p[i], p[i | bit], 0.021, bit === 8 ? 0.85 : 0.05);
-		p.forEach((q, i) => ball(out, q, 0.062, i & 8 ? 0.85 : 0.1));
-	}
-};
+/** Sponsors: Dini's surface, a horn wound round itself that is curved the same everywhere */
+const dini = (n: number) =>
+	surface(n, (u, v) => {
+		const [a, b] = [u * TAU * 2.15, 0.06 + v * 1.9];
+		return [0.7 * cos(a) * sin(b), 0.36 * (cos(b) + Math.log(Math.tan(b / 2))) + 0.072 * a - 0.08, 0.7 * sin(a) * sin(b)];
+	}, (u) => u);
 
-/** Blog: the whole numbers wound up in a spiral; the primes light up as the light goes round */
-const primes: Figure = (() => {
-	const N = 340;
-	const prime = (n: number) => {
-		if (n < 2) return false;
-		for (let d = 2; d * d <= n; d++) if (n % d === 0) return false;
-		return true;
-	};
-	const list = Array.from({ length: N }, (_, i) => {
-		const n = i + 1;
-		const r = Math.sqrt(n / N);
-		const a = Math.sqrt(n) * TAU;
-		return { p: [r * Math.cos(a), 0, r * Math.sin(a)] as P, r, prime: prime(n) };
-	});
-	return {
-		spin: 0.1,
-		tilt: 0.95,
-		make(t, out) {
-			const ring = (t * 0.2) % 1.5;
-			for (const n of list) {
-				const pass = bump(n.r - ring, 0.09);
-				ball(out, [n.p[0], 0.09 * Math.sin(n.r * 7 - t * 0.9) + pass * (n.prime ? 0.16 : 0.03), n.p[2]], (n.prime ? 0.03 : 0.0125) + 0.012 * pass * (n.prime ? 1 : 0), n.prime ? 0.72 + 0.28 * pass : 0);
-			}
-		}
-	};
-})();
+/** Contests: a ball that swells into petals */
+const bloom = (n: number) =>
+	surface(n, (u, v) => {
+		const [a, b] = [Math.acos(Math.max(-1, Math.min(1, 1 - 2 * u))), v * TAU];
+		const r = 0.56 + 0.4 * abs(sin(3 * a) * cos(3 * b)) ** 1.2;
+		return [r * sin(a) * cos(b), r * cos(a), r * sin(a) * sin(b)];
+	}, (u, v) => v);
 
-/** Contests: a ball of needles that breathes */
-const needles: Figure = (() => {
-	const points = spread(300);
-	return {
-		spin: 0.2,
-		tilt: 0.3,
-		make(t, out) {
-			for (const p of points) {
-				const long = 0.74 + 0.13 * Math.sin(p[0] * 4 + t * 1.3) * Math.sin(p[1] * 5 - t) + 0.12 * Math.sin(p[2] * 6 + t * 0.7);
-				rod(out, p.map((x) => x * 0.24) as P, p.map((x) => x * long) as P, 0.004, 0.95, smooth(0.7, 0.96, long), 1, 0.017);
-			}
-		}
-	};
-})();
-
-/** Upcoming events: days going round on their orbits */
-const orbits: Figure = {
-	spin: 0.05,
-	tilt: 0.5,
-	make(t, out) {
-		for (let k = 0; k < 4; k++) {
-			const r = 0.3 + k * 0.21;
-			const lean = 0.22 * Math.sin(t * 0.25 + k * 0.9);
-			const at = (u: number): P => [r * Math.cos(u * TAU), r * Math.sin(u * TAU) * lean, r * Math.sin(u * TAU)];
-			const pace = (t * 0.16) / (0.6 + k * 0.5);
-			tube(out, 60, at, 0.0085, (u) => 0.9 * Math.exp(-((((pace - u) % 1) + 1) % 1) * 6));
-			ball(out, at(pace), 0.052 + 0.012 * (k % 2), 1);
-		}
-		ball(out, [0, 0, 0], 0.13, 0.4);
-	}
-};
-
-export const figures = { graph, knot, packing, tree, waves, globe, lattice, rings, hypercube, primes, needles, orbits };
+/** How a figure is made, how far it leans towards the viewer, and how fast it turns. */
+export const figures = {
+	attractor: { make: attractor, tilt: 0.3, spin: 0.14 },
+	hilbert: { make: hilbert, tilt: 0.42, spin: 0.16 },
+	knot: { make: knot, tilt: 0.25, spin: 0.22 },
+	pile: { make: pile, tilt: 0.42, spin: 0.14 },
+	fibres: { make: fibres, tilt: 0.5, spin: 0.16 },
+	ripple: { make: ripple, tilt: 0.72, spin: 0.05 },
+	helicoid: { make: helicoid, tilt: 0.42, spin: 0.24 },
+	mobius: { make: mobius, tilt: 0.55, spin: 0.2 },
+	gyroid: { make: gyroid, tilt: 0.35, spin: 0.13 },
+	rings: { make: rings, tilt: 0.4, spin: 0.2 },
+	dini: { make: dini, tilt: 0.35, spin: 0.16 },
+	bloom: { make: bloom, tilt: 0.4, spin: 0.15 }
+} satisfies Record<string, { make: (n: number) => Dots; tilt: number; spin: number }>;
 export type FigureName = keyof typeof figures;

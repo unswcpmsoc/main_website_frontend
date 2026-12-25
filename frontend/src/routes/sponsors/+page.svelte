@@ -107,7 +107,7 @@
     ]
 </script>
 
-<PageHead title="Sponsors" figure="hypercube" />
+<PageHead title="Sponsors" figure="dini" />
 
 <Reading wide>
     <h2>

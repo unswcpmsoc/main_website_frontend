@@ -5,13 +5,13 @@
     import type { FigureName } from './figures'
     import { FigureScene } from './scene'
 
-    let { name, glow = 0.7, class: extra = '' }: { name: FigureName; glow?: number; class?: string } = $props()
+    let { name, class: extra = '' }: { name: FigureName; class?: string } = $props()
 
     let canvas: HTMLCanvasElement
     let scene: FigureScene | null = $state.raw(null)
 
     onMount(() => {
-        scene = FigureScene.create(canvas, name, glow)
+        scene = FigureScene.create(canvas, name)
         return () => scene?.destroy()
     })
     $effect(() => {

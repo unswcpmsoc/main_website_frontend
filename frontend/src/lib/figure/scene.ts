@@ -1,57 +1,82 @@
 import { Program } from '$lib/gl';
-import { COMMON, FULL_VERTEX, GLOW_FRAGMENT } from '$lib/cloth/shaders';
-import { figures, type FigureName, type Piece } from './figures';
+import { figures, type Dots, type FigureName } from './figures';
 
+// Drawn like an engraving: every dot has its own threshold and shows only where the figure is dark
+// enough for it (on white) or light enough (at night). So the shading itself is made of grain.
 const VERTEX = `#version 300 es
 precision highp float;
-in vec4 aA, aB, aC;
-uniform vec2 uRes; uniform float uUnit;
-out float vTurn; out vec2 vP; out vec2 vR; out vec3 vHeat; out float vLong, vOpen, vFar; out vec2 vDir;
+in vec4 aP, aN, bP, bN;
+uniform vec2 uRes, uPointer; uniform vec4 uTurn;
+uniform float uTime, uChange, uEnter, uR, uDot, uDay, uWarm, uVeil, uBig;
+out vec4 vInk;
+float hash(float n){ return fract(sin(n * 12.9898) * 43758.5453); }
+void ripple(inout vec3 p, inout vec3 n, float on){
+	if (on < .5 || on > 1.5) return;
+	float r = length(p.xz), a = r * 15. - uTime * 1.5, k = .25 * exp(-r * 1.7), y = k * cos(a), s = -1.7 * y - 15. * k * sin(a);
+	p.y = y; vec2 d = p.xz / max(r, 1e-3); n = normalize(vec3(-s * d.x, 1., -s * d.y));
+}
 void main(){
-	vec2 d = aB.xy - aA.xy; float l = length(d); vec2 u = l > .01 ? d / l : vec2(1., 0.), n = vec2(-u.y, u.x);
-	float r = max(aA.w, aB.w) + 1.5; vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1);
-	vP = vec2(mix(-r, l + r, c.x), mix(-r, r, c.y));
-	vR = vec2(aA.w, aB.w); vHeat = aC.xyz; vOpen = aC.w; vLong = l; float deep = (aB.z - aA.z) * uUnit; vTurn = abs(deep) / max(length(vec2(l, deep)), .01); vDir = u; vFar = mix(aA.z, aB.z, c.x);
-	gl_Position = vec4(((aA.xy + u * vP.x + n * vP.y) / uRes * 2. - 1.) * vec2(1., -1.), 0., 1.);
+	float own = hash(float(gl_VertexID % 65536) + .5), other = hash(float(gl_VertexID % 65536) + 7.7);
+	vec3 p = aP.xyz, n = aN.xyz, q = bP.xyz, m = bN.xyz; ripple(p, n, aN.w); ripple(q, m, bN.w);
+	float t = clamp(uChange * 1.45 - .45 * other, 0., 1.); t = t * t * (3. - 2. * t);
+	p = mix(p, q, t) * (1. + .22 * sin(3.14159 * t) * (own - .3)); n = mix(n, m, t);
+	float flow = mix(aP.w, bP.w, step(.5, t)), cloud = mix(step(1.5, aN.w), step(1.5, bN.w), t);
+	// the dots come together out of a loose cloud
+	float in_ = clamp(uEnter * 1.5 - .5 * other, 0., 1.); in_ = 1. - pow(1. - in_, 3.); p *= 1. + (1. - in_) * (.12 + .5 * own);
+	p = vec3(p.x * uTurn.x + p.z * uTurn.y, p.y, p.z * uTurn.x - p.x * uTurn.y); n = vec3(n.x * uTurn.x + n.z * uTurn.y, n.y, n.z * uTurn.x - n.x * uTurn.y);
+	p = vec3(p.x, p.y * uTurn.z - p.z * uTurn.w, p.y * uTurn.w + p.z * uTurn.z); n = vec3(n.x, n.y * uTurn.z - n.z * uTurn.w, n.y * uTurn.w + n.z * uTurn.z);
+	float k = 4.4 / (4.4 - p.z); vec2 s = uRes * .5 + vec2(p.x, -p.y) * k * uR;
+	// the pointer parts them like sand
+	vec2 away = s - uPointer; float near = uWarm * exp(-dot(away, away) / (uR * uR * .05));
+	s += normalize(away + 1e-3) * near * uR * .13 * (.35 + own);
+	gl_Position = vec4((s / uRes * 2. - 1.) * vec2(1., -1.), -p.z * .4, 1.);
+	if (uVeil > .5) { // first pass: a veil of wide spots that hides whatever lies behind the figure
+		gl_Position.z += .02 + (1. - smoothstep(.8, 1., min(uChange, uEnter))) * 1.2 + near; gl_PointSize = cloud > .3 ? 0. : uBig * uDot * k;
+		if (cloud > .3) gl_Position = vec4(3., 3., 3., 1.);
+		vInk = vec4(0.); return;
+	}
+	if (n.z < 0.) n = -n; n = normalize(n + vec3(0., 0., 1e-3));
+	float key = max(dot(n, normalize(vec3(-.52, .62, .58))), 0.), low = max(dot(n, normalize(vec3(.8, -.3, .4))), 0.), rim = pow(1. - n.z, 2.5);
+	float light = .04 + .92 * key * key + .13 * low, deep = smoothstep(-1.1, .9, p.z);
+	float wave = fract(flow - uTime * .055), glow = exp(-pow((wave - .5) / .13, 2.));
+	float day = clamp(1.08 - light * .98 + .45 * rim, .12, 1.) * mix(.45, 1., deep), night = clamp(light * .95 + .30 * rim + .05, 0., 1.) * mix(.35, 1., deep);
+	float crowd = .30 + .45 * deep + .2 * sin(flow * 6.28 * 3.);
+	day = mix(day, crowd, cloud); night = mix(night, crowd, cloud);
+	float ink = mix(night, day, uDay); ink = clamp(ink + glow * .16 * (1. - cloud) * ink + near * .3, 0., 1.);
+	float size = smoothstep(own - .10, own + .16, ink) * in_;
+	vec3 white = mix(mix(vec3(.20,.56,.72), vec3(.10,.40,.55), smoothstep(.15, .7, ink)), vec3(.03,.20,.30), smoothstep(.7, 1., ink));
+	vec3 dark = mix(vec3(.10,.42,.58), vec3(.90,.97,1.), smoothstep(.15, .95, ink));
+	vInk = vec4(mix(dark, white, uDay), min(1., size * 1.6) * mix(.55, 1., deep));
+	gl_PointSize = max(1., (.75 + .85 * size) * clamp(uR / 190., .7, 1.25) * k * uDot) + 1.;
+	if (size < .03) gl_Position = vec4(3., 3., 3., 1.);
 }`;
 const FRAGMENT = `#version 300 es
 precision highp float;
-in vec2 vP, vR, vDir; in vec3 vHeat; in float vLong, vOpen, vFar, vTurn;
-uniform float uAlpha; out vec4 o;
-${COMMON}
+in vec4 vInk; uniform float uVeil; out vec4 o;
 void main(){
-	float t = vLong > .01 ? clamp(vP.x / vLong, 0., 1.) : 0., r = mix(vR.x, vR.y, t), px = .7 / uDot;
-	vec2 q = vP - vec2(t * vLong, 0.);
-	float past = q.x; if (vOpen > .5) { past /= clamp(vTurn * 1.08, .22, 1.); q.x = 0.; } // the end of a tube is seen as an ellipse
-	float d = length(vec2(past, q.y)), a = smoothstep(r + px, r - px, d) * min(1., r / px) * vHeat.z; if (a <= .004) discard;
-	vec2 m = q / max(r, .01); m = vDir * m.x + vec2(-vDir.y, vDir.x) * m.y; vec3 n = vec3(m, sqrt(max(0., 1. - dot(m, m))));
-	float key = max(dot(n, normalize(vec3(-.5, -.62, .6))), 0.), low = max(dot(n, normalize(vec3(.75, .4, .35))), 0.);
-	float light = .74 * key * key + .16 * low, heat = clamp(mix(vHeat.x, vHeat.y, t), 0., 1.), g = grain();
-	// at night the lit pieces go to white, on a white page to deep blue
-	float b = mix(.14 + .48 * heat + light * .52, mix(.56, .10, heat) + light * mix(.34, .42, heat), uDay);
-	b = mix(b, mix(b * .62, mix(b, .82, .42), uDay), clamp(.5 - vFar * .62, 0., 1.)); // what lies further back recedes into the page
-	o = vec4(ramp(b + g * (.05 + .05 * smoothstep(.75, .2, b))), 1.) * a * uAlpha;
+	vec2 q = gl_PointCoord * 2. - 1.; float r = length(q);
+	if (uVeil > .5) { if (r > 1.) discard; o = vec4(0.); return; }
+	float a = smoothstep(1., .45, r) * vInk.a; o = vec4(vInk.rgb, 1.) * a;
 }`;
 
-const SIZE = 12;
-const smooth = (x: number) => x * x * (3 - 2 * x);
-
-/** One figure of balls and rods. It can be taken and turned, lights up near the pointer and turns into another. */
+const MOST = 90_000; // dots at most
+const made = new Map<FigureName, Dots>(); // a figure is worked out once and shared by all pictures
+const dotsOf = (name: FigureName) => {
+	let dots = made.get(name);
+	if (!dots) made.set(name, (dots = figures[name].make(MOST)));
+	return dots;
+};
+/** One figure of dots. It can be taken and turned, parts round the pointer and turns into another figure. */
 export class FigureScene {
 	#gl: WebGL2RenderingContext;
 	#canvas: HTMLCanvasElement;
 	#name: FigureName;
-	#glow: number;
-	#pieces;
-	#air;
-	#full;
+	#program;
 	#vao;
-	#buffer;
-	#data = new Float32Array(900 * SIZE);
-	#out: Piece[] = [];
-	#before: Piece[] = [];
-	#change = 0;
-	#pace = 1.5;
+	#from: WebGLBuffer;
+	#to: WebGLBuffer;
+	#change = 1;
+	#tilt;
 	#time = 4;
 	#yaw = 0.5;
 	#pitch = 0;
@@ -69,29 +94,29 @@ export class FigureScene {
 	#scale = Math.min(2, devicePixelRatio || 1);
 	#stop: (() => void)[] = [];
 
-	static create(canvas: HTMLCanvasElement, name: FigureName, glow: number) {
+	static create(canvas: HTMLCanvasElement, name: FigureName) {
 		const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, premultipliedAlpha: true });
-		return gl ? new FigureScene(gl, canvas, name, glow) : null;
+		return gl ? new FigureScene(gl, canvas, name) : null;
 	}
 
-	private constructor(gl: WebGL2RenderingContext, canvas: HTMLCanvasElement, name: FigureName, glow: number) {
+	private constructor(gl: WebGL2RenderingContext, canvas: HTMLCanvasElement, name: FigureName) {
 		this.#gl = gl;
 		this.#canvas = canvas;
 		this.#name = name;
-		this.#glow = glow;
-		this.#pieces = new Program(gl, VERTEX, FRAGMENT, ['aA', 'aB', 'aC']);
-		this.#air = new Program(gl, FULL_VERTEX, GLOW_FRAGMENT);
-		this.#full = gl.createVertexArray();
+		this.#tilt = figures[name].tilt;
+		this.#program = new Program(gl, VERTEX, FRAGMENT, ['aP', 'aN', 'bP', 'bN']);
 		this.#vao = gl.createVertexArray();
-		this.#buffer = gl.createBuffer();
 		gl.bindVertexArray(this.#vao);
-		gl.bindBuffer(gl.ARRAY_BUFFER, this.#buffer);
-		gl.bufferData(gl.ARRAY_BUFFER, this.#data.byteLength, gl.DYNAMIC_DRAW);
-		for (const i of [0, 1, 2]) {
-			gl.enableVertexAttribArray(i);
-			gl.vertexAttribPointer(i, 4, gl.FLOAT, false, SIZE * 4, i * 16);
-			gl.vertexAttribDivisor(i, 1);
-		}
+		[this.#from, this.#to] = [0, 2].map((first) => {
+			const buffer = gl.createBuffer();
+			gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+			gl.bufferData(gl.ARRAY_BUFFER, dotsOf(name), gl.DYNAMIC_DRAW);
+			for (const i of [0, 1]) {
+				gl.enableVertexAttribArray(first + i);
+				gl.vertexAttribPointer(first + i, 4, gl.FLOAT, false, 32, i * 16);
+			}
+			return buffer;
+		});
 		const on = (target: EventTarget, name: string, act: (e: PointerEvent) => void) => {
 			target.addEventListener(name, act as EventListener, { passive: true });
 			this.#stop.push(() => target.removeEventListener(name, act as EventListener));
@@ -141,13 +166,18 @@ export class FigureScene {
 		this.#moving = on;
 		this.wake();
 	}
-	/** Turns the pieces into those of another figure. */
+	/** Scatters the dots and gathers them again as another figure. */
 	set figure(name: FigureName) {
 		if (name === this.#name) return;
-		this.#before = this.#out;
-		this.#out = [];
-		this.#change = this.#moving && this.#before.length ? 0 : 1;
-		this.#pace = 0.7;
+		const gl = this.#gl;
+		const load = (buffer: WebGLBuffer, which: FigureName) => {
+			gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+			gl.bufferSubData(gl.ARRAY_BUFFER, 0, dotsOf(which));
+		};
+		// turned back half way: the dots go home the way they came
+		load(this.#from, this.#name);
+		load(this.#to, name);
+		this.#change = this.#moving && this.#age ? 0 : 1;
 		this.#name = name;
 		this.wake();
 	}
@@ -168,12 +198,12 @@ export class FigureScene {
 		this.#age += Math.min(gap, 0.4);
 		const figure = figures[this.#name];
 		if (this.#moving) this.#time += dt;
-		this.#change = Math.min(1, this.#change + dt / this.#pace);
+		this.#change = this.#moving ? Math.min(1, this.#change + dt / 1.1) : 1;
+		this.#tilt += (figure.tilt - this.#tilt) * (this.#moving ? 1 - Math.exp(-dt * 4) : 1);
 		if (!this.#held) {
 			if (this.#moving) this.#yaw += (figure.spin + this.#speed[0]) * dt;
 			this.#pitch = this.#pitch * Math.exp(-dt * 0.7) + this.#speed[1] * dt * (this.#moving ? 1 : 0);
 			this.#speed = this.#speed.map((v) => v * Math.exp(-dt * 2.2));
-			if (!figure.spin && this.#moving) this.#yaw += (0.35 * Math.sin(this.#time * 0.3) - (((this.#yaw + Math.PI) % (2 * Math.PI)) - Math.PI)) * (1 - Math.exp(-dt * 1.2));
 		}
 		this.#day += (this.#dayGoal - this.#day) * (this.#moving ? 1 - Math.exp(-dt * 9) : 1);
 		const [W, H] = [this.#canvas.clientWidth, this.#canvas.clientHeight];
@@ -192,68 +222,28 @@ export class FigureScene {
 			this.#canvas.width = w;
 			this.#canvas.height = h;
 		}
-		const figure = figures[this.#name];
-		const goal: Piece[] = [];
-		figure.make(this.#time, goal);
-		let out = goal;
-		if (this.#change < 1 && this.#moving) {
-			// piece by piece, the first ones first
-			const n = Math.max(goal.length, this.#before.length);
-			out = [];
-			for (let i = 0; i < n; i++) {
-				const [a, b] = [this.#before[i], goal[i]];
-				const m = smooth(Math.max(0, Math.min(1, this.#change * 1.5 - (0.5 * i) / n)));
-				const [from, to] = [a ?? b, b ?? a];
-				const p = from.map((v, k) => v + (to[k] - v) * m) as Piece;
-				if (!a) (p[3] *= m), (p[7] *= m);
-				if (!b) (p[3] *= 1 - m), (p[7] *= 1 - m);
-				if (!a || !b || from[11] !== to[11]) p[11] = 0; // round ends while the pieces find their places
-				out.push(p);
-			}
-		}
-		this.#out = out;
-
-		// turned and brought into perspective here, so that they can be put in order from back to front
-		const R = Math.min(W, H) * 0.42;
-		const [cy, sy, cp, sp] = [Math.cos(this.#yaw), Math.sin(this.#yaw), Math.cos(figure.tilt + this.#pitch), Math.sin(figure.tilt + this.#pitch)];
-		const D = 4.2;
-		const rows = out.map((p) => {
-			const end = (o: number) => {
-				const [x, y, z] = [p[o] * cy + p[o + 2] * sy, p[o + 1], p[o + 2] * cy - p[o] * sy];
-				const [v, d] = [y * cp - z * sp, y * sp + z * cp];
-				const k = D / (D - d);
-				return [W / 2 + x * k * R, H / 2 - v * k * R, d, p[o + 3] * k * R];
-			};
-			const [a, b] = [end(0), end(4)];
-			return { z: (a[2] + b[2]) / 2 + (p[0] === p[4] && p[1] === p[5] && p[2] === p[6] ? p[3] * 0.6 : 0), a, b, p };
-		});
-		rows.sort((a, b) => a.z - b.z);
-		if (rows.length * SIZE > this.#data.length) this.#data = new Float32Array(rows.length * SIZE * 1.3);
-		const near = Math.min(W, H) * 0.13;
-		const touch = (x: number, y: number, z: number) => (z > -0.35 ? this.#warm * 0.8 * Math.exp(-((x - this.#pointer[0]) ** 2 + (y - this.#pointer[1]) ** 2) / (near * near)) : 0);
-		rows.forEach(({ a, b, p }, i) => {
-			this.#data.set(a, i * SIZE);
-			this.#data.set(b, i * SIZE + 4);
-			this.#data.set([p[8] + touch(a[0], a[1], a[2]), p[9] + touch(b[0], b[1], b[2]), p[10], p[11]], i * SIZE + 8);
-		});
-
+		const R = Math.min(W, H) * 0.41;
+		const n = Math.min(MOST, Math.round(16_000 + R * R * 1.9));
+		const pitch = this.#tilt + this.#pitch;
 		gl.viewport(0, 0, w, h);
 		gl.clearColor(0, 0, 0, 0);
-		gl.clear(gl.COLOR_BUFFER_BIT);
+		gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+		gl.enable(gl.DEPTH_TEST);
+		gl.depthFunc(gl.LEQUAL);
 		gl.enable(gl.BLEND);
 		gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-		const entered = this.#moving ? smooth(Math.min(1, this.#age / 0.8)) : 1;
-		const all = { uDot: this.#scale, uDay: this.#day, uRes: [W, H] };
-		if (this.#glow) {
-			gl.bindVertexArray(this.#full);
-			this.#air.set({ ...all, uAt: [W / 2, H * 0.5], uWide: [Math.min(W, H * 1.5) * 0.3, H * 0.27], uStrength: this.#glow * entered, uFloor: 1 });
-			gl.drawArrays(gl.TRIANGLES, 0, 3);
-		}
 		gl.bindVertexArray(this.#vao);
-		gl.bindBuffer(gl.ARRAY_BUFFER, this.#buffer);
-		gl.bufferData(gl.ARRAY_BUFFER, this.#data, gl.DYNAMIC_DRAW, 0, rows.length * SIZE);
-		this.#pieces.set({ ...all, uAlpha: entered, uUnit: R });
-		gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, rows.length);
+		const values = {
+			uRes: [W, H], uPointer: this.#pointer, uTurn: new Float32Array([Math.cos(this.#yaw), Math.sin(this.#yaw), Math.cos(pitch), Math.sin(pitch)]), uTime: this.#time,
+			uChange: this.#change, uEnter: this.#moving ? Math.min(1, this.#age / 1.6) : 1, uR: R, uDot: this.#scale, uDay: this.#day, uWarm: this.#moving ? this.#warm : 0, uBig: Math.max(4, Math.min(8, R * 0.036))
+		};
+		for (const veil of [1, 0]) {
+			gl.colorMask(!veil, !veil, !veil, !veil);
+			gl.depthMask(!!veil);
+			this.#program.set({ ...values, uVeil: veil });
+			gl.drawArrays(gl.POINTS, 0, n);
+		}
+		gl.depthMask(true);
 	}
 
 	destroy() {

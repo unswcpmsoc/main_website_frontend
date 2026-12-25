@@ -11,27 +11,27 @@ export const menus: { title: string; items: Item[] }[] = [
 	{
 		title: 'Resources',
 		items: [
-			{ title: 'Blog', href: '/blog', figure: 'primes', what: 'Interesting mathematics and computing ideas' },
-			{ title: 'CP101', href: '/cp101', figure: 'graph', what: 'Basics of competitive programming' },
+			{ title: 'Blog', href: '/blog', figure: 'attractor', what: 'Interesting mathematics and computing ideas' },
+			{ title: 'CP101', href: '/cp101', figure: 'hilbert', what: 'Basics of competitive programming' },
 			{ title: 'CM101', href: '/cm101', figure: 'knot', what: 'Basics of competitive mathematics' }
 		]
 	},
 	{
 		title: 'Events',
 		items: [
-			{ title: 'Weekly Talks', href: '/talks', figure: 'waves', what: 'Undergraduate mathematics weekly talks' },
-			{ title: 'Upcoming Events', href: '/#upcoming-events', figure: 'orbits', what: "CPMSoc's upcoming workshops, events and activities" },
-			{ title: 'Past Workshops', href: '/workshops', figure: 'packing', what: 'Past workshop resources' },
-			{ title: 'Past Competitions', href: '/competitions', figure: 'tree', what: 'Past competition outcomes and resources' }
+			{ title: 'Weekly Talks', href: '/talks', figure: 'ripple', what: 'Undergraduate mathematics weekly talks' },
+			{ title: 'Upcoming Events', href: '/#upcoming-events', figure: 'helicoid', what: "CPMSoc's upcoming workshops, events and activities" },
+			{ title: 'Past Workshops', href: '/workshops', figure: 'pile', what: 'Past workshop resources' },
+			{ title: 'Past Competitions', href: '/competitions', figure: 'fibres', what: 'Past competition outcomes and resources' }
 		]
 	},
 	{
 		title: 'About Us',
 		items: [
-			{ title: 'Contact', href: '/contact', figure: 'globe', what: 'Contact us via email or connect on social media' },
-			{ title: 'Constitution', href: '/constitution', figure: 'lattice', what: 'The official constitution of CPMSoc UNSW' },
+			{ title: 'Contact', href: '/contact', figure: 'mobius', what: 'Contact us via email or connect on social media' },
+			{ title: 'Constitution', href: '/constitution', figure: 'gyroid', what: 'The official constitution of CPMSoc UNSW' },
 			{ title: 'Grievances', href: '/grievances', figure: 'rings', what: 'Our grievance resolution policy and form' },
-			{ title: 'Sponsors', href: '/sponsors', figure: 'hypercube', what: 'Sponsors of CPMSoc' }
+			{ title: 'Sponsors', href: '/sponsors', figure: 'dini', what: 'Sponsors of CPMSoc' }
 		]
 	}
 ];
