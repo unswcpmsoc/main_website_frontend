@@ -1,31 +1,20 @@
-<script>
-    import ContactUsBackground from "$lib/assets/contactus/ContactUsBackground.webp";
+<script lang="ts">
+    import Picture from '$lib/scenes/Picture.svelte'
+    import { rise } from '$lib/scenes/rise'
+
+    let w = $state(1200)
+    // the ring is wide enough to hold the words on every screen
+    let ring = $derived([Math.min(w * 0.46, 430), Math.min(w * 0.46, 430) * (w < 640 ? 0.98 : 0.74)])
 </script>
 
-<div class="relative w-full md:h-[650px] h-[650px] overflow-hidden bg-black font-sans flex flex-col items-center justify-center px-10">
-    <div class="relative z-10 w-full max-w-[600px] flex flex-col items-center text-center">
-
-        <h2 class="text-6xl lg:text-7xl font-bold tracking-tight pt-5 mb-6 text-white">
-            Questions?
-        </h2>
-
-        <p class="font-mono lg:text-[16px] text-[14px] mb-6 text-white">
+<section bind:clientWidth={w} class="relative isolate flex h-[860px] w-full items-center justify-center overflow-hidden bg-night px-6 text-cream">
+    <Picture name="hole" class="-z-10" values={() => ({ uAt: [0.5, 0.5], uRing: ring })} />
+    <div class="flex max-w-[480px] flex-col items-center text-center" use:rise>
+        <h2 class="text-5xl font-semibold tracking-[-.035em] md:text-7xl">Questions?</h2>
+        <p class="mt-5 max-w-[19rem] leading-relaxed md:max-w-none md:text-lg">
             We're always happy to help you out in any way we can!
             Message us on Facebook or Discord, or shoot us an email!
         </p>
-
-        <a
-                href="/contact"
-                class="bg-white text-black font-mono py-3 px-12 mx-auto mt-2 hover:bg-gray-200 transition-colors hover:cursor-pointer"
-        >
-            Contact
-        </a>
-
+        <a href="/contact" class="key mt-7">Contact</a>
     </div>
-
-    <img
-            src={ContactUsBackground}
-            alt=""
-            class="absolute inset-0 h-full w-full object-cover pointer-events-none select-none z-0"
-    />
-</div>
+</section>

@@ -14,24 +14,36 @@
 /* These are all from here: https://bits-ui.com/docs/components/navigation-menu */
 
 :root {
-    --background: hsl(0 0% 100%);
-    --foreground: hsl(0 0% 9%);
+    /* the menus are dark; reading pages are paper */
+    --background: #170d2c;
+    --foreground: #f8eedd;
 
-    --muted: hsl(240 5% 96%);
-    --muted-foreground: hsla(0 0% 9% / 0.4);
+    --muted: #2c1a50;
+    --muted-foreground: rgb(248 238 221 / 0.68);
 
-    --border: hsl(240 6% 10%);
-    --border-card: hsla(240 6% 10% / 0.1);
-    --border-input: hsla(240 6% 10% / 0.17);
+    --border: #4a2f7d;
+    --border-card: rgb(24 14 44 / 0.14);
+    --border-input: rgb(24 14 44 / 0.25);
 
-    --accent: hsl(204 94% 94%);
-    --accent-foreground: hsl(0, 0%, 0%);
+    --accent: #3b2069;
+    --accent-foreground: #ffffff;
 
-    --popover: hsl(0 0% 100%);
-    --popover-foreground: hsl(0 0% 9%);
+    --popover: #170d2c;
+    --popover-foreground: #f8eedd;
 
-    --shadow-mini: 0px 1px 0px 1px rgba(0, 0, 0, 0.04);
-    --shadow-popover: 0px 7px 12px 3px rgba(0, 0, 0, 0.1);
+    --shadow-mini: none;
+    --shadow-popover: 0 18px 50px rgb(8 3 20 / 0.55);
+}
+
+@theme {
+    --color-ink: #180e2c;
+    --color-night: #0e0819;
+    --color-paper: #f4ecdf;
+    --color-cream: #f8eedd;
+    --color-head: #4d1fa3;
+    --color-link: #b02f4c;
+    --color-coral: #ff8a72;
+    --color-lilac: #b9a5ff;
 }
 
 @theme inline {
@@ -95,9 +107,15 @@
 @layer base {
     body {
         font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
-        background-color: var(--background);
-        color: var(--foreground);
+        background-color: var(--color-night);
+        color: var(--color-ink);
     }
+
+    ::selection { background: #ff8a72; color: #180e2c; }
+
+    :focus-visible { outline: 2px solid #ff8a72; outline-offset: 3px; }
+
+    h1, h2, h3 { text-wrap: balance; }
 
     *, ::after, ::before {
         border-color: var(--border-card);
@@ -134,7 +152,7 @@
 .leaderboard-page td {
     padding: 6px 6px;
     text-align: left;
-    border-bottom: 1px solid #eee;
+    border-bottom: 1px solid rgb(24 14 44 / .14);
     vertical-align: bottom;
 }
 
@@ -150,7 +168,7 @@
 .leaderboard-page h3 {
     font-size: 2em;
     font-weight: 600;
-    color: #5b8ddb;
+    color: var(--color-head);
     margin-top: 24px;
     margin-bottom: 8px;
 }
@@ -158,18 +176,70 @@
 .leaderboard-page > div > button {
     padding: 8px 16px;
     margin-bottom: 16px;
-    border: 1px solid #000000;
-    background: #fff;
+    border: 1px solid var(--color-ink);
+    background: transparent;
     cursor: pointer;
     font-size: 14px;
 }
 
 .leaderboard-page > div > button:hover {
-    background: #f0f0f0;
+    background: var(--color-ink);
+    color: var(--color-cream);
 }
 
 .leaderboard-page p {
     font-size: 1em;
     line-height: 1.7;
     margin-bottom: 12px;
+}
+
+/* Paper: a still grain pressed into the cream, never a flat fill */
+.paper {
+    background-color: var(--color-paper);
+    background-image: url('$lib/assets/paper-grain.png');
+    background-size: 320px 320px;
+    color: var(--color-ink);
+}
+
+/* Buttons */
+.key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    padding: .7rem 1.25rem;
+    font-family: 'Space Mono', ui-monospace, monospace;
+    font-size: .9rem;
+    line-height: 1.3;
+    background: var(--color-cream);
+    color: var(--color-ink);
+    transition: background-color .2s, color .2s, transform .2s;
+}
+.key:hover { background: var(--color-coral); }
+.key:active { transform: translateY(1px); }
+.key-line { background: transparent; color: var(--color-cream); box-shadow: inset 0 0 0 1px rgb(248 238 221 / .5); }
+.key-line:hover { background: var(--color-cream); color: var(--color-ink); }
+.key-ink { background: var(--color-ink); color: var(--color-cream); }
+.key-ink:hover { background: var(--color-head); }
+
+/* Things that come up as the page reaches them */
+[data-rise] { opacity: 0; transform: translateY(26px); }
+[data-rise].risen { opacity: 1; transform: none; transition: opacity .8s ease, transform .9s cubic-bezier(.2, .7, .2, 1); transition-delay: var(--late, 0s); }
+@media (prefers-reduced-motion: reduce) { [data-rise] { opacity: 1; transform: none; } }
+@media (scripting: none) { [data-rise] { opacity: 1; transform: none; } }
+
+/* Workshop and competition lists */
+.sessions > ul { list-style: none; margin: 0 0 1.5rem; padding: 0; }
+.sessions li { padding: 1.05rem 0; border-top: 1px solid rgb(24 14 44 / .16); font-size: 1.05rem; line-height: 1.5; }
+.sessions .session { display: grid; gap: .2rem 1.5rem; }
+.sessions .when { font-family: 'Space Mono', ui-monospace, monospace; font-size: .85rem; color: rgb(24 14 44 / .74); }
+.sessions .what { font-size: 1.2rem; font-weight: 600; letter-spacing: -.01em; }
+.sessions .links { display: flex; flex-wrap: wrap; gap: .25rem 1.1rem; }
+.sessions .links a { text-decoration: underline; text-decoration-color: rgb(176 47 76 / .35); text-underline-offset: 4px; padding: .15rem 0; }
+.sessions .links a:hover { text-decoration-color: currentcolor; }
+@media (min-width: 640px) {
+    .sessions .session { grid-template-columns: 10.5rem 1fr; }
+    .sessions .session:not(:has(.when)) { grid-template-columns: 1fr; }
+    .sessions .session:has(.when) > * { grid-column: 2; }
+    .sessions .session > .when { grid-column: 1; padding-top: .3rem; }
 }

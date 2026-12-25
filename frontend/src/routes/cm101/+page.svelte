@@ -1,28 +1,25 @@
-<script>
-    import FancyTextEffect from "$lib/ui/FancyTextEffect.svelte";
+<script lang="ts">
+    import PageHead from '$lib/ui/PageHead.svelte'
+    import Reading from '$lib/ui/Reading.svelte'
+    import Drawing from '$lib/scenes/Drawing.svelte'
+    import { staircase } from '$lib/scenes/climbs'
     import CompetitiveMathematicsHeaderImage from '$lib/assets/resources/CompetitiveMathematicsHeaderImage.webp'
 </script>
 
-<div class="w-full h-[170px] overflow-hidden">
-    <FancyTextEffect
-            text="CM101"
-            leftHex="#cf5e78"
-            rightHex="#4c3b92"
-    />
-</div>
+<PageHead title="CM101" picture="evening" tall still={12.2} values={() => ({ uSun: [0.3, 0.62, 1], uShift: 7.4, uHigh: 0.5 })}>
+    {#snippet art()}
+        <Drawing make={staircase} still={12.2} class="absolute bottom-0 right-0 h-[88%] w-full md:w-[68%] md:[mask-image:linear-gradient(90deg,transparent,#000_30%)]" />
+    {/snippet}
+</PageHead>
 
-<div class="max-w-[1000px] mx-auto gap-4 flex flex-col py-6 px-10">
-
-    <h1 class="text-5xl font-bold text-[#5b8ddb] tracking-tight">
-        CM101
-    </h1>
+<Reading>
 
     <p class="text-lg leading-relaxed mb-5">
         Welcome to <i>CM101</i>, an introduction to what competitive mathematics is about, and how you can get started with it.
     </p>
 
 
-    <h1 class="text-5xl font-bold text-[#5b8ddb] tracking-tight">
+    <h1 class="text-5xl font-bold text-head tracking-tight">
         What is Competitive Mathematics?
     </h1>
 
@@ -44,7 +41,7 @@
         </p>
     </div>
 
-    <h1 class="text-5xl font-bold text-[#5b8ddb] tracking-tight">
+    <h1 class="text-5xl font-bold text-head tracking-tight">
         Why do Competitive Mathematics?
     </h1>
 
@@ -55,24 +52,24 @@
     </p>
 
     <br/>
-    <h1 class="text-5xl font-bold text-[#5b8ddb] tracking-tight">
+    <h1 class="text-5xl font-bold text-head tracking-tight">
         Competitive Mathematics at UNSW
     </h1>
 
     <p class="text-lg leading-relaxed">
         CPMSoc’s mathematics team runs regular workshops and occasional contests, suitable for all levels of students from beginner to advanced. We are always happy to give advice and help out.
         <br/><br/>
-        The most notable university maths competition in Australia is the <a href="https://www.simonmarais.org/" target="_blank" rel="noreferrer" class="text-[#7862e2] hover:underline">Simon Marais Mathematics Competition</a>. The contests consist of two periods of exactly three hours each (including reading time), with a 90-minute break between the two sessions.
+        The most notable university maths competition in Australia is the <a href="https://www.simonmarais.org/" target="_blank" rel="noreferrer" class="text-link hover:underline">Simon Marais Mathematics Competition</a>. The contests consist of two periods of exactly three hours each (including reading time), with a 90-minute break between the two sessions.
         <br/><br/>
-        You can also sign up to various other international mathematics competition, some notable ones include <a href="https://www.imc-math.org.uk/" target="_blank" rel="noreferrer" class="text-[#7862e2] hover:underline">International Mathematics Competition for University Students</a>. Though the registration process will be a lot more complicated than the SMMC.
+        You can also sign up to various other international mathematics competition, some notable ones include <a href="https://www.imc-math.org.uk/" target="_blank" rel="noreferrer" class="text-link hover:underline">International Mathematics Competition for University Students</a>. Though the registration process will be a lot more complicated than the SMMC.
     </p>
 
     <br/>
-    <h1 class="text-5xl font-bold text-[#5b8ddb] tracking-tight mb-4">
+    <h1 class="text-5xl font-bold text-head tracking-tight mb-4">
         Getting started
     </h1>
 
-    <h1 class="text-4xl font-bold text-[#5b8ddb] tracking-tight">
+    <h1 class="text-4xl font-bold text-head tracking-tight">
         High School Competitive Mathematics
     </h1>
 
@@ -81,10 +78,10 @@
         <br/><br/>
         If you don’t have much CM experience, trying high school contest problems, even problems in junior or intermediate levels is a great starting point. This is by no means “starting off easy” as high school problems can still challenge your skills of problem solving and thinking outside of the box. High school maths competitions typically don’t require much university level mathematics knowledge such as calculus, linear algebra or analysis. The most difficult and notable maths competition for high school students is the International Mathematical Olympiad, which is of comparable difficulty to the most notable university mathematics competition Putnam.
         <br/><br/>
-        Some of the important topics to study after you get a hang of what mathematics competitions are like will be geometry, number theory, algebra, combinatorics etc. Check out our <a href="/workshops" target="_blank" rel="noreferrer" class="text-[#7862e2] hover:underline">slides and notes</a>!
+        Some of the important topics to study after you get a hang of what mathematics competitions are like will be geometry, number theory, algebra, combinatorics etc. Check out our <a href="/workshops" target="_blank" rel="noreferrer" class="text-link hover:underline">slides and notes</a>!
     </p>
 
-    <h1 class="text-4xl font-bold text-[#5b8ddb] tracking-tight">
+    <h1 class="text-4xl font-bold text-head tracking-tight">
         University Competitive Mathematics
     </h1>
 
@@ -94,13 +91,13 @@
         Non-exhaustive list of resources:
     </p>
     <ol class="list-decimal list-outside pl-5 text-lg leading-relaxed ml-5">
-        <li>This is a really good book <a href="http://www.cms.zju.edu.cn/UploadFiles/AttachFiles/201082333637670.pdf" target="_blank" rel="noreferrer" class="text-[#7862e2] hover:underline">(Putnam and Beyond)</a> to get started , and it is enough to get you to a decent level when you’ve first started.</li>
+        <li>This is a really good book <a href="http://www.cms.zju.edu.cn/UploadFiles/AttachFiles/201082333637670.pdf" target="_blank" rel="noreferrer" class="text-link hover:underline">(Putnam and Beyond)</a> to get started , and it is enough to get you to a decent level when you’ve first started.</li>
         <li>Course Materials would do for Introductory level University CM too, the books mentioned in the list are complementary to the University courses.</li>
-        <li>A beginner recommendation will be <a href="https://www.amazon.com.au/Art-Craft-Problem-Solving-2E/dp/0471789011" target="_blank" rel="noreferrer" class="text-[#7862e2] hover:underline">Art of Problem Solving</a>.</li>
-        <li>Once you get the beginner level stuff down you can move onto doing past papers from <a href="http://kskedlaya.org/putnam-archive/" target="_blank" rel="noreferrer" class="text-[#7862e2] hover:underline">Putnam Archive</a>.</li>
+        <li>A beginner recommendation will be <a href="https://www.amazon.com.au/Art-Craft-Problem-Solving-2E/dp/0471789011" target="_blank" rel="noreferrer" class="text-link hover:underline">Art of Problem Solving</a>.</li>
+        <li>Once you get the beginner level stuff down you can move onto doing past papers from <a href="http://kskedlaya.org/putnam-archive/" target="_blank" rel="noreferrer" class="text-link hover:underline">Putnam Archive</a>.</li>
     </ol>
 
-    <h1 class="text-4xl font-bold text-[#5b8ddb] tracking-tight mt-5">
+    <h1 class="text-4xl font-bold text-head tracking-tight mt-5">
         Training and contests
     </h1>
     <p class="text-lg leading-relaxed">
@@ -108,4 +105,4 @@
         <br/><br/>
         We hope to see you at a CPMSoc workshop or event in the near future! If you have any concerns, reach out to one of us either on Discord or in person!
     </p>
-</div>
+</Reading>

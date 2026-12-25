@@ -102,7 +102,7 @@
 
     $effect(() => {
         const slug = page.params.slug;
-        fetchData(slug);
+        if (slug) fetchData(slug);
     });
 
     async function fetchData(slug: string) {
@@ -147,7 +147,7 @@
     }
 </script>
 
-<div class="w-full min-h-screen font-instrument-sans text-black">
+<div class="paper w-full min-h-screen">
 
     {#if isLoading}
 <!--        <div class="h-screen flex items-center justify-center font-mono text-gray-400">Loading...</div>-->
@@ -167,7 +167,7 @@
                 {/each}
             </div>
 
-            <h1 class="text-4xl md:text-6xl font-extrabold text-black mb-5 leading-tight">
+            <h1 class="text-4xl md:text-6xl font-extrabold text-ink mb-5 leading-tight">
                 {post.blog_name}
             </h1>
 
@@ -177,7 +177,7 @@
 
                     <button
                             onclick={() => shareLinks('facebook')}
-                            class="p-2 border border-black hover:bg-black hover:cursor-pointer hover:text-white transition-colors"
+                            class="p-2 border border-ink/40 hover:bg-ink hover:cursor-pointer hover:text-white transition-colors"
                             aria-label="Share on Facebook"
                     >
                         <FacebookLogo size={20} weight="fill" />
@@ -185,7 +185,7 @@
 
                     <button
                             onclick={() => shareLinks('copy')}
-                            class="p-2 border border-black hover:bg-black hover:cursor-pointer hover:text-white transition-colors"
+                            class="p-2 border border-ink/40 hover:bg-ink hover:cursor-pointer hover:text-white transition-colors"
                             aria-label="Copy Link"
                     >
                         <Link size={20} />
@@ -193,14 +193,14 @@
 
                     <button
                             onclick={() => shareLinks('email')}
-                            class="p-2 border border-black hover:bg-black hover:cursor-pointer hover:text-white transition-colors"
+                            class="p-2 border border-ink/40 hover:bg-ink hover:cursor-pointer hover:text-white transition-colors"
                             aria-label="Share via Email"
                     >
                         <EnvelopeSimpleOpen size={20} />
                     </button>
 
                 </div>
-                <div class="font-mono text-gray-600 text-sm leading-relaxed italic border-l-4 border-gray-100 pl-4">
+                <div class="font-mono text-ink/80 text-sm leading-relaxed italic border-l-4 border-link/50 pl-4">
                     {post.tldr_text}
                 </div>
             </div>
@@ -223,7 +223,7 @@
                         {post.author}
                     </p>
 
-                    <div class="border-y-1 border-black py-2 font-mono italic text-m text-center">
+                    <div class="border-y-1 border-ink/40 py-2 font-mono italic text-m text-center">
                         {formatDate(post.date_published)}
                     </div>
 
@@ -231,7 +231,7 @@
             </div>
 
             <div class="md:w-3/4">
-                <article class="prose prose-lg prose-slate max-w-none prose-headings:font-bold prose-p:font-['Instrument_Sans'] prose-p:leading-loose">
+                <article class="prose prose-lg prose-headings:text-head prose-a:text-link max-w-none prose-headings:font-bold prose-p:font-['Instrument_Sans'] prose-p:leading-loose">
                     {@html renderContent(post.text)}
                 </article>
             </div>

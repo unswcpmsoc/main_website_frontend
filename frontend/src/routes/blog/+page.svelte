@@ -1,7 +1,7 @@
 <script lang="ts">
+    import PageHead from '$lib/ui/PageHead.svelte'
     import { onMount } from 'svelte'
     import axios from 'axios'
-    import FancyTextEffect from "$lib/ui/FancyTextEffect.svelte"
     import ErrorPage from '../../routes/+error.svelte';
     import { env } from '$env/dynamic/public';
 
@@ -98,15 +98,10 @@
 <!-- This is to get the like window width so we know how many columns to use -->
 <svelte:window bind:innerWidth />
 
-<div class="w-full h-[170px] overflow-hidden">
-    <FancyTextEffect
-            text="BLOG"
-            leftHex="#32b7b6"
-            rightHex="#425389"
-    />
-</div>
+<PageHead title="Blog" picture="silk" values={() => ({ uWaves: 1, uDeep: 0.7 })} />
 
-<div class="w-full max-w-[1600px] mx-auto px-4 md:px-8 py-8 font-instrument-sans text-black">
+<div class="paper">
+<div class="mx-auto w-full max-w-[1600px] px-4 py-12 md:px-8">
     {#if error}
         <div class="min-h-[70vh] flex items-center justify-center py-20">
             <ErrorPage />
@@ -120,7 +115,7 @@
                         class="px-6 py-2 text-sm font-mono font-bold border cursor-pointer
                 {isSelected
                     ? `bg-gradient-to-r ${getTypeColourGradient(tag)} text-white border-transparent`
-                    : 'bg-white text-black border-black hover:bg-gray-50'}"
+                    : 'border-ink hover:bg-ink hover:text-cream'}"
                 >
                     {tag}
                 </button>
@@ -134,11 +129,11 @@
 
                 <a
                         href={`/blog/${post.slug}`}
-                        class="group block h-full border-b border-black bg-white transition-colors py-8 cursor-pointer"
+                        class="group block h-full border-b border-ink/25 py-8 cursor-pointer"
                 >
-                    <div class="flex flex-col h-full px-6 border-black {!isLastInRow ? 'border-r' : ''}">
+                    <div class="flex flex-col h-full px-6 border-ink/25 {!isLastInRow ? 'border-r' : ''}">
 
-                        <div class="w-full aspect-[5/4] overflow-hidden mb-5 bg-gray-100 border border-gray-100">
+                        <div class="w-full aspect-[5/4] overflow-hidden mb-5 bg-ink/10">
                             <img
                                     src={post.tile_image}
                                     alt={post.blog_name}
@@ -148,18 +143,18 @@
 
                         <div class="flex flex-col flex-grow">
 
-                            <h2 class="text-xl font-bold leading-tight text-black mb-3 group-hover:text-[#5b8ddb] transition-colors hover:cursor-pointer">
+                            <h2 class="text-2xl font-semibold leading-tight tracking-tight text-ink mb-3 group-hover:text-link transition-colors hover:cursor-pointer">
                                 {post.blog_name}
                             </h2>
 
                             <div class="mt-auto space-y-1 mb-4">
-                                <p class="text-sm font-mono font-medium text-gray-500">
+                                <p class="text-sm font-mono font-medium text-ink/75">
                                     {formatDate(post.date_published)}
                                 </p>
-                                <p class="text-sm font-mono font-medium text-gray-800 tracking-wide">
+                                <p class="text-sm font-mono font-medium text-ink">
                                     {post.author}
                                 </p>
-                                <p class="text-xs font-mono font-medium text-gray-400 line-clamp-3">
+                                <p class="text-sm leading-relaxed text-ink/75 line-clamp-3">
                                     {post.tldr_text}
                                 </p>
                             </div>
@@ -176,4 +171,5 @@
 
         </div>
     {/if}
+</div>
 </div>

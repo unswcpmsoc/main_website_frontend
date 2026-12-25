@@ -1,27 +1,25 @@
-<script>
-    import FancyTextEffect from "$lib/ui/FancyTextEffect.svelte";
+<script lang="ts">
+    import PageHead from '$lib/ui/PageHead.svelte'
+    import Reading from '$lib/ui/Reading.svelte'
+    import Drawing from '$lib/scenes/Drawing.svelte'
+    import { network } from '$lib/scenes/climbs'
     import CompetitiveProgrammingHeaderImage from "$lib/assets/resources/CompetitiveProgrammingHeaderImage.webp";
 </script>
 
-<div class="w-full h-[170px] overflow-hidden">
-    <FancyTextEffect
-            text="CP101"
-            leftHex="#6765c6"
-            rightHex="#1a2975"
-    /></div>
+<PageHead title="CP101" picture="evening" tall still={12.2} values={() => ({ uSun: [0.42, 0.62, 1], uShift: 4.2, uHigh: 0.5 })}>
+    {#snippet art()}
+        <Drawing make={network} still={6.6} class="absolute bottom-0 right-0 h-[88%] w-full md:w-[68%] md:[mask-image:linear-gradient(90deg,transparent,#000_4%)]" />
+    {/snippet}
+</PageHead>
 
-<div class="max-w-[1000px] mx-auto gap-4 flex flex-col py-6 px-10">
-
-    <h1 class="text-5xl font-bold text-[#5b8ddb] tracking-tight">
-        CP101
-    </h1>
+<Reading>
 
     <p class="text-lg leading-relaxed mb-5">
         Welcome to <i>CP101</i>, an introduction to what competitive programming is about, and how you can get started with it.
     </p>
 
 
-    <h1 class="text-5xl font-bold text-[#5b8ddb] tracking-tight">
+    <h1 class="text-5xl font-bold text-head tracking-tight">
         What is Competitive Programming?
     </h1>
 
@@ -54,19 +52,19 @@
         </p>
     </div>
 
-    <h1 class="text-5xl font-bold text-[#5b8ddb] tracking-tight">
+    <h1 class="text-5xl font-bold text-head tracking-tight">
         Competitive Programming at UNSW
     </h1>
 
     <p class="text-lg leading-relaxed mb-5">
         CPMSoc runs <b>workshops</b> and <b>contests</b> throughout the year, suitable for all experience levels. We are always happy to give advice and help out.
         <br/><br/>
-        We also recommend taking <a href="https://www.handbook.unsw.edu.au/undergraduate/courses/2026/COMP4128?year=2026" target="_blank" rel="noreferrer" class="text-[#7862e2] hover:underline">COMP4128 (Programming Challenges)</a> when you are able to, as having the lecturer and tutors there to help you quickly is very useful.
+        We also recommend taking <a href="https://www.handbook.unsw.edu.au/undergraduate/courses/2026/COMP4128?year=2026" target="_blank" rel="noreferrer" class="text-link hover:underline">COMP4128 (Programming Challenges)</a> when you are able to, as having the lecturer and tutors there to help you quickly is very useful.
         <br/><br/>
-        The most notable university competition is the <a href="https://icpc.global/" target="_blank" rel="noreferrer" class="text-[#7862e2] hover:underline">International Collegiate Programming Contest (ICPC)</a>. The contests are five hours long with roughly twelve problems, and you compete in teams of three. Generally there are three stages: the Preliminary, Regionals, and World Finals.
+        The most notable university competition is the <a href="https://icpc.global/" target="_blank" rel="noreferrer" class="text-link hover:underline">International Collegiate Programming Contest (ICPC)</a>. The contests are five hours long with roughly twelve problems, and you compete in teams of three. Generally there are three stages: the Preliminary, Regionals, and World Finals.
     </p>
 
-    <h1 class="text-5xl font-bold text-[#5b8ddb] tracking-tight">
+    <h1 class="text-5xl font-bold text-head tracking-tight">
         Sample problem
     </h1>
 
@@ -96,14 +94,14 @@
         For this problem, we have to write a program that reads an integer
         <span class="font-serif italic">N</span> as input, and outputs the number of flowers you want in each vase.
         <br/><br/>
-        Go <a href="https://orac2.info/problem/3/" target="_blank" rel="noreferrer" class="text-[#7862e2] hover:underline">here</a> for the full specifications (including some examples) and a place to submit your code, and see <a href="https://orac2.info/hub/train/aio-statement" target="_blank" rel="noreferrer" class="text-[#7862e2] hover:underline">this</a> for help reading the statement and solving the problem.
+        Go <a href="https://orac2.info/problem/3/" target="_blank" rel="noreferrer" class="text-link hover:underline">here</a> for the full specifications (including some examples) and a place to submit your code, and see <a href="https://orac2.info/hub/train/aio-statement" target="_blank" rel="noreferrer" class="text-link hover:underline">this</a> for help reading the statement and solving the problem.
     </p>
 
-    <h1 class="text-5xl font-bold text-[#5b8ddb] tracking-tight mb-4">
+    <h1 class="text-5xl font-bold text-head tracking-tight mb-4">
         Getting started
     </h1>
 
-    <h1 class="text-4xl font-bold text-[#5b8ddb] tracking-tight">
+    <h1 class="text-4xl font-bold text-head tracking-tight">
         Pick your programming language
     </h1>
 
@@ -118,16 +116,16 @@
         Much C code will compile as C++, so if you have only learnt C from UNSW, you can start with that and pick up any extra functionality from C++ as required.
     </p>
 
-    <h1 class="text-4xl font-bold text-[#5b8ddb] tracking-tight">
+    <h1 class="text-4xl font-bold text-head tracking-tight">
         Training and contests
     </h1>
 
     <p class="text-lg leading-relaxed">
-        The best way to get started is to start solving some problems. There are many free online training judges and contests available. The most well-known one is <a href="https://codeforces.com/" target="_blank" rel="noreferrer" class="text-[#7862e2] hover:underline"><b>Codeforces</b></a>, and we recommend these steps to start off with:
+        The best way to get started is to start solving some problems. There are many free online training judges and contests available. The most well-known one is <a href="https://codeforces.com/" target="_blank" rel="noreferrer" class="text-link hover:underline"><b>Codeforces</b></a>, and we recommend these steps to start off with:
     </p>
     <ol class="list-decimal list-outside pl-5 text-lg leading-relaxed ml-5">
-        <li><b>Solve a really simple problem</b>, like <a href="https://codeforces.com/problemset/problem/977/A" target="_blank" rel="noreferrer" class="text-[#7862e2] hover:underline"><i>Wrong Subtraction</i></a> (or Vases from earlier, although this isn’t on Codeforces) to get used to reading input and writing output.</li>
-        <li><b>Solve more problems</b>, of increasing difficulty. You can search problems by difficulty rating in the <a href="https://codeforces.com/problemset" target="_blank" rel="noreferrer" class="text-[#7862e2] hover:underline">Problem Set</a>.</li>
+        <li><b>Solve a really simple problem</b>, like <a href="https://codeforces.com/problemset/problem/977/A" target="_blank" rel="noreferrer" class="text-link hover:underline"><i>Wrong Subtraction</i></a> (or Vases from earlier, although this isn’t on Codeforces) to get used to reading input and writing output.</li>
+        <li><b>Solve more problems</b>, of increasing difficulty. You can search problems by difficulty rating in the <a href="https://codeforces.com/problemset" target="_blank" rel="noreferrer" class="text-link hover:underline">Problem Set</a>.</li>
         <li><b>Try some contests</b>. The Educational, Division 3 and Division 4 contests are targeted towards beginners.</li>
     </ol>
     <p class="text-lg leading-relaxed">
@@ -135,12 +133,12 @@
     </p>
 
 
-    <h1 class="text-4xl font-bold text-[#5b8ddb] tracking-tight mt-5">
+    <h1 class="text-4xl font-bold text-head tracking-tight mt-5">
         Learning algorithms and techniques
     </h1>
     <p class="text-lg leading-relaxed">
         There is a huge range of online resources to help you learn about algorithms, data structures and common approaches.
         <br/><br/>
-        We recommend following a course such as the <a href="https://usaco.guide/" target="_blank" rel="noreferrer" class="text-[#7862e2] hover:underline"><i>USACO Guide</i></a>, or a book such as the <a href="https://cses.fi/book/book.pdf" target="_blank" rel="noreferrer" class="text-[#7862e2] hover:underline"><i>Competitive Programmer’s Handbook</i></a>.
+        We recommend following a course such as the <a href="https://usaco.guide/" target="_blank" rel="noreferrer" class="text-link hover:underline"><i>USACO Guide</i></a>, or a book such as the <a href="https://cses.fi/book/book.pdf" target="_blank" rel="noreferrer" class="text-link hover:underline"><i>Competitive Programmer’s Handbook</i></a>.
     </p>
-</div>
+</Reading>

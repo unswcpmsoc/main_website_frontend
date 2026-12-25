@@ -1,139 +1,108 @@
 <script lang="ts">
-    import Hero_Background from '$lib/assets/hero/Hero_Background.webp'
     import Chip from '$lib/assets/hero/Chip.webp'
     import Chip_Inverted from '$lib/assets/hero/Chip_Inverted.webp'
     import Queen_Card from '$lib/assets/hero/Queen_Card.webp'
     import Coin from '$lib/assets/hero/Coin.webp'
+    import Drawing from '$lib/scenes/Drawing.svelte'
+    import { cloth } from '$lib/scenes/cloth'
+    import { motion } from '$lib/scenes/motion.svelte'
 
-    let tiltX = $state(0);
-    let tiltY = $state(0);
+    let section: HTMLElement | undefined = $state()
+    let x = $state(0)
+    let y = $state(0)
 
-    const handleMouseMove = (e: MouseEvent) => {
-        if (e == null || !e.currentTarget) { return }
-
-        const target = e.currentTarget as HTMLElement
-        const rect = target.getBoundingClientRect();
-        const x = e.clientX - rect.left - rect.width / 2;
-        const y = e.clientY - rect.top - rect.height / 2;
-
-        tiltX = -y / 80;
-        tiltY = x / 80;
+    function lean(e: PointerEvent) {
+        if (e.pointerType === 'touch' || !motion.on || !section) return
+        const box = section.getBoundingClientRect()
+        x = (e.clientX - box.left) / box.width - 0.5
+        y = (e.clientY - box.top) / box.height - 0.5
     }
 
-    const handleMouseLeave = () => {
-        tiltX = 0;
-        tiltY = 0;
-    }
+    const BITS = '1011101010101010101010101110101010001010101010100101000010100101010101010101010101010100101010101010101010101010010101001010101010101010110101010101010101011010100101010010101001010101101010100101010101'
+    const SUMS = "f(x)=x²  ∫ₐᵇf(t)dt=F(b)−F(a)  σ²=E[(X−μ)²]  ∑xⁿ/n!=eˣ  ∇⋅E=ρ/ε  e^(iπ)+1=0  |x−c|<δ → |f(x)−L|<ε  lim (f(x+h)−f(x))/h=f′(x)  sin²θ+cos²θ=1  "
 </script>
 
-<div class="relative flex w-full md:h-[95vh] h-[100vh] items-center overflow-hidden text-white justify-center">
+<section
+        bind:this={section}
+        class="hero relative isolate w-full overflow-hidden bg-night text-cream"
+        class:still={!motion.on}
+        onpointermove={lean}
+        onpointerleave={() => (x = y = 0)}
+>
+    <Drawing make={cloth} area={section} still={9} sharp={1.5} class="absolute inset-0 h-full w-full" />
 
-    <img
-            src={Hero_Background}
-            alt=""
-            class="absolute inset-0 h-full w-full object-fill pointer-events-none select-none"
-    />
+    <div class="collage" aria-hidden="true" style="--x: {x}; --y: {y}">
+        <svg class="stream" viewBox="0 0 1000 1000">
+            <path id="bits" fill="none" d="M-60,160 C180,-40 420,120 470,330 C520,560 300,640 420,800 C520,930 820,900 1090,700" />
+            <path id="sums" fill="none" d="M-80,560 C120,420 260,200 520,190 C800,180 900,420 760,600 C640,760 700,900 1080,960" />
+            <text class="font-mono" font-weight="700" font-size="17" letter-spacing="1.5">
+                <textPath href="#bits" startOffset="0">{BITS}{#if motion.on}<animate attributeName="startOffset" values="0;-690" dur="80s" repeatCount="indefinite" />{/if}</textPath>
+            </text>
+            <text class="font-mono" font-weight="700" font-size="17" letter-spacing="1.5">
+                <textPath href="#sums" startOffset="0">{SUMS}{SUMS}{#if motion.on}<animate attributeName="startOffset" values="-900;0" dur="95s" repeatCount="indefinite" />{/if}</textPath>
+            </text>
+        </svg>
 
-    <!-- If you really really want a slight black tint you can uncomment this -->
-     <div class="absolute inset-0 pointer-events-none bg-black/15"></div>
-
-    <div class="relative z-10 w-[95%] flex md:flex-row flex-col p-0 gap-10">
-<!--        This is the card effect -->
-        <div class="xl:flex-4 lg:flex-4 md:flex-6 flex-4 flex justify-center items-center">
-            <div
-                    class="relative md:w-[80%] w-[40%] perspective-[1000px] group max-w-[425px]"
-                    role="presentation"
-                    onmousemove={handleMouseMove}
-                    onmouseleave={handleMouseLeave}
-            >
-                <div
-                        class="relative w-full h-full transition-transform duration-250 ease-out will-change-transform"
-                        style="transform: rotate(-15deg) rotateX({tiltX}deg) rotateY({tiltY}deg)"
-                >
-                    <img
-                            src={Chip_Inverted}
-                            alt="Blue chip inverted bottom parallax effect"
-                            class="absolute z-10 top-0 left-0 w-full h-auto translate-x-2 translate-y-2 brightness-110"
-                    />
-                    <img
-                            src={Queen_Card}
-                            alt="Queen playing card"
-                            class="absolute z-20 -bottom-8 xl:-left-18 lg:-left-16 md:-left-14 -left-8 w-[35%] h-auto object-contain rotate-[-10deg]"
-                            style="transform: translateX({-tiltY * 0.5}px) translateY({-tiltX * 0.5}px)"
-                    />
-
-<!--                This is the path effect. The two paths are under one svg so you don't have to worry about alignment issues -->
-                    <svg
-                            class="absolute z-15 xl:-bottom-[283px] xl:-right-[275px] lg:-bottom-[230px] lg:-right-[220px] md:-bottom-[230px] md:-right-[200px] sm:-bottom-[190px] sm:-right-[180px] -bottom-[140px] -right-[120px] w-[100%] h-auto pointer-events-none opacity-80"
-                            viewBox="0 -50 500 800"
-                            style="transform: rotate(5deg) translateX({-tiltY * 0.6}px) translateY({-tiltX * 0.6}px)"
-                    >
-                        <defs>
-                            <linearGradient id="trailFade" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="40%" stop-color="#ffffff" stop-opacity="1" />
-                                <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
-                            </linearGradient>
-                        </defs>
-
-                        <path
-                                id="binaryCurve"
-                                fill="none"
-                                d="M1.994,150.591 C10.979,-15.143 170.216,-14.039 217.926,20.550 C253.429,46.289 300.280,116.014 197.722,222.556 C163.996,257.591 119.223,280.066 96.701,343.760 C74.233,407.299 10.150,636.256 646.002,719.996"
-                        />
-                        <text class="font-mono" font-weight="bold" font-size="15" fill="url(#trailFade)" letter-spacing="1">
-                            <textPath href="#binaryCurve" startOffset="5%">
-                                101110101010101010101010111010101000101010101010010100001010010101010101010101010101010010101010101010101010101001010100101010101010101011010101010101010
-                            </textPath>
-                        </text>
-
-                        <g transform="translate(-23, 30) scale(0.57)">
-                            <path
-                                    id="mathCurve"
-                                    fill="none"
-                                    d="M1.987,266.019 C54.079,-5.912 311.857,-39.130 379.812,38.430 C462.926,133.291 426.834,222.263 256.080,376.499 C133.410,487.301 135.944,507.466 132.348,621.764 C128.487,744.432 70.726,1139.797 1119.997,1278.014"
-                            />
-                            <text class="font-mono" font-weight="bold" font-size="26" fill="url(#trailFade)" letter-spacing="2">
-                                <textPath href="#mathCurve" startOffset="5%">
-                                    f(x)=x^2∫_a^bf(t)dt=F(b)-F(a)σ_x^2=E[(X-μ)^2]∑_[n=0]^∞(x^n)/n!=e^x∇⋅E=ρ/ε(ε&gt;0,δ&gt;0)|x-c|&lt;δ→|f(x)-L|&lt;εlim_h→0 (f(x+h)-f(x))/h=f'(x)
-                                </textPath>
-                            </text>
-                        </g>
-                    </svg>
-
-                    <img
-                            src={Coin}
-                            alt="Queen playing card"
-                            class="absolute z-20 xl:-top-23 md:left-10 md:-top-20 sm:-top-18 left-5 -top-12 w-[40%] h-auto object-contain rotate-[-10deg]"
-                            style="transform: translateX({-tiltY * 0.5}px) translateY({-tiltX * 0.5}px)"
-                    />
-                    <img
-                            src={Chip}
-                            alt="Blue chip top no parallax effect"
-                            class="relative z-30 w-full h-auto brightness-115"
-                            style="transform: translateX({-tiltY * 1.5}px) translateY({-tiltX * 1.5}px)"
-                    />
-                </div>
+        <div class="thing chip">
+            <div class="float" style="--d: 0s">
+                <img src={Chip_Inverted} alt="" class="under" />
+                <img src={Chip} alt="" />
             </div>
         </div>
+        <div class="thing card"><div class="float" style="--d: -2.6s"><img src={Queen_Card} alt="" /></div></div>
+        <div class="thing coin"><div class="float" style="--d: -4.4s"><img src={Coin} alt="" /></div></div>
+    </div>
 
-<!--        This is the text -->
-        <div class="flex-5 relative flex justify-center items-center z-10 p-8">
-            <div>
-                <p class="mb-4 font-mono md:w-[85%]">
-                    #include &lt;math.h&gt;
-                </p>
-                <h1 class="lg:text-8xl sm:text-6xl text-5xl font-[600] mb-4">UNSW CPMSoc</h1>
-                <p class="mb-4 font-mono md:text-[14px] text-xs md:w-[90%] w-[100%]">
-                    Hi! We're the UNSW Competitive Programming and Mathematics Society,
-                    a student society run by and for people who love problem solving.
-
-                    <br/><br/>
-
-                    We run regular workshops and competitions, as well as social and
-                    professional events. Everyone is welcome, regardless of prior
-                    experience!
-                </p>
-            </div>
+    <div class="words">
+        <p class="mb-5 font-mono text-sm md:text-base">#include &lt;math.h&gt;</p>
+        <h1 class="font-semibold">UNSW <br />CPMSoc</h1>
+        <p class="mt-7 max-w-[34rem] text-base leading-relaxed md:text-lg">
+            Hi! We're the UNSW Competitive Programming and Mathematics Society,
+            a student society run by and for people who love problem solving.
+        </p>
+        <p class="mt-4 max-w-[34rem] text-base leading-relaxed text-cream/80 md:text-lg">
+            We run regular workshops and competitions, as well as social and
+            professional events. Everyone is welcome, regardless of prior
+            experience!
+        </p>
+        <div class="mt-8 flex flex-wrap gap-3">
+            <a href="#get-started" class="key">Get started</a>
+            <a href="#upcoming-events" class="key key-line">Upcoming events</a>
         </div>
     </div>
-</div>
+</section>
+
+<style>
+    .hero { min-height: max(calc(100svh - 72px), 640px); display: flex; align-items: center; }
+    .words { position: relative; z-index: 2; padding: 3rem clamp(1.5rem, 6vw, 7rem); }
+    h1 { font-size: clamp(4rem, 10.2vw, 11.5rem); line-height: .86; letter-spacing: -.045em; margin-left: -.04em; }
+
+    .collage { position: absolute; z-index: 1; pointer-events: none; left: 72%; top: 48%; width: min(56vw, 100svh); aspect-ratio: 1; transform: translate(-50%, -50%); }
+    .stream { position: absolute; inset: -4%; width: 108%; height: 108%; overflow: visible; fill: #ffe9dc; opacity: .62;
+        mask-image: linear-gradient(100deg, transparent 4%, #000 26%, #000 76%, transparent 97%); }
+    .thing { position: absolute; transition: transform .9s cubic-bezier(.2, .7, .2, 1); }
+    .thing img { width: 100%; height: auto; display: block; }
+    .chip { width: 31%; left: 54%; top: 11%; transform: translate(calc(var(--x) * -26px), calc(var(--y) * -20px)) rotate(-15deg); }
+    .chip .under { position: absolute; inset: 0; translate: 9px 10px; }
+    .card { width: 23%; left: 14%; top: 17%; transform: translate(calc(var(--x) * -48px), calc(var(--y) * -36px)) rotate(-16deg); }
+    .coin { width: 27%; left: 58%; top: 62%; transform: translate(calc(var(--x) * -70px), calc(var(--y) * -52px)) rotate(4deg); }
+    .chip img:last-child { position: relative; filter: brightness(1.12); }
+    .card img, .coin img { filter: drop-shadow(0 26px 22px rgb(20 4 44 / .55)); }
+    /* moves in twelve drawings a second, like the films */
+    .float { animation: float 7s infinite steps(84); animation-delay: var(--d); }
+    .still .float { animation: none; }
+    @keyframes float {
+        0%, 100% { transform: translateY(0) rotate(0); animation-timing-function: steps(42); }
+        25% { transform: translateY(-9px) rotate(1.1deg); }
+        50% { transform: translateY(-14px) rotate(0); }
+        75% { transform: translateY(-6px) rotate(-1.2deg); }
+    }
+
+    @media (max-width: 860px), (max-aspect-ratio: 21/20) {
+        .hero { min-height: max(calc(100svh - 72px), 780px); align-items: flex-end; }
+        .words { padding: 0 1.5rem 2.5rem; }
+        .hero::after { content: ''; position: absolute; inset: 42% 0 0; background: linear-gradient(transparent, rgb(14 8 25 / .82) 38%); z-index: 1; }
+        h1 { font-size: clamp(4rem, 20vw, 9rem); }
+        .collage { left: 50%; top: 26%; width: min(100vw, 52svh); }
+    }
+</style>

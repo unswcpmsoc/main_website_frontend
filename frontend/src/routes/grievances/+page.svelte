@@ -1,22 +1,22 @@
-<script>
+<script lang="ts">
+    import PageHead from '$lib/ui/PageHead.svelte'
+    import Reading from '$lib/ui/Reading.svelte'
     const grievanceFormUrl = "https://docs.google.com/forms/d/e/1FAIpQLSfWOeoL3eoaZV9AVT4z4oYAr48_NeVAkcIK4yHKfR4m372YvA/viewform?usp=header";
 </script>
 
-<div class="max-w-[1000px] mx-auto gap-4 flex flex-col py-6 px-10">
+<PageHead title="Grievance Resolution Policy and Procedure" picture="silk" values={() => ({ uWaves: 1, uDeep: 0.9 })} />
 
-    <h1 class="text-5xl font-bold text-[#5b8ddb] mt-5">
-        Grievance Resolution Policy and Procedure
-    </h1>
+<Reading>
 
-    <div class="border-l-4 border-[#7862e2] bg-[#7862e2]/5 rounded-r-md p-5 my-2">
+    <div class="border-l-4 border-[#7862e2] bg-head/5 rounded-r-md p-5 my-2">
         <p class="text-lg leading-relaxed">
             To raise a formal grievance, please fill out the
-            <a href={grievanceFormUrl} target="_blank" rel="noreferrer" class="text-[#7862e2] font-semibold hover:underline">CPMSoc Grievance Form</a>.
+            <a href={grievanceFormUrl} target="_blank" rel="noreferrer" class="text-link font-semibold hover:underline">CPMSoc Grievance Form</a>.
             Submissions are received by the Welfare Officer and handled confidentially in line with the policy below.
         </p>
     </div>
 
-    <h2 class="text-3xl font-bold text-[#5b8ddb] mt-5">
+    <h2 class="text-3xl font-bold text-head mt-5">
         1. Purpose
     </h2>
 
@@ -27,7 +27,7 @@
         All parties should co-operate constructively in resolving matters. Complainants are encouraged to use the formal procedure only where the matter has not been resolved through informal dialogue and/or it is not safe or appropriate for informal resolution.
     </p>
 
-    <h2 class="text-3xl font-bold text-[#5b8ddb] mt-5">
+    <h2 class="text-3xl font-bold text-head mt-5">
         2. Scope
     </h2>
 
@@ -38,7 +38,7 @@
         This document is designed to be a guide only and does not prescribe the actions required to handle every possible grievance. CPMSoc Executives are expected to use discretion in handling grievances, considering the circumstances, purpose, and principles of this policy.
     </p>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         Matters Excluded from This Procedure
     </h3>
 
@@ -61,7 +61,7 @@
         Grievances or complaints involving criminal offences should not be investigated by CPMSoc but reported directly to Arc.
     </p>
 
-    <h2 class="text-3xl font-bold text-[#5b8ddb] mt-5">
+    <h2 class="text-3xl font-bold text-head mt-5">
         3. Definitions
     </h2>
 
@@ -83,7 +83,7 @@
         </li>
     </ul>
 
-    <h2 class="text-3xl font-bold text-[#5b8ddb] mt-5">
+    <h2 class="text-3xl font-bold text-head mt-5">
         4. Procedure Overview
     </h2>
 
@@ -91,7 +91,7 @@
         The following steps provide a guideline for handling grievances. CPMSoc Executives should adapt their response as appropriate to each situation.
     </p>
 
-    <h2 class="text-3xl font-bold text-[#5b8ddb] mt-5">
+    <h2 class="text-3xl font-bold text-head mt-5">
         5. Informal Grievance Resolution
     </h2>
 
@@ -99,7 +99,7 @@
         Informal procedures are used for less serious or complex grievances with the aim of achieving a timely and reasonable resolution.
     </p>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         5.1 Self-Resolution
     </h3>
 
@@ -116,7 +116,7 @@
         <li>The police (for serious indictable offences).</li>
     </ul>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         5.2 Other Informal Mechanisms
     </h3>
 
@@ -130,7 +130,7 @@
         <li>Raising awareness of appropriate behaviour within the Club.</li>
     </ul>
 
-    <h2 class="text-3xl font-bold text-[#5b8ddb] mt-5">
+    <h2 class="text-3xl font-bold text-head mt-5">
         6. Formal Grievance Resolution
     </h2>
 
@@ -141,13 +141,13 @@
         If the Welfare Officer is directly involved, or the complainant feels uncomfortable reporting to them, the grievance should be reported to another CPMSoc Executive.
     </p>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         6.1 Submitting a Formal Grievance
     </h3>
 
     <p class="text-lg leading-relaxed">
         Formal grievances can be submitted via the
-        <a href={grievanceFormUrl} target="_blank" rel="noreferrer" class="text-[#7862e2] hover:underline">CPMSoc Grievance Form</a>.
+        <a href={grievanceFormUrl} target="_blank" rel="noreferrer" class="text-link hover:underline">CPMSoc Grievance Form</a>.
         When submitting a grievance, the complainant must:
     </p>
 
@@ -162,7 +162,7 @@
         If incomplete, the Welfare Officer will request a written report within five (5) days. The process will not advance until a formal report is received.
     </p>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         6.2 Initial Steps
     </h3>
 
@@ -183,7 +183,7 @@
         If inappropriate for CPMSoc to handle, the Welfare Officer must refer the grievance to Arc in writing.
     </p>
 
-    <h2 class="text-3xl font-bold text-[#5b8ddb] mt-5">
+    <h2 class="text-3xl font-bold text-head mt-5">
         7. Investigation
     </h2>
 
@@ -208,7 +208,7 @@
         All decisions involving individuals must afford adequate notice, information, and opportunity to respond.
     </p>
 
-    <h2 class="text-3xl font-bold text-[#5b8ddb] mt-5">
+    <h2 class="text-3xl font-bold text-head mt-5">
         8. Procedural Fairness
     </h2>
 
@@ -233,7 +233,7 @@
         The Welfare Officer acts as an impartial third party.
     </p>
 
-    <h2 class="text-3xl font-bold text-[#5b8ddb] mt-5">
+    <h2 class="text-3xl font-bold text-head mt-5">
         9. Record Keeping
     </h2>
 
@@ -243,7 +243,7 @@
         <li>CPMSoc will maintain a confidential Welfare Officer email address for grievance-related communication.</li>
     </ul>
 
-    <h2 class="text-3xl font-bold text-[#5b8ddb] mt-5">
+    <h2 class="text-3xl font-bold text-head mt-5">
         10. Victimisation
     </h2>
 
@@ -254,7 +254,7 @@
         This includes individuals found to have made false or vexatious complaints or to have retaliated against others under this policy.
     </p>
 
-    <h2 class="text-3xl font-bold text-[#5b8ddb] mt-5">
+    <h2 class="text-3xl font-bold text-head mt-5">
         11. Unreasonable Behaviour
     </h2>
 
@@ -270,7 +270,7 @@
         <li>Unreasonable demands.</li>
     </ul>
 
-    <h2 class="text-3xl font-bold text-[#5b8ddb] mt-5">
+    <h2 class="text-3xl font-bold text-head mt-5">
         12. Confidentiality and Discretion
     </h2>
 
@@ -284,7 +284,7 @@
         Any breach of confidentiality will be taken seriously and may lead to disciplinary action.
     </p>
 
-    <h2 class="text-3xl font-bold text-[#5b8ddb] mt-5">
+    <h2 class="text-3xl font-bold text-head mt-5">
         13. Disciplinary Action
     </h2>
 
@@ -303,11 +303,11 @@
         Penalties must be proportionate, evidence-based, and communicated in writing.
     </p>
 
-    <h2 class="text-3xl font-bold text-[#5b8ddb] mt-5">
+    <h2 class="text-3xl font-bold text-head mt-5">
         14. Appeal and Review of Decisions
     </h2>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         14.1 Internal Appeals Procedure
     </h3>
 
@@ -321,7 +321,7 @@
         The President will select two (2) other Executives (without conflicts of interest) to review the process and outcome. Their decision will be final within CPMSoc.
     </p>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         14.2 Appeals to Arc or UNSW
     </h3>
 
@@ -330,6 +330,6 @@
     </p>
 
     <ul class="list-disc list-outside pl-5 text-lg leading-relaxed ml-5 mb-5">
-        <li>Appeals to Arc must be in writing to <a href="mailto:advice@arc.unsw.edu.au" class="text-[#7862e2] hover:underline">advice@arc.unsw.edu.au</a>.</li>
+        <li>Appeals to Arc must be in writing to <a href="mailto:advice@arc.unsw.edu.au" class="text-link hover:underline">advice@arc.unsw.edu.au</a>.</li>
     </ul>
-</div>
+</Reading>

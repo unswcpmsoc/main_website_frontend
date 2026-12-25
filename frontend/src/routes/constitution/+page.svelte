@@ -1,23 +1,23 @@
-<script>
+<script lang="ts">
+    import PageHead from '$lib/ui/PageHead.svelte'
+    import Reading from '$lib/ui/Reading.svelte'
 </script>
 
-<div class="max-w-[1000px] mx-auto gap-4 flex flex-col py-6 px-10">
+<PageHead title="Constitution" picture="silk" values={() => ({ uWaves: 1, uDeep: 0.9 })} />
 
-    <h1 class="text-5xl font-bold text-[#5b8ddb] mt-5">
-        Constitution
-    </h1>
+<Reading>
 
-    <h2 class="text-3xl font-bold text-[#5b8ddb] mt-5">
+    <h2 class="text-3xl font-bold text-head mt-5">
         1. Introduction
     </h2>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         1.1 The official name of the club shall be ‘UNSW Competitive Programming and Mathematics Society’.
     </h3>
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         1.2 The club shall be affiliated with Arc.
     </h3>
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         1.3 The aims and objectives of the club are to:
     </h3>
 
@@ -27,15 +27,15 @@
         <li>1.3.3 Encourage more students to get involved in competitive programming/mathematics.</li>
     </ul>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         1.4 In all matters not specifically dealt with herein, the procedures set out in the latest edition of Guide for Meetings and Organisations by N. E. Renton shall apply.
     </h3>
 
-    <h2 class="text-3xl font-bold text-[#5b8ddb] mt-5">
+    <h2 class="text-3xl font-bold text-head mt-5">
         Definitions
     </h2>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         1.5 For the purposes of this Constitution:
     </h3>
 
@@ -51,29 +51,29 @@
         <li>1.5.9 Subjects shall mean units of study offered by the University in progression to the award of a degree.</li>
     </ul>
 
-    <h2 class="text-3xl font-bold text-[#5b8ddb] mt-5">
+    <h2 class="text-3xl font-bold text-head mt-5">
         2. Membership
     </h2>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         2.1 Contact details for members of the club are to remain with the Executive and Arc to have sole access. Contact details are not to be given or sold to any other person.
     </h3>
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         2.2 Full membership of the club shall be open to all UNSW students, and they shall be required to complete a membership form on Rubric.
     </h3>
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         2.3 Associate membership shall be open to those UNSW students who are ineligible for membership, as well as UNSW alumni and current UNSW staff, provided that they complete a membership form on Rubric.
     </h3>
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         2.4 A person's membership commences on the day they complete the membership form on Rubric and remains valid until the end of Week Three of Term One of the following calendar year.
     </h3>
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         2.5 The club shall comply with Anti-Discrimination legislation in all of its activities and procedures, including the granting of club membership.
     </h3>
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         2.6 Notwithstanding clause 2.9, a member of a club Executive may have their position declared vacant according to the procedures set out in Section 4.7.
     </h3>
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         2.7 Notwithstanding clauses 2.8 and 2.9, a member or associate member of a club may have their membership terminated after the following procedure is followed:
     </h3>
 
@@ -85,7 +85,7 @@
         <li>2.7.5 The motion is carried by the Extraordinary General Meeting.</li>
     </ul>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         2.8 Notwithstanding clause 2.9, an Executive, a member or associate member of a Club may have their membership terminated if the following occurs:
     </h3>
     <ul class="list-disc list-outside pl-5 text-lg leading-relaxed ml-5 mb-5">
@@ -108,27 +108,27 @@
         <li>2.8.8 The motion is carried by the General Meeting.</li>
     </ul>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         2.9 Any member of a Club or Club Executive who believes they have been wrongly expelled may appeal to the Clubs Tribunal, who will arrive at the final resolution of the matter.
     </h3>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         2.10 Appeals must be submitted in writing within seven (7) days of receiving the penalty and must include a justification for seeking an appeal.
     </h3>
 
-    <h2 class="text-3xl font-bold text-[#5b8ddb] mt-5">
+    <h2 class="text-3xl font-bold text-head mt-5">
         3. Not-for-profit clause
     </h2>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         3.1 The assets and income of the organisation shall be applied solely in furtherance of its above-mentioned objects and no portion shall be distributed directly or indirectly to the members of the organisation except as bona fide compensation for services rendered or expenses incurred on behalf of the organisation.
     </h3>
 
-    <h2 class="text-3xl font-bold text-[#5b8ddb] mt-5">
+    <h2 class="text-3xl font-bold text-head mt-5">
         4. Executive
     </h2>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         4.1 The Executive of the club shall be elected from the full members at the Annual General Meeting and shall consist of:
     </h3>
 
@@ -141,10 +141,10 @@
         <li>4.1.6 A Welfare Officer.</li>
     </ul>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         4.2 The term of office for each executive shall begin on the first day after the UNSW Term 3 Exam Period in the year in which they are elected, and continue until the corresponding day in the following year.
     </h3>
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         4.3 Each member is permitted to hold up to two Executive positions, provided that a minimum of three different members shall remain on the Executive at all times, with the following restrictions:
     </h3>
 
@@ -152,11 +152,11 @@
         <li>4.3.1 The President position, the two Vice-President positions, and the Treasurer position must be held by four distinct people; </li>
     </ul>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         4.4 Job sharing of any Executive position is not permitted.
     </h3>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         4.5 The Executive shall be responsible for the following duties:
     </h3>
 
@@ -171,11 +171,11 @@
         <li>4.5.4 The maintenance and review of policies & procedures of the Club, including its Grievance Resolution Policy & Procedure.</li>
     </ul>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         4.6 The Executive is at all times bound by the decisions of a club Annual or Extraordinary General Meeting.
     </h3>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         4.7 Any member of the Executive shall have their position declared vacant if they:
     </h3>
 
@@ -187,7 +187,7 @@
         <li>4.7.5 Are absent from any three (3) consecutive meetings of the Club without apology or leave</li>
     </ul>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         4.8 Any member of the Committee shall have their position declared vacant if they:
     </h3>
 
@@ -196,11 +196,11 @@
         <li>4.8.2 Are removed from their role by majority vote of the executive.</li>
     </ul>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         4.9 Any vacancy on the club Executive must be filled at an Extraordinary General Meeting, via the procedures outlined in Section 5.
     </h3>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         4.10 Duties of the following Executive positions shall include but not be limited to:
     </h3>
 
@@ -297,19 +297,19 @@
         </li>
     </ul>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         4.11 Executive positions that become vacant less than 1 month before the yearly affiliation period may be filled by majority vote of the Executive. People appointed this way will be ‘Acting’ in the position, may not be the President or Treasurer, and may not be a bank signatory.
     </h3>
 
-    <h2 class="text-3xl font-bold text-[#5b8ddb] mt-5">
+    <h2 class="text-3xl font-bold text-head mt-5">
         5. Meetings
     </h2>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         5.1 At least one (1) Returning Officer must be appointed by the Executive prior to a General Meeting at which an election will take place.
     </h3>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         5.2 The Returning Officers duties are as follows:
     </h3>
 
@@ -331,16 +331,16 @@
         </li>
     </ul>
 
-    <h3 class="text-[22px] text-[#5b8ddb] font-bold">
+    <h3 class="text-[22px] text-head font-bold">
         Annual General Meetings
     </h3>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         5.3 There shall be one Annual General meeting every calendar year.
     </h3>
 
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         5.4 Notice in the form of an agenda for the Annual General Meeting shall be no less than fourteen (14) days, and is to be:
     </h3>
     <ul class="list-disc list-outside pl-5 text-lg leading-relaxed ml-5 mb-5">
@@ -348,7 +348,7 @@
         <li>5.4.2 Given in writing to all Club members, or upon approval by Arc displayed in a way that will guarantee an acceptable level of exposure among Club members.</li>
     </ul>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         5.5 Quorum for the Annual General Meeting shall be:
     </h3>
     <ul class="list-disc list-outside pl-5 text-lg leading-relaxed ml-5 mb-5">
@@ -356,7 +356,7 @@
         <li>5.5.2 Fifteen (15) ordinary members for all Clubs with more than 75 members that have been active for more than 18 months from the time they first affiliated to Arc. An ordinary member is defined as a member of the Club that did not serve as Executive in the current year.</li>
     </ul>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         5.6 At an Annual General Meeting:
     </h3>
     <ul class="list-disc list-outside pl-5 text-lg leading-relaxed ml-5 mb-5">
@@ -371,35 +371,35 @@
         </li>
     </ul>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         5.7 Full minutes of this meeting, including a list of the new Executive, written financial reports, and constitutional amendments, shall be forwarded to Arc within fourteen (14) days of the meeting.
     </h3>
 
-    <h3 class="text-[22px] text-[#5b8ddb] font-bold">
+    <h3 class="text-[22px] text-head font-bold">
         Extraordinary General Meetings
     </h3>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         5.8 There shall be Extraordinary General Meetings as the Executive sees fit or as petitioned under clause 5.10.
     </h3>
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         5.9 The format, procedures, notice and quorum for an Extraordinary General Meeting shall be the same as for an Annual General Meeting, except that Executive elections will not be held unless specifically notified.
     </h3>
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         5.10 To petition for an Extraordinary General Meeting, twenty (20) members or half of the Club membership, whichever is the lesser, must petition the Executive in writing.
     </h3>
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         5.11 Such a petitioned meeting must be held within twenty-one (21) days, but no sooner than fourteen (14) days.
     </h3>
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         5.12 There shall be other general meetings of the Club as the Executive sees fit.
     </h3>
 
-    <h3 class="text-[22px] text-[#5b8ddb] font-bold">
+    <h3 class="text-[22px] text-head font-bold">
         Meetings
     </h3>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         5.13 General requirements for all meetings are as follows:
     </h3>
     <ul class="list-disc list-outside pl-5 text-lg leading-relaxed ml-5 mb-5">
@@ -415,29 +415,29 @@
         <li>5.13.10 Motions not pertaining to Constitutional changes may be raised at the Meeting from any member in attendance.</li>
     </ul>
 
-    <h2 class="text-3xl font-bold text-[#5b8ddb] mt-5">
+    <h2 class="text-3xl font-bold text-head mt-5">
         6. Finance
     </h2>
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         6.1 The club shall hold an account with a financial institution approved by Arc.
     </h3>
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         6.2 The Executive must approve all accounts and expenditures for payment.
     </h3>
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         6.3 All financial transactions shall require two signatures of members of the Executive.
     </h3>
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         6.4 The club shall nominate three members of the Executive as possible signatories for the account, one of which must be the club Treasurer.
     </h3>
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         6.5 The financial records of the club shall be open for inspection by Arc at all times.
     </h3>
 
-    <h2 class="text-3xl font-bold text-[#5b8ddb] mt-5">
+    <h2 class="text-3xl font-bold text-head mt-5">
         7. Dissolution
     </h2>
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         7.1 Dissolution of the club will occur after the following conditions have been met:
     </h3>
     <ul class="list-disc list-outside pl-5 text-lg leading-relaxed ml-5 mb-5">
@@ -450,10 +450,10 @@
         <li>7.1.7 If the motion to dissolve is carried, Arc must be notified within fourteen (14) days.</li>
     </ul>
 
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         7.2 Dissolution of the club will also occur if the club has been financially and administratively inactive for a period of eighteen (18) months.
     </h3>
-    <h3 class="text-[22px] font-medium text-[#5b8ddb]">
+    <h3 class="text-[22px] font-medium text-head">
         7.3 On dissolution of the club, the club is not to distribute assets to members. All assets are to be distributed to an organisation with similar goals or objectives that also prohibits the distribution of assets to members. This organisation may be nominated at the dissolution meeting of the club. If no other legitimate club or organisation is nominated, Arc will begin procedures to recover any property, monies or records belonging to the club which it perceives would be useful to other Arc-affiliated clubs. The club will be given twenty one (21) days to forward all relevant items to Arc before any action is instigated.
     </h3>
-</div>
+</Reading>

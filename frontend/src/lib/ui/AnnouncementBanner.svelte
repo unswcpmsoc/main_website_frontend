@@ -31,7 +31,7 @@
 </script>
 
 {#if announcement && !dismissed}
-    <div class="w-full bg-[#141414] text-white">
+    <div class="w-full bg-[#3a1c78] text-cream">
         <div
             class="mx-auto flex max-w-[1600px] items-center gap-3 px-3 py-2 font-mono text-[10px] leading-tight tracking-[0.05em] md:gap-4 md:px-6 md:text-xs md:tracking-[0.08em]"
         >
@@ -41,7 +41,7 @@
             >
                 <span class="min-w-0 uppercase leading-snug sm:truncate">{announcement.message}</span>
 
-                <span class="inline-flex shrink-0 items-center gap-1 font-bold uppercase text-[#a893ff] group-hover:text-white">
+                <span class="inline-flex shrink-0 items-center gap-1 font-bold uppercase text-[#ffb39f] group-hover:text-white">
                     {announcement.cta}
                     <ArrowRight size={12} weight="bold" />
                 </span>

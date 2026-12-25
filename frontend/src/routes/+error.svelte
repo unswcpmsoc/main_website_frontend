@@ -1,5 +1,6 @@
-<script>
+<script lang="ts">
     import MacGraphicError from '$lib/assets/error/MacGraphicError.jpg'
+    import Picture from '$lib/scenes/Picture.svelte'
     import { onMount } from 'svelte';
 
     // Jokes taken from https://github.com/hotheadhacker/no-as-a-service/blob/main/reasons.json
@@ -25,15 +26,10 @@
     })
 </script>
 
-<div
-        class="w-full flex flex-col items-center justify-center text-center px-4 font-mono min-h-[70vh] gap-6"
->
-    <img src={MacGraphicError} alt="404 Error Graphic" class="max-w-30 select-none pointer-events-none"/>
-    <h1 class="text-8xl font-bold text-black leading-none tracking-tighter">
-        404
-    </h1>
-
-    <p class="text-l text-gray-600 font-medium">
-        {randomReason}
-    </p>
+<div class="relative isolate flex min-h-[80svh] w-full flex-col items-center justify-center gap-5 overflow-hidden bg-night px-6 text-center text-cream">
+    <Picture name="hole" class="-z-10" values={({ w, px }) => ({ uAt: [0.5, 0.5], uRing: [Math.min((w / px) * 0.42, 330), Math.min((w / px) * 0.42, 270)] })} />
+    <img src={MacGraphicError} alt="" class="max-w-24 select-none pointer-events-none" />
+    <h1 class="text-8xl font-semibold leading-none tracking-tighter">404</h1>
+    <p class="max-w-[17rem] text-cream/90">{randomReason}</p>
+    <a href="/" class="key">Back home</a>
 </div>

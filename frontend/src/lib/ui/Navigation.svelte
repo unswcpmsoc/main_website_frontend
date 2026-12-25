@@ -1,5 +1,5 @@
 <script lang="ts">
-    import CPMSOC_Logo from '$lib/assets/CPMSoc_Logo_With_Text_Baked.svg'
+    import CPMSOC_Logo from '$lib/assets/CPMSoc_Logo_With_Text_Light.svg'
     import { NavigationMenu } from "bits-ui";
     import CaretDown from "phosphor-svelte/lib/CaretDown";
     import DiscordLogo from '$lib/assets/navigation/Discord_Logo.svg'
@@ -99,10 +99,10 @@
 {/snippet}
 
 
-<nav class="relative z-100 flex w-full items-center justify-between bg-[#f8f8f8] py-2 font-mono">
+<nav class="relative z-100 flex w-full items-center justify-between bg-night py-2 font-mono text-cream">
     <div class="flex flex-row items-center justify-center shrink-0">
         <a href="/" class="px-2 md:px-12">
-            <img src={CPMSOC_Logo} alt="CPMSoc Logo for main header component" class="h-14" />
+            <img src={CPMSOC_Logo} alt="CPMSoc home" class="h-14" />
         </a>
     </div>
 
@@ -207,14 +207,14 @@
             </div>
         </NavigationMenu.Root>
 
-        <div class="flex flex-row items-center justify-center gap-3 border-l border-gray-300 pl-6 shrink-0">
+        <div class="flex flex-row items-center justify-center gap-3 border-l border-cream/25 pl-6 shrink-0">
             <a
                     href="https://discord.com/invite/9uxgxHY3pP"
                     target="_blank"
                     rel="noreferrer noopener"
                     class="transition-opacity hover:opacity-70"
             >
-                <img src={DiscordLogo} alt="Discord" class="size-6" />
+                <img src={DiscordLogo} alt="Discord" class="invert size-6" />
             </a>
 
             <a
@@ -223,7 +223,7 @@
                     rel="noreferrer noopener"
                     class="transition-opacity hover:opacity-70"
             >
-                <img src={FacebookLogo} alt="Facebook" class="size-6" />
+                <img src={FacebookLogo} alt="Facebook" class="invert size-6" />
             </a>
 
             <a
@@ -232,7 +232,7 @@
                     rel="noreferrer noopener"
                     class="transition-opacity hover:opacity-70"
             >
-                <img src={InstagramLogo} alt="Instagram" class="size-6" />
+                <img src={InstagramLogo} alt="Instagram" class="invert size-6" />
             </a>
         </div>
     </div>
@@ -242,6 +242,7 @@
                 onclick={() => mobileMenuOpen = !mobileMenuOpen}
                 class="p-2 text-foreground focus:outline-none"
                 aria-label="Toggle Menu"
+                aria-expanded={mobileMenuOpen}
         >
             {#if mobileMenuOpen}
                 <X size={28} class="hover:cursor-pointer"/>
@@ -255,7 +256,7 @@
     {#if mobileMenuOpen}
         <div
                 transition:slide={{ duration: 200 }}
-                class="absolute top-full left-0 w-full bg-[#f8f8f8] border-b border-gray-200 shadow-xl flex flex-col p-6 gap-2 md:hidden z-40 max-h-[85vh] overflow-y-auto"
+                class="absolute top-full left-0 w-full bg-night border-b border-cream/15 shadow-xl flex flex-col p-6 gap-2 md:hidden z-40 max-h-[85vh] overflow-y-auto"
         >
             <a href="/" class="text-base font-semibold py-2 hover:text-accent-foreground" onclick={() => mobileMenuOpen = false}>
                 Home
@@ -266,7 +267,7 @@
                     Resources
                     <CaretDown class="transition-transform duration-200 group-open:rotate-180" size={16}/>
                 </summary>
-                <div class="pl-4 flex flex-col gap-2 mt-1 border-l-2 border-gray-200 ml-1">
+                <div class="pl-4 flex flex-col gap-2 mt-1 border-l-2 border-cream/20 ml-1">
                     <a href="/blog" class="py-1 text-sm text-muted-foreground hover:text-foreground" onclick={() => mobileMenuOpen = false}>Blog</a>
                     <a href="/cp101" class="py-1 text-sm text-muted-foreground hover:text-foreground" onclick={() => mobileMenuOpen = false}>CP101</a>
                     <a href="/cm101" class="py-1 text-sm text-muted-foreground hover:text-foreground" onclick={() => mobileMenuOpen = false}>CM101</a>
@@ -278,7 +279,7 @@
                     Events
                     <CaretDown class="transition-transform duration-200 group-open:rotate-180" size={16}/>
                 </summary>
-                <div class="pl-4 flex flex-col gap-2 mt-1 border-l-2 border-gray-200 ml-1">
+                <div class="pl-4 flex flex-col gap-2 mt-1 border-l-2 border-cream/20 ml-1">
                     {#each events as item}
                         <a href={item.href} class="py-1 text-sm text-muted-foreground hover:text-foreground" onclick={() => mobileMenuOpen = false}>{item.title}</a>
                     {/each}
@@ -290,22 +291,22 @@
                     About Us
                     <CaretDown class="transition-transform duration-200 group-open:rotate-180" size={16}/>
                 </summary>
-                <div class="pl-4 flex flex-col gap-2 mt-1 border-l-2 border-gray-200 ml-1">
+                <div class="pl-4 flex flex-col gap-2 mt-1 border-l-2 border-cream/20 ml-1">
                     {#each about_us as item}
                         <a href={item.href} class="py-1 text-sm text-muted-foreground hover:text-foreground" onclick={() => mobileMenuOpen = false}>{item.title}</a>
                     {/each}
                 </div>
             </details>
 
-            <div class="flex flex-row items-center gap-6 mt-6 pt-6 border-t border-gray-200">
+            <div class="flex flex-row items-center gap-6 mt-6 pt-6 border-t border-cream/20">
                 <a href="https://discord.com/invite/9uxgxHY3pP" target="_blank" rel="noreferrer noopener" class="transition-opacity hover:opacity-70">
-                    <img src={DiscordLogo} alt="Discord" class="size-8" />
+                    <img src={DiscordLogo} alt="Discord" class="invert size-8" />
                 </a>
                 <a href="https://www.facebook.com/CPMSoc/" target="_blank" rel="noreferrer noopener" class="transition-opacity hover:opacity-70">
-                    <img src={FacebookLogo} alt="Facebook" class="size-8" />
+                    <img src={FacebookLogo} alt="Facebook" class="invert size-8" />
                 </a>
                 <a href="https://www.instagram.com/cpmsoc_unsw/?hl=en" target="_blank" rel="noreferrer noopener" class="transition-opacity hover:opacity-70">
-                    <img src={InstagramLogo} alt="Instagram" class="size-8" />
+                    <img src={InstagramLogo} alt="Instagram" class="invert size-8" />
                 </a>
             </div>
         </div>

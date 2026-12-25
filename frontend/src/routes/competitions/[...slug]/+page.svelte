@@ -1,4 +1,6 @@
 <script lang="ts">
+    import PageHead from '$lib/ui/PageHead.svelte'
+    import Reading from '$lib/ui/Reading.svelte'
     import { marked } from 'marked'
     import { onMount } from 'svelte';
     import DOMPurify from 'dompurify';
@@ -18,12 +20,12 @@
         const renderer = {
             heading(token: { text: string; depth: number }): string {
                 if (token.depth === 1) {
-                    return `<h1 class="text-5xl font-bold text-[#5b8ddb] tracking-tight mb-4">${token.text}</h1>`;
+                    return `<h1 class="text-5xl font-bold text-head tracking-tight mb-4">${token.text}</h1>`;
                 }
                 if (token.depth === 2) {
-                    return `<h2 class="text-4xl font-bold text-[#5b8ddb] tracking-tight mt-4 mb-2">${token.text}</h2>`;
+                    return `<h2 class="text-4xl font-bold text-head tracking-tight mt-4 mb-2">${token.text}</h2>`;
                 }
-                return `<h3 class="text-2xl font-bold text-[#5b8ddb] tracking-tight mt-3 mb-2">${token.text}</h3>`;
+                return `<h3 class="text-2xl font-bold text-head tracking-tight mt-3 mb-2">${token.text}</h3>`;
             },
 
             link(token: { href: string; text: string }): string {
@@ -31,7 +33,7 @@
                 if (!href.startsWith('http') && !href.startsWith('https') && !href.startsWith('/')) {
                     href = `${basePath}/${href}`;
                 }
-                return `<a href="${href}" target="_blank" rel="noreferrer" class="text-[#7862e2] hover:underline">${token.text}</a>`;
+                return `<a href="${href}" target="_blank" rel="noreferrer" class="text-link hover:underline">${token.text}</a>`;
             },
 
             paragraph(token: { text: string }): string {
@@ -79,11 +81,11 @@
     });
 </script>
 
+<PageHead title={data.title} picture="galaxy" />
+
+<Reading wide={data.type === 'html'}>
 {#if data.type === 'html'}
-    <div class="leaderboard-page max-w-[1200px] mx-auto py-6 px-10">
-        <h1 class="text-5xl font-bold text-[#5b8ddb] tracking-tight mb-6">
-            {data.title}
-        </h1>
+    <div class="leaderboard-page">
         {#if data.html}
             <div bind:this={leaderboardContainer}>
                 {@html stripScripts(data.html)}
@@ -93,10 +95,7 @@
         {/if}
     </div>
 {:else}
-    <div class="max-w-[1000px] mx-auto gap-4 flex flex-col py-6 px-10">
-        <h1 class="text-5xl font-bold text-[#5b8ddb] tracking-tight">
-            {data.title}
-        </h1>
+    <div class="flex flex-col gap-4">
 
         {#if renderedContent}
             <div class="flex flex-col gap-4
@@ -108,3 +107,4 @@
         {/if}
     </div>
 {/if}
+</Reading>

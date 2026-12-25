@@ -1,4 +1,7 @@
 <script lang="ts">
+    import PageHead from '$lib/ui/PageHead.svelte'
+    import Reading from '$lib/ui/Reading.svelte'
+    import { sessionItem } from '$lib/ui/sessions'
     import { Marked } from 'marked'
     import CPMSocGroupPhoto from '$lib/assets/events/CPMSocGroupPhotoSmall.webp'
     import workshopsMarkdown from './workshops.md?raw';
@@ -12,7 +15,7 @@
 
         const renderer = {
             heading(token: { text: string; depth: number }): string {
-                return `<h1 class="text-4xl font-bold text-[#5b8ddb] tracking-tight mt-2">${token.text}</h1>`;
+                return `<h1 class="text-4xl font-bold text-head tracking-tight mt-2">${token.text}</h1>`;
             },
 
             link(token: { href: string; text: string }): string {
@@ -20,7 +23,11 @@
                 if (!href.startsWith('http') && !href.startsWith('https') && !href.startsWith('/')) {
                     href = `/workshops/${href}`;
                 }
-                return `<a href="${href}" target="_blank" rel="noreferrer" class="text-[#7862e2] hover:underline">${token.text}</a>`;
+                return `<a href="${href}" target="_blank" rel="noreferrer" class="text-link hover:underline">${token.text}</a>`;
+            },
+
+            listitem(token: { text: string }): string {
+                return sessionItem(localMarkedInstance, token.text);
             },
 
             paragraph(token: { text: string }): string {
@@ -35,37 +42,23 @@
     onMount(() => {
         const rawHtml = renderMarkdown(workshopsMarkdown);
         renderedContent = DOMPurify.sanitize(rawHtml, {
-            ALLOWED_TAGS: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'ul', 'ol', 'li', 'a', 'br'],
+            ALLOWED_TAGS: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'ul', 'ol', 'li', 'a', 'br', 'span', 'strong', 'em', 'code'],
             ALLOWED_ATTR: ['href', 'target', 'rel', 'class']
         });
     });
 </script>
 
-<div class="group relative flex justify-center items-center w-full md:h-[220px] h-[200px] overflow-hidden bg-black">
-    <img
-            src={CPMSocGroupPhoto}
-            alt="CPMSoc Workshop Group"
-            class="absolute inset-0 w-full h-full object-cover brightness-75 object-[center_20%] blur-[1px] select-none scale-105"
-    />
+<PageHead title="Workshops" picture="lattice" />
 
-    <div class="flex items-center justify-center z-10">
-        <h1 class="text-white font-[800] tracking-[0.1em] text-[12vw] lg:text-[120px]">
-            WORKSHOPS
-        </h1>
-    </div>
-</div>
-
-<div class="max-w-[1000px] mx-auto gap-4 flex flex-col py-6 px-10">
-
-    <h1 class="text-5xl font-bold text-[#5b8ddb] tracking-tight">
-        Workshops
-    </h1>
+<Reading>
+    <figure class="mb-6">
+        <img src={CPMSocGroupPhoto} alt="CPMSoc members on a lawn with the society banner" class="aspect-[16/8] w-full object-cover object-[center_35%]" />
+    </figure>
 
     {#if renderedContent}
-        <div class="flex flex-col gap-4
-            [&>ul]:list-disc [&>ul]:list-outside [&>ul]:pl-5 [&>ul]:text-xl [&>ul]:leading-relaxed [&>ul]:ml-5 [&>ul]:space-y-1">
+        <div class="sessions flex flex-col gap-4">
             {@html renderedContent}
         </div>
     {/if}
 
-</div>
+</Reading>

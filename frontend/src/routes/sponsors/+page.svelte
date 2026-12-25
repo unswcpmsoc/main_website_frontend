@@ -1,4 +1,6 @@
-<script>
+<script lang="ts">
+    import PageHead from '$lib/ui/PageHead.svelte'
+    import Reading from '$lib/ui/Reading.svelte'
     import CitadelSecuritiesLogo from '$lib/assets/sponsors/citadel_securities_logo.png'
     import JaneStreetLogo from '$lib/assets/sponsors/jane_street_logo.png'
     import OptiverLogo from '$lib/assets/sponsors/optiver_logo.png'
@@ -41,7 +43,7 @@
         {
             name: "Optiver",
             logo: OptiverLogo,
-            text_p1: "<p>Optiver is a tech-driven trading firm and leading global market maker. For over 35 years, Optiver has been improving financial markets around the world, making them more transparent and efficient for all participants. The firm looks for the brightest students, who are passionate about problem solving and have a motivation to succeed. Regardless of whether you join as a grad or an intern, you’ll be supported in their industry-leading training programs to excel and make an impact on the real world.</p><p>To learn more about Optiver’s Graduate and Internship Program opportunities, see <a href=\"https://optiver.com/\" target=\"_blank\" rel=\"noreferrer\" class=\"text-[#7862e2] hover:underline\">our website</a>.</p>",
+            text_p1: "<p>Optiver is a tech-driven trading firm and leading global market maker. For over 35 years, Optiver has been improving financial markets around the world, making them more transparent and efficient for all participants. The firm looks for the brightest students, who are passionate about problem solving and have a motivation to succeed. Regardless of whether you join as a grad or an intern, you’ll be supported in their industry-leading training programs to excel and make an impact on the real world.</p><p>To learn more about Optiver’s Graduate and Internship Program opportunities, see <a href=\"https://optiver.com/\" target=\"_blank\" rel=\"noreferrer\" class=\"text-link hover:underline\">our website</a>.</p>",
             href: "https://optiver.com/"
         },
         {
@@ -105,32 +107,30 @@
     ]
 </script>
 
-<div class="w-full max-w-[1500px] mx-auto flex flex-col py-6 px-6 md:px-10 xl:px-14 font-instrument-sans">
+<PageHead title="Sponsors" picture="dish" values={({ w, h }) => ({ uLow: 0.42, uSide: w / h > 1 ? 0.72 : 0.6 })} />
 
-    <h1 class="text-5xl font-bold text-[#5b8ddb] mb-10">
-        Sponsors
-    </h1>
-    <h2 class="text-4xl font-bold text-[#5b8ddb] mb-3">
+<Reading wide>
+    <h2 class="text-4xl font-bold text-head mb-3">
         Principal Sponsors
     </h2>
 
     <SponsorGridEffect sponsors={principalSponsors}/>
 
-    <h2 class="text-4xl font-bold text-[#5b8ddb] mt-15 mb-3">
+    <h2 class="text-4xl font-bold text-head mt-15 mb-3">
         Minor Sponsors
     </h2>
 
     <SponsorGridEffect sponsors={minorSponsors}/>
 
-    <h2 class="text-4xl font-bold text-[#5b8ddb] mt-15 mb-3">
+    <h2 class="text-4xl font-bold text-head mt-15 mb-3">
         Affiliate Sponsors
     </h2>
 
     <SponsorGridEffect sponsors={affiliateSponsors}/>
 
-    <h2 class="text-4xl font-bold text-[#5b8ddb] mt-15 mb-3">
+    <h2 class="text-4xl font-bold text-head mt-15 mb-3">
         Faculty Sponsors
     </h2>
 
     <SponsorGridEffect sponsors={facultySponsors}/>
-</div>
+</Reading>
