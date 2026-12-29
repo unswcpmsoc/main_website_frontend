@@ -3,7 +3,6 @@
     import Reading from '$lib/ui/Reading.svelte'
     import { sessionItem } from '$lib/ui/sessions'
     import { Marked } from 'marked'
-    import CPMSocRocketCodeRumble from '$lib/assets/events/CPMSocRocketCodeRumbleSmall.webp'
     import competitionsMarkdown from './competitions.md?raw';
     import { onMount } from 'svelte';
     import DOMPurify from 'dompurify';
@@ -55,10 +54,6 @@
 <PageHead title="Competitions" figure="fibres" />
 
 <Reading>
-    <figure class="mb-16">
-        <img src={CPMSocRocketCodeRumble} alt="Contestants of the Rocket Code Rumble in a seminar room" class="aspect-[2/1] w-full object-cover object-[center_35%]" />
-    </figure>
-
     {#if renderedContent}
         <div class="sessions">
             {@html renderedContent}
