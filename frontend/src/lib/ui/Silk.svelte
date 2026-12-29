@@ -6,7 +6,7 @@
     import { theme } from '$lib/theme.svelte'
 
     // A strip of the cloth of the home page, drawn past the window. It is blue to the right of
-    // the words, a mere tint behind them, and crumbles into the page below.
+    // the words, a lighter tint behind them, and ends in a clean line.
     let { words }: { /** where the words end, in pixels */ words: number } = $props()
 
     const FRAGMENT = `#version 300 es
@@ -24,11 +24,10 @@ void main(){
 	vec2 f = (.5 - abs(fract(weave) - .5)) / w;
 	float thread = clamp(1.1 - min(f.x, f.y), 0., 1.);
 	// how much cloth there is: least behind the words, less again round the close button
-	float room = mix(.26, 1., smoothstep(uWords - 40., uWords + 260., s.x)) * (1. - smoothstep(uRes.x - 260., uRes.x - 90., s.x) * .35);
+	float room = mix(.34, 1., smoothstep(uWords - 40., uWords + 260., s.x)) * (1. - smoothstep(uRes.x - 260., uRes.x - 90., s.x) * .35);
 	float body = clamp(.22 + .78 * high * high * (.8 + .2 * fine) + .4 * warm, 0., 1.);
 	float b = mix(.20 + .42 * body, .84 - .40 * body, uDay);
 	float a = room * clamp(.25 + .75 * body + g * .16, 0., 1.) * mix(.85, .95, uDay);
-	a *= smoothstep(1.02, .45, s.y / uRes.y + g * .12);
 	vec3 c = mix(ramp(b + g * .07), ramp(b + mix(.22, .30, uDay)), thread * .5);
 	o = vec4(c, 1.) * a;
 }`

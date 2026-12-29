@@ -100,9 +100,9 @@
 
 <style>
     .site-header { position: sticky; top: 0; z-index: 40; }
-    /* the page dissolves under the header instead of ending at a line */
-    .site-header::before { content: ''; position: absolute; inset: 0 0 -28px; z-index: -1; pointer-events: none; background: color-mix(in srgb, var(--bg) 84%, transparent); backdrop-filter: blur(16px); mask-image: linear-gradient(#000 calc(100% - 44px), transparent); }
-    @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .site-header::before { bottom: 0; background: var(--bg); backdrop-filter: none; mask-image: none; } }
+    /* the page passes under the header at a clean line */
+    .site-header::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(16px); }
+    @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .site-header::before { background: var(--bg); backdrop-filter: none; } }
     .icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; color: var(--ink-2); cursor: pointer; transition: background-color .16s var(--ease), color .16s var(--ease); }
     .icon:hover { background: var(--raised); color: var(--ink); }
     .plate { position: absolute; left: 0; top: 0; height: 36px; border-radius: 8px; background: var(--raised); opacity: 0; transition: transform .28s var(--ease), width .28s var(--ease), opacity .16s var(--ease); }

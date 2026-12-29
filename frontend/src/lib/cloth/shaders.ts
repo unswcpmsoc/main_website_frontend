@@ -70,7 +70,7 @@ vec4 shape(vec2 p){
 			h += k.z * exp(-dot(l * vec2(1.05, .8), l) / k.w) * (1. + .13 * sin(atan(l.y, l.x) * 5. + float(i) * 2.) * smoothstep(.0, .9 * k.w, far));
 		}
 		h += .012 * sin(p.x * 17. + t * .5) * sin(p.y * 13. - t * .4);
-		return vec4(vec3(box.xy + vec2(0., box.z * .055), 0.) + view(vec3(p.x * 1.05, h, p.y * .86), 0., .46) * box.z * .82, h * 2.6 + .12);
+		return vec4(vec3(box.xy + vec2(0., box.z * .055), 0.) + view(vec3(p.x * 1.05, h, p.y * .86), .30, .50) * box.z * .74, h * 2.6 + .12);
 	}
 	h = .085 * sin(p.x * 6.4 + p.y * 2.3 + t * .52) + .062 * sin(p.y * 7.6 - p.x * 2.1 - t * .43 + 1.2) + .036 * sin((p.x + p.y) * 11.5 + t * .67) + .02 * sin(p.x * 15. - p.y * 9. - t * .5);
 	return vec4(vec3(box.xy, 0.) + view(vec3(p.x, h, p.y), .74 + .05 * sin(t * .13), .68) * box.z * .86, .42 + h * 2.7);
@@ -100,14 +100,12 @@ void main(){
 	vec2 cell = vUv * 28., w = max(fwidth(cell), 1e-5), f = abs(fract(cell + .5) - .5) / w;
 	float rule = clamp(1.15 - min(f.x, f.y), 0., 1.) * clamp(1.5 - max(w.x, w.y) * 2.2, 0., 1.) * (1. - line);
 	vec2 e = min(vUv, 1. - vUv) / max(fwidth(vUv), vec2(1e-5));
-	float rim = clamp(1.6 - min(e.x, e.y), 0., 1.) * (1. - line) * (1. - peaks);
+	float rim = clamp(1.6 - min(e.x, e.y), 0., 1.) * (1. - line);
 	b = mix(b - .42 * max(b - .64, 0.), b, uDay); // at night the heights glow, but keep their colour
 	float lit = b + g * (.055 + .075 * smoothstep(.75, .2, b)) * mix(.6, 1., uDay);
 	vec3 c = ramp(lit);
 	c = mix(c, ramp(lit + .30), rule * .55 + rim * .8);
-	// the ground of the peaks crumbles into the page
-	vec2 m = abs(vUv - .5) * 2.; float ground = smoothstep(.0, .42, 1. - length(m * m) + g * .16);
-	o = vec4(c, 1.) * uAlpha * mix(1., ground, peaks);
+	o = vec4(c, 1.) * uAlpha;
 }`;
 
 export const FULL_VERTEX = `#version 300 es
