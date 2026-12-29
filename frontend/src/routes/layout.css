@@ -183,8 +183,11 @@
 }
 
 .leaderboard-page > div > button {
-    height: 40px;
-    padding-inline: 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    height: 44px;
+    padding-inline: 12px 16px;
     margin-bottom: 24px;
     border-radius: 8px;
     background: var(--raised);
@@ -198,9 +201,40 @@
     transform: scale(.97);
 }
 
-.leaderboard-page > div > button:hover {
-    background: var(--ink);
-    color: var(--bg);
+.leaderboard-page > div > button[hidden] {
+    display: none;
+}
+
+@media (hover: hover) {
+    .leaderboard-page > div > button:hover { color: var(--ink); }
+}
+
+/* the switch: grey with its knob at the left when off, blue with the knob at the right when on */
+.leaderboard-page > div > button::before {
+    content: '';
+    width: 36px;
+    height: 20px;
+    border-radius: 10px;
+    background: radial-gradient(circle at center, #fff 7.5px, transparent 8px) -8px 0 / 36px 20px no-repeat var(--ink-3);
+    transition: background-color .18s var(--ease), background-position .18s var(--ease);
+}
+
+.leaderboard-page > div > button[aria-checked='true'] {
+    color: var(--ink);
+}
+
+.leaderboard-page > div > button[aria-checked='true']::before {
+    background-color: #2079a1;
+    background-position: 8px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .leaderboard-page > div > button::before { transition: none; }
+}
+
+/* the ineligible participants, when they are listed */
+.leaderboard-page tr.ineligible > * {
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
 .leaderboard-page p {

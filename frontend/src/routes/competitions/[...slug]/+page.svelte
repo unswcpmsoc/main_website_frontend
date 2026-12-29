@@ -56,15 +56,27 @@
         }
 
         if (data.type === 'html' && leaderboardContainer) {
-            // Wire up the toggle button
+            // The button is a switch: on while the ineligible participants are listed too
             const toggleBtn = leaderboardContainer.querySelector('button');
-            if (toggleBtn) {
-                toggleBtn.addEventListener('click', () => {
-                    const rows = leaderboardContainer!.getElementsByClassName('ineligible');
-                    for (let i = 0; i < rows.length; i++) {
-                        rows[i].classList.toggle('d-none');
+            const rows = [...leaderboardContainer.querySelectorAll<HTMLElement>('tr.ineligible')];
+            const notes = leaderboardContainer.querySelectorAll<HTMLElement>('p.ineligible'); // what the asterisk means
+            if (toggleBtn && !rows.length) toggleBtn.hidden = true; // nobody to show or hide
+            else if (toggleBtn) {
+                let shown = rows.some((row) => !row.classList.contains('d-none') && row.style.display !== 'none');
+                const show = () => {
+                    toggleBtn.setAttribute('aria-checked', String(shown));
+                    for (const row of [...rows, ...notes]) {
+                        row.style.display = ''; // some files hide their rows this way
+                        row.classList.toggle('d-none', !shown);
                     }
+                };
+                toggleBtn.type = 'button';
+                toggleBtn.setAttribute('role', 'switch');
+                toggleBtn.addEventListener('click', () => {
+                    shown = !shown;
+                    show();
                 });
+                show();
             }
         }
     });
