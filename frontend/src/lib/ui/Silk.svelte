@@ -15,7 +15,7 @@ uniform vec2 uRes, uPointer; uniform float uTime, uWarm, uWords; out vec4 o;
 ${COMMON}
 void main(){
 	vec2 s = vec2(gl_FragCoord.x, uRes.y * uDot - gl_FragCoord.y) / uDot, p = s / 44.;
-	float t = uTime * .6, g = grain();
+	float t = uTime * .42, g = grain();
 	// the folds lean, and each one drifts at its own pace
 	float lean = p.x * .78 + p.y * .7 + 1.5 * sin(p.x * .19 - t * .21) + .7 * sin(p.x * .43 + p.y * .8 + t * .29);
 	float wide = sin(lean - t * .55), fine = sin(lean * 2.1 + p.y * .6 + t * .37 + 1.4 * wide), high = .5 + .5 * wide;
@@ -25,10 +25,10 @@ void main(){
 	float thread = clamp(1.1 - min(f.x, f.y), 0., 1.);
 	// how much cloth there is: least behind the words, less again round the close button
 	float room = mix(.34, 1., smoothstep(uWords - 40., uWords + 260., s.x)) * (1. - smoothstep(uRes.x - 260., uRes.x - 90., s.x) * .35);
-	float body = clamp(.22 + .78 * high * high * (.8 + .2 * fine) + .4 * warm, 0., 1.);
-	float b = mix(.20 + .42 * body, .84 - .40 * body, uDay);
-	float a = room * clamp(.25 + .75 * body + g * .16, 0., 1.) * mix(.85, .95, uDay);
-	vec3 c = mix(ramp(b + g * .07), ramp(b + mix(.22, .30, uDay)), thread * .5);
+	float body = clamp(.22 + .78 * high * high * (.8 + .2 * fine) + .25 * warm, 0., 1.);
+	float b = mix(.18 + .26 * body, .86 - .25 * body, uDay);
+	float a = room * clamp(.25 + .75 * body + g * .16, 0., 1.) * mix(.70, .78, uDay);
+	vec3 c = mix(ramp(b + g * .07), ramp(b + mix(.22, .30, uDay)), thread * .32);
 	o = vec4(c, 1.) * a;
 }`
 
