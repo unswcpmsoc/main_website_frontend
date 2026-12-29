@@ -74,6 +74,7 @@
             </NavigationMenu.Root>
             </div>
             <ThemeButton />
+            <span class="h-5 w-px bg-[color-mix(in_srgb,var(--ink)_22%,transparent)]" aria-hidden="true"></span>
             <Socials class="-mr-[9px]" />
         </div>
 
