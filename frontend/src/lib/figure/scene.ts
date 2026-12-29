@@ -8,7 +8,7 @@ const VERTEX = `#version 300 es
 precision highp float;
 in vec4 aP, aN, bP, bN;
 uniform vec2 uRes, uPointer; uniform vec4 uTurn;
-uniform float uTime, uChange, uEnter, uR, uDot, uDay, uWarm, uVeil, uBig, uBold;
+uniform float uTime, uChange, uEnter, uR, uDot, uDay, uWarm, uVeil, uSide, uBig, uBold;
 uniform vec4 uColumns[9];
 out vec4 vInk;
 float hash(float n){ return fract(sin(n * 12.9898) * 43758.5453); }
@@ -27,19 +27,20 @@ void main(){
 	vec3 p = aP.xyz, n = aN.xyz, q = bP.xyz, m = bN.xyz; ripple(p, n, aN.w); ripple(q, m, bN.w);
 	float hot = act(p, aN.w), hotter = act(q, bN.w);
 	float t = clamp(uChange * 1.45 - .45 * other, 0., 1.); t = t * t * (3. - 2. * t);
+	float side = step(.5, t), thin = sin(3.14159 * t); if (uVeil > .5) t = uSide; // the veil always has the shape of a finished figure
 	p = mix(p, q, t) * (1. + .22 * sin(3.14159 * t) * (own - .3)); n = mix(n, m, t);
 	float flow = mix(aP.w, bP.w, step(.5, t)), cloud = mix(float(aN.w == 2.), float(bN.w == 2.), t); hot = mix(hot, hotter, t);
 	// the dots come together out of a loose cloud
-	float in_ = clamp(uEnter * 1.5 - .5 * other, 0., 1.); in_ = 1. - pow(1. - in_, 3.); p *= 1. + (1. - in_) * (.12 + .5 * own);
+	float in_ = clamp(uEnter * 1.5 - .5 * other, 0., 1.); in_ = uVeil > .5 ? 1. : 1. - pow(1. - in_, 3.); float spread = 1. + (1. - in_) * (.12 + .5 * own); p *= spread;
 	p = vec3(p.x * uTurn.x + p.z * uTurn.y, p.y, p.z * uTurn.x - p.x * uTurn.y); n = vec3(n.x * uTurn.x + n.z * uTurn.y, n.y, n.z * uTurn.x - n.x * uTurn.y);
 	p = vec3(p.x, p.y * uTurn.z - p.z * uTurn.w, p.y * uTurn.w + p.z * uTurn.z); n = vec3(n.x, n.y * uTurn.z - n.z * uTurn.w, n.y * uTurn.w + n.z * uTurn.z);
 	float k = 4.4 / (4.4 - p.z); vec2 s = uRes * .5 + vec2(p.x, -p.y) * k * uR;
 	// the pointer parts them like sand
 	vec2 away = s - uPointer; float near = uWarm * exp(-dot(away, away) / (uR * uR * .05));
 	s += normalize(away + 1e-3) * near * uR * .13 * (.35 + own);
-	gl_Position = vec4((s / uRes * 2. - 1.) * vec2(1., -1.), -p.z * .4, 1.);
+	gl_Position = vec4((s / uRes * 2. - 1.) * vec2(1., -1.), -p.z / spread * .4, 1.); // hidden or not is settled by where a dot will land
 	if (uVeil > .5) { // first pass: a veil of wide spots that hides whatever lies behind the figure
-		gl_Position.z += .02 + (1. - smoothstep(.8, 1., min(uChange, uEnter))) * 1.2 + near; gl_PointSize = cloud > .3 ? 0. : uBig * uDot * k;
+		gl_Position.z += .02 + near; gl_PointSize = cloud > .3 ? 0. : uBig * uDot * k;
 		if (cloud > .3) gl_Position = vec4(3., 3., 3., 1.);
 		vInk = vec4(0.); return;
 	}
@@ -51,12 +52,12 @@ void main(){
 	float crowd = .30 + .45 * deep + .2 * sin(flow * 6.28 * 3.);
 	day = mix(day, crowd, cloud); night = mix(night, crowd, cloud);
 	float ink = mix(night, day, uDay); ink = clamp(ink + uBold * mix(1.5, .8, uDay) * smoothstep(0., .2, ink) + .34 * hot + glow * .16 * (1. - cloud) * ink + near * .3, 0., 1.);
-	float size = smoothstep(own - .10, own + .16, ink) * in_;
+	float size = smoothstep(own - .10, own + .16, ink) * smoothstep(.3, 1., in_) * (1. - .65 * thin * thin); // a dot is faint until it lands
 	vec3 white = mix(mix(vec3(.20,.56,.72), vec3(.10,.40,.55), smoothstep(.15, .7, ink)), vec3(.03,.20,.30), smoothstep(.7, 1., ink));
 	vec3 dark = mix(vec3(.10,.42,.58), vec3(.90,.97,1.), smoothstep(.15, .95, ink));
 	vInk = vec4(mix(dark, white, uDay), min(1., size * 1.6) * mix(.55, 1., deep));
 	gl_PointSize = max(1., (.75 + .85 * size) * clamp(uR / 190., .7, 1.25) * k * uDot) + 1.;
-	if (size < .03) gl_Position = vec4(3., 3., 3., 1.);
+	if (size < .03 || side != uSide) gl_Position = vec4(3., 3., 3., 1.);
 }`;
 const FRAGMENT = `#version 300 es
 precision highp float;
@@ -258,11 +259,17 @@ export class FigureScene {
 			'uColumns[0]': this.#sorter.values,
 			uBold: (1 - this.#share) * 0.45, uChange: this.#change, uEnter: this.#moving ? Math.min(1, this.#age / 1.6) : 1, uR: R, uDot: this.#scale, uDay: this.#day, uWarm: this.#moving ? this.#warm : 0, uBig: Math.max(4, Math.min(8, R * 0.036))
 		};
-		for (const veil of [1, 0]) {
-			gl.colorMask(!veil, !veil, !veil, !veil);
-			gl.depthMask(!!veil);
-			this.#program.set({ ...values, uVeil: veil });
-			gl.drawArrays(gl.POINTS, 0, n);
+		// While one figure turns into another, the dots still near the first are hidden by its shape, the others
+		// by the shape of the second. So the far side never shows through, whatever is on its way.
+		for (const side of this.#change < 1 ? [0, 1] : [1]) {
+			gl.depthMask(true);
+			gl.clear(gl.DEPTH_BUFFER_BIT);
+			for (const veil of [1, 0]) {
+				gl.colorMask(!veil, !veil, !veil, !veil);
+				gl.depthMask(!!veil);
+				this.#program.set({ ...values, uVeil: veil, uSide: side });
+				gl.drawArrays(gl.POINTS, 0, n);
+			}
 		}
 		gl.depthMask(true);
 	}
