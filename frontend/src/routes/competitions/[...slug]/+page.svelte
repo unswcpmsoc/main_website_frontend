@@ -13,8 +13,7 @@
     function stripScripts(html: string): string {
         return html
             .replace(/<script[\s\S]*?<\/script>/gi, '')
-            .replace(/\s+onclick="[^"]*"/gi, '')
-            .replaceAll('rgba(0, 255, 0,', 'rgba(24, 220, 48,'); // a green on which the points stay readable in the dark
+            .replace(/\s+onclick="[^"]*"/gi, '');
     }
 
     function renderMarkdown(markdown: string, basePath: string): string {

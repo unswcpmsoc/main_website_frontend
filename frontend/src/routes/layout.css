@@ -161,6 +161,10 @@
     color: var(--ink);
 }
 
+[data-theme='dark'] .leaderboard-page td {
+    color: #fff; /* the points stand on a bright green */
+}
+
 .leaderboard-page th {
     font-weight: 500;
 }
