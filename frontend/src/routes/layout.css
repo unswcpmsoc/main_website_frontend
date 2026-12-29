@@ -104,6 +104,12 @@
     .sessions .session > .when { grid-column: 1; }
 }
 
+/* The colours of the blog's topics */
+[data-topic='Mathematics'] { --topic: #c4343a; }
+[data-topic='Computer Science'] { --topic: #1c68b8; }
+:root[data-theme='dark'] [data-topic='Mathematics'] { --topic: #f58b8d; }
+:root[data-theme='dark'] [data-topic='Computer Science'] { --topic: #7fb7f2; }
+
 /* Pages dissolve into one another */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .24s; animation-timing-function: var(--ease); }
 /* the other theme spreads from its button instead */
