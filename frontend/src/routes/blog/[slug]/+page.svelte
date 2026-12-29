@@ -4,6 +4,8 @@
     import { Link, EnvelopeSimpleOpen, FacebookLogo } from 'phosphor-svelte';
     import ErrorPage from '../../../routes/+error.svelte';
     import TopicBar from '$lib/ui/TopicBar.svelte';
+    import PostCard, { formatDate, type BlogPost } from '$lib/ui/PostCard.svelte';
+    import { similarPosts } from '$lib/similar';
     import { Marked } from 'marked';
     import katex from 'katex';
     import DOMPurify from 'dompurify';
@@ -12,35 +14,14 @@
 
     const API_BASE = env.PUBLIC_API_BASE_URL
 
-    interface BlogPostDetail {
-        id: number;
-        slug: string;
-        blog_name: string;
-        date_published: string;
-        author: string;
-        tldr_text: string;
-        tags: string[];
-        tile_image: string;
-        blog_image: string;
+    interface BlogPostDetail extends BlogPost {
         text: string;
     }
 
-    interface NextPost {
-        slug: string;
-        blog_name: string;
-        blog_image: string;
-    }
-
     let post = $state<BlogPostDetail | null>(null);
-    let nextPost = $state<NextPost | null>(null);
+    let similar = $state<BlogPost[]>([]);
     let isLoading = $state(true);
     let error = $state<string | null>(null);
-
-    function formatDate(dateStr: string) {
-        if (!dateStr) return '';
-        const [y, m, d] = dateStr.split('-')
-        return `${d}/${m}/${y}`
-    }
 
     const localMarkedInstance = new Marked();
 
@@ -101,18 +82,20 @@
     async function fetchData(slug: string) {
         isLoading = true;
         error = null;
+        similar = [];
+        // Both start at once, but the article doesn't wait for the list of other posts, or need it
+        const list = axios.get<BlogPost[]>(`${API_BASE}/api/blog_items/shortened/`).catch(() => null);
         try {
-            // Parallel fetch for speed
-            const [postRes, nextRes] = await Promise.all([
-                axios.get(`${API_BASE}/api/blog_items/by_slug/${slug}/`),
-                axios.get(`${API_BASE}/api/blog_items/get_next_by_slug/${slug}/`)
-            ]);
+            const { data } = await axios.get<BlogPostDetail>(`${API_BASE}/api/blog_items/by_slug/${slug}/`);
+            if (slug !== page.params.slug) return;
+            post = data;
+            isLoading = false;
 
-            post = postRes.data;
-            nextPost = nextRes.data;
+            const posts = (await list)?.data;
+            if (slug === page.params.slug && Array.isArray(posts)) similar = similarPosts(data, posts);
         } catch (err) {
+            if (slug !== page.params.slug) return;
             error = "Unable to load article.";
-        } finally {
             isLoading = false;
         }
     }
@@ -162,11 +145,17 @@
         <div class="prose prose-lg article mx-auto mt-14 max-w-[704px]">{@html renderContent(post.text)}</div>
     </article>
 
-    {#if nextPost}
-        <div class="wrap pt-24 text-center">
-            <p class="text-ink-3">Read another article</p>
-            <a href={`/blog/${nextPost.slug}`} class="title mt-2 inline-block transition-colors hover:text-accent">{nextPost.blog_name}</a>
-        </div>
+    {#if similar.length}
+        <section class="wrap pt-24" aria-labelledby="another">
+            <div class="border-t border-(--hair) pt-12">
+                <h2 id="another" class="text-[1.75rem] leading-tight tracking-[-.015em]">Read another article</h2>
+                <div class="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-3">
+                    {#each similar as other (other.id)}
+                        <PostCard post={other} heading="h3" small />
+                    {/each}
+                </div>
+            </div>
+        </section>
     {/if}
 {/if}
 
