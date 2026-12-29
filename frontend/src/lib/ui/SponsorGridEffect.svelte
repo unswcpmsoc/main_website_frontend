@@ -1,5 +1,4 @@
 <script lang="ts">
-    import CaretDown from 'phosphor-svelte/lib/CaretDown'
     interface Sponsor {
         name: string;
         logo: string;
@@ -12,41 +11,55 @@
 </script>
 
 {#snippet logo(sponsor: Sponsor)}
-    <span class="tile"><img src={sponsor.logo} alt={sponsor.name} class={sponsor.logo_css ?? ''} /></span>
+    <img src={sponsor.logo} alt={sponsor.name} class={sponsor.logo_css ?? ''} />
 {/snippet}
 
-<ul class="sponsors" class:brief={!sponsors.some((s: Sponsor) => s.text_p1.trim())}>
+<!-- With a mouse, a sponsor opens while it is pointed at or holds the keyboard's focus. Touch screens show every text. -->
+<ul class="sponsors">
     {#each sponsors as sponsor (sponsor.name)}
-        <li>
+        {@const about = sponsor.text_p1.trim()}
+        <li class:opens={about}>
             {#if sponsor.href}
-                <a href={sponsor.href} target="_blank" rel="noopener noreferrer" class="block">{@render logo(sponsor)}</a>
+                <a href={sponsor.href} target="_blank" rel="noopener noreferrer" class="logo">{@render logo(sponsor)}</a>
             {:else}
-                {@render logo(sponsor)}
+                <span class="logo">{@render logo(sponsor)}</span>
             {/if}
-            {#if sponsor.text_p1.trim()}
-                <details>
-                    <summary aria-label={sponsor.name}><CaretDown size={16} /></summary>
-                    <div class="about">{@html sponsor.text_p1}</div>
-                </details>
+            {#if about}
+                <div class="drawer"><div class="clip"><div class="about">{@html about}</div></div></div>
             {/if}
         </li>
     {/each}
 </ul>
 
 <style>
-    .sponsors { list-style: none; padding: 0; display: grid; gap: 40px 24px; margin-top: 24px; align-items: start; }
+    .sponsors { list-style: none; padding: 0; display: grid; gap: 24px; margin-top: 24px; align-items: start; }
     @media (min-width: 640px) { .sponsors { grid-template-columns: repeat(2, 1fr); } }
     @media (min-width: 1024px) { .sponsors { grid-template-columns: repeat(3, 1fr); } }
-    li { margin: 0 !important; padding: 0 !important; }
-    /* the logos are drawn for white, so they keep a white ground in both themes */
-    .tile { display: grid; place-items: center; height: 168px; padding: 0 40px; border-radius: 12px; background: #fff; overflow: hidden; }
-    .tile img { max-height: 56px; max-width: 100%; object-fit: contain; border-radius: 0; }
-    .brief .tile { height: 136px; }
-    :global([data-theme='dark']) .tile { background: #e8edef; }
-    summary { display: grid; place-items: center; height: 40px; list-style: none; cursor: pointer; font-size: .9375rem; color: var(--ink-3); transition: color .16s var(--ease); }
-    summary:hover, details[open] summary { color: var(--ink); }
-    summary::-webkit-details-marker { display: none; }
-    summary :global(svg) { transition: transform .18s var(--ease); }
-    details[open] summary :global(svg) { transform: rotate(180deg); }
-    .about { margin-top: 12px; font-size: .9375rem; display: grid; gap: 12px; }
+    /* the logos are drawn for white, so a card keeps a light ground and dark words in both themes */
+    li { position: relative; margin: 0 !important; padding: 0 !important; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: inset 0 0 0 1px rgb(13 34 48 / .09); color: #33474f; }
+    :global([data-theme='dark']) li { background: #e8edef; }
+    li::before { content: ''; position: absolute; inset: 0 0 auto; height: 4px; background: #2b7fd4; transform: scaleX(0); transform-origin: left; transition: transform .5s var(--ease); }
+    .logo { display: grid; place-items: center; height: 136px; padding: 0 40px; }
+    .logo:focus-visible { outline-offset: -6px; border-radius: 12px; }
+    .logo img { max-height: 56px; max-width: 100%; object-fit: contain; border-radius: 0; }
+    .drawer { display: grid; grid-template-rows: 1fr; }
+    .clip { min-height: 0; overflow: hidden; }
+    .about { padding: 0 24px 28px; font-size: .9375rem; line-height: 1.6; display: grid; gap: 12px; }
+    .about :global(p) { margin: 0; color: inherit; }
+    .about :global(a) { color: #1a6b90 !important; }
+
+    @media (hover: hover) and (min-width: 640px) {
+        .logo { height: 168px; }
+        /* opening and closing take the same time, so a card stays under the mouse while the one above it closes */
+        .opens .logo { transition: height .5s var(--ease); }
+        .opens .drawer { grid-template-rows: 0fr; transition: grid-template-rows .5s var(--ease); }
+        .opens .about { opacity: 0; transition: opacity .25s var(--ease); }
+        .opens:is(:hover, :has(:focus-visible)) .logo { height: 120px; }
+        .opens:is(:hover, :has(:focus-visible)) .drawer { grid-template-rows: 1fr; }
+        .opens:is(:hover, :has(:focus-visible)) .about { opacity: 1; transition: opacity .4s .12s var(--ease); }
+        .opens:is(:hover, :has(:focus-visible))::before { transform: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        li::before, .opens .logo, .opens .drawer, .opens .about { transition: none !important; }
+    }
 </style>
