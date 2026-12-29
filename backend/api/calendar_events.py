@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import logging
 import re
+import time as clock
 import urllib.request
 from datetime import date, datetime, time, timedelta, timezone
 from html import unescape
 from typing import Any
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 from dateutil.rrule import rrulestr
+from django.conf import settings
 from django.core.cache import cache
 from icalendar import Calendar
 
@@ -21,7 +24,10 @@ STALE_CACHE_KEY_PREFIX = "upcoming_events_v3_stale"
 CACHE_TTL_SECONDS = 6 * 60 * 60  # 6 hours
 DEFAULT_LIMIT = 6
 DEFAULT_TZ = ZoneInfo("Australia/Sydney")
-FETCH_TIMEOUT_SECONDS = 20
+FETCH_TIMEOUT_SECONDS = 10
+RETRY_SECONDS = 5 * 60  # after a failed fetch
+MAX_FEED_BYTES = 5 * 1024 * 1024
+MAX_PARSE_SECONDS = 5
 
 _TAG_RE = re.compile(r"<[^>]+>")
 _WHITESPACE_RE = re.compile(r"\s+")
@@ -121,6 +127,12 @@ def _instance_bounds(
 
     if rrule:
         try:
+            # A calendar has no use for an event every second, and expanding one takes forever.
+            if _rrule_freq(component) not in _FREQ_LABELS or any(
+                part in rrule for part in ("BYHOUR", "BYMINUTE", "BYSECOND")
+            ):
+                logger.warning("Skipped an event with an unusual RRULE")
+                return None
             rrule_str = rrule.to_ical().decode()
             # Keep dtstart timezone; dateutil preserves it on generated occurrences.
             rule = rrulestr(rrule_str, dtstart=start)
@@ -210,24 +222,45 @@ def calendar_subscribe_links() -> dict[str, str]:
     }
 
 
+def check_feed_url(url: str) -> None:
+    """The server opens this address itself, so it must not lead into its own network."""
+    parts = urlsplit(url)
+    if parts.scheme != "https" or parts.hostname not in settings.CALENDAR_HOSTS or parts.port not in (None, 443):
+        raise ValueError(f"The calendar feed must be an https address on: {', '.join(settings.CALENDAR_HOSTS)}")
+
+
+class _CheckedRedirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        check_feed_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def _fetch_ics_bytes() -> bytes:
     ics_url = _ics_url()
     if not ics_url:
         raise ValueError("Calendar ICS URL is not configured (set it in Django admin → Calendar settings)")
+    check_feed_url(ics_url)
     request = urllib.request.Request(
         ics_url,
         headers={"User-Agent": "CPMSocWebsite/1.0 (upcoming-events)"},
     )
-    with urllib.request.urlopen(request, timeout=FETCH_TIMEOUT_SECONDS) as response:
-        return response.read()
+    opener = urllib.request.build_opener(_CheckedRedirects)
+    with opener.open(request, timeout=FETCH_TIMEOUT_SECONDS) as response:
+        feed = response.read(MAX_FEED_BYTES + 1)
+    if len(feed) > MAX_FEED_BYTES:
+        raise ValueError("The calendar feed is too large")
+    return feed
 
 
 def parse_upcoming_events(ics_bytes: bytes, *, limit: int = DEFAULT_LIMIT) -> list[dict[str, Any]]:
     calendar = Calendar.from_ical(ics_bytes)
     now = datetime.now(timezone.utc)
     events: list[dict[str, Any]] = []
+    stop_at = clock.monotonic() + MAX_PARSE_SECONDS
 
     for component in calendar.walk():
+        if clock.monotonic() > stop_at:
+            raise ValueError("The calendar feed takes too long to read")
         if component.name != "VEVENT":
             continue
         # Skip exception overrides that are not series masters; they are one-offs
@@ -247,11 +280,18 @@ def get_upcoming_events(*, limit: int = DEFAULT_LIMIT) -> list[dict[str, Any]]:
     if cached is not None:
         return cached
 
+    # Only one request at a time asks Google, and not again right after a failure.
+    # The others get the last known events.
+    retry_key = f"{cache_key}:retry"
+    if not cache.add(retry_key, True, RETRY_SECONDS):
+        return cache.get(stale_key) or []
+
     try:
         ics_bytes = _fetch_ics_bytes()
         events = parse_upcoming_events(ics_bytes, limit=limit)
         cache.set(cache_key, events, CACHE_TTL_SECONDS)
         cache.set(stale_key, events, None)
+        cache.delete(retry_key)
         return events
     except Exception:
         logger.exception("Failed to fetch or parse upcoming calendar events")

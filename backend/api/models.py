@@ -1,4 +1,5 @@
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
 from django.db import models
 
 # Seed / fallback values used only until Calendar settings are saved in admin.
@@ -51,6 +52,14 @@ class CalendarSettings(models.Model):
 
     def __str__(self):
         return "Calendar settings"
+
+    def clean(self):
+        from .calendar_events import check_feed_url
+
+        try:
+            check_feed_url(self.ics_url)
+        except ValueError as problem:
+            raise ValidationError({"ics_url": str(problem)}) from problem
 
     def save(self, *args, **kwargs):
         self.pk = 1

@@ -1,6 +1,6 @@
 ### Getting started
 
-Run `docker compose up`, you should get a local development server on `http://localhost:8000`. Use control-c or docker compose down to close.
+Copy `.env.example` to `.env` and set `DEBUG=True` in it (only on your own computer). Then run `docker compose up`, you should get a local development server on `http://localhost:8000`. Use control-c or docker compose down to close.
 
 ![img.png](explanation_images/img1.png)
 _I'm using PyCharm but any IDE will do_
@@ -42,6 +42,12 @@ curl -X GET -H "Origin: http://localhost:4173" <BASE_URL>/api/blog_items/ | jq '
 Then copy the output from the txt file and place it into Postman or equivalent and do the relevant `POST` request with that as the payload.
 
 ![img.png](explanation_images/img3.png)
+
+Writing needs an account with the matching permissions on blog items (`admin > Users`) or a superuser. After ten wrong passwords, a login is refused for 15 minutes.
+
+On a server, start it with `docker compose -f docker-compose.yml up -d --build`, so that the development settings in `docker-compose.override.yml` stay out. In its `.env`, keep `DEBUG=False` and set your own `SECRET_KEY`.
+
+The Python packages are listed in `requirements.in`. After a change there, run `uv pip compile --universal --generate-hashes requirements.in -o requirements.txt`.
 
 I usually host on an EC2 instance, but since its dockerised it should work on any general cloud provider :)
 

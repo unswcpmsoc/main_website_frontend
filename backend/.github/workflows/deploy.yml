@@ -5,16 +5,19 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3
 
       - name: Deploy to EC2
-        uses: appleboy/ssh-action@v1.0.3
+        uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262 # v1.0.3
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
@@ -24,8 +27,9 @@ jobs:
             
             git pull origin main
             
-            docker-compose up -d --build
+            # only this file: the override is for development
+            docker-compose -f docker-compose.yml up -d --build
             
-            docker-compose exec -T web python manage.py migrate
+            docker-compose -f docker-compose.yml exec -T web python manage.py migrate
             
             docker image prune -f

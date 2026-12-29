@@ -1,5 +1,5 @@
 # Use an official Python runtime as a parent image
-FROM python:3.10-slim
+FROM python:3.13-slim
 
 # Set environment variables
 ENV PYTHONDONTWRITEBYTECODE=1
@@ -15,9 +15,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev gcc \
 # Install Python dependencies
 COPY requirements.txt /app/
 RUN pip install --upgrade pip \
-    && pip install -r requirements.txt
+    && pip install --require-hashes -r requirements.txt
 
 # Copy project
 COPY . /app/
 
-CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+# Run without root rights; collectstatic writes into /app
+RUN useradd --system app && chown -R app /app
+USER app
+
+CMD ["waitress-serve", "--listen=0.0.0.0:8000", "--threads=8", "--no-clear-untrusted-proxy-headers", "myproject.wsgi:application"]
