@@ -78,7 +78,7 @@
 .text > * + *, .text :is(h2, h3, p, ul, ol, pre, div) + :is(p, ul, ol, pre, div) { margin-top: 16px; }
 .text h2 { font-size: 1.75rem; line-height: 1.2; letter-spacing: -.015em; color: var(--ink); margin-top: 64px; scroll-margin-top: 112px; }
 .text h3 { font-size: 1.1875rem; line-height: 1.4; color: var(--ink); margin-top: 32px; scroll-margin-top: 112px; }
-.text > :first-child { margin-top: 0; }
+.text > :first-child, .text > .sessions:first-child > :first-child { margin-top: 0; }
 .text :is(b, strong) { font-weight: 500; color: var(--ink); }
 .text :is(ul, ol) { padding-left: 24px; }
 .text ul { list-style: disc; }

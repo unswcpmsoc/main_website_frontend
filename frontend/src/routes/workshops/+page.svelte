@@ -3,7 +3,6 @@
     import Reading from '$lib/ui/Reading.svelte'
     import { sessionItem } from '$lib/ui/sessions'
     import { Marked } from 'marked'
-    import CPMSocGroupPhoto from '$lib/assets/events/CPMSocGroupPhotoSmall.webp'
     import workshopsMarkdown from './workshops.md?raw';
     import { onMount } from 'svelte';
     import DOMPurify from 'dompurify';
@@ -51,10 +50,6 @@
 <PageHead title="Workshops" figure="pile" />
 
 <Reading>
-    <figure class="mb-16">
-        <img src={CPMSocGroupPhoto} alt="CPMSoc members on a lawn with the society banner" class="aspect-[2/1] w-full object-cover object-[center_35%]" />
-    </figure>
-
     {#if renderedContent}
         <div class="sessions">
             {@html renderedContent}
