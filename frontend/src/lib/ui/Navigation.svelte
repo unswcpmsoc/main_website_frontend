@@ -9,10 +9,17 @@
     import Figure from '$lib/figure/Figure.svelte'
     import type { FigureName } from '$lib/figure/figures'
     import Logo from './Logo.svelte'
+    import Socials from './Socials.svelte'
     import ThemeButton from './ThemeButton.svelte'
-    import { DISCORD, FACEBOOK, INSTAGRAM, menus } from './links'
+    import { menus } from './links'
 
     let open = $state(false)
+    let header: HTMLElement
+    let above = $state(72) // what stands above the phone's menu: the header, and the announcement if it is in sight
+    const toggle = () => {
+        above = header.getBoundingClientRect().top + 72
+        open = !open
+    }
     let shown = $state<FigureName>('attractor') // the figure of the page pointed at in an open menu
     // a soft plate glides from one entry of the menu bar to the next
     let bar: HTMLElement
@@ -30,7 +37,7 @@
     const here = (items: { href: string }[]) => items.some((item) => !item.href.includes('#') && page.url.pathname.startsWith(item.href))
 </script>
 
-<header class="site-header">
+<header bind:this={header} class="site-header">
     <div class="wrap flex h-18 items-center justify-between">
         <a href="/" class="-ml-1 block"><Logo /></a>
 
@@ -67,19 +74,19 @@
             </NavigationMenu.Root>
             </div>
             <ThemeButton />
-            <a href={DISCORD} target="_blank" rel="noreferrer noopener" class="button small ml-2">Discord</a>
+            <Socials class="-mr-[9px]" />
         </div>
 
         <div class="-mr-2 flex items-center gap-1 md:hidden">
             <ThemeButton />
-            <button type="button" class="icon" onclick={() => (open = !open)} aria-label="Toggle Menu" aria-expanded={open}>
+            <button type="button" class="icon" onclick={toggle} aria-label="Toggle Menu" aria-expanded={open}>
                 {#if open}<X size={22} />{:else}<List size={22} />{/if}
             </button>
         </div>
     </div>
 
     {#if open}
-        <nav transition:slide={{ duration: 220 }} class="wrap max-h-[calc(100svh-72px)] overflow-y-auto pb-8 md:hidden" aria-label="Main">
+        <nav transition:slide={{ duration: 220 }} class="wrap overflow-y-auto pb-8 md:hidden" style:max-height="calc(100svh - {above}px)" aria-label="Main">
             <a href="/" onclick={() => (open = false)} class="block py-2 text-lg">Home</a>
             {#each menus as menu (menu.title)}
                 <p class="mt-6 text-sm text-ink-3">{menu.title}</p>
@@ -89,11 +96,7 @@
                     {/each}
                 </ul>
             {/each}
-            <a href={DISCORD} target="_blank" rel="noreferrer noopener" class="button mt-8 w-full">Discord</a>
-            <div class="mt-6 flex gap-6 text-lg">
-                <a href={FACEBOOK} target="_blank" rel="noreferrer noopener" class="link">Facebook</a>
-                <a href={INSTAGRAM} target="_blank" rel="noreferrer noopener" class="link">Instagram</a>
-            </div>
+            <Socials size={26} class="-ml-[7px] mt-8 gap-3" />
         </nav>
     {/if}
 </header>
@@ -107,7 +110,8 @@
     .icon:hover { background: var(--raised); color: var(--ink); }
     .plate { position: absolute; left: 0; top: 0; height: 36px; border-radius: 8px; background: var(--raised); opacity: 0; transition: transform .28s var(--ease), width .28s var(--ease), opacity .16s var(--ease); }
     .plate.on { opacity: 1; }
-    :global(.nav-row) { position: relative; display: flex; align-items: center; gap: 6px; height: 36px; padding-inline: 12px; border-radius: 8px; font-size: .9375rem; color: var(--ink-2); cursor: pointer; transition: background-color .16s var(--ease), color .16s var(--ease); }
+    :global(.nav-row) { position: relative; display: flex; align-items: center; gap: 6px; height: 36px; padding-inline: 12px; border-radius: 8px; font-size: .9375rem; white-space: nowrap; color: var(--ink-2); cursor: pointer; transition: background-color .16s var(--ease), color .16s var(--ease); }
+    @media (max-width: 860px) { :global(.nav-row) { padding-inline: 7px; } }
     :global(.nav-row:hover), :global(.nav-row[data-state='open']), :global(.nav-row[data-here='true']) { color: var(--ink); }
     :global(.nav-row .caret) { color: var(--ink-3); transition: transform .18s var(--ease); }
     :global(.nav-row[data-state='open'] .caret) { transform: rotate(180deg); }
