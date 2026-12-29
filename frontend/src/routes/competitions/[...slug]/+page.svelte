@@ -4,17 +4,11 @@
     import { marked } from 'marked'
     import { onMount } from 'svelte';
     import DOMPurify from 'dompurify';
+    import { cleanLeaderboard } from '$lib/clean';
 
     let { data } = $props();
     let renderedContent = $state('');
     let leaderboardContainer: HTMLDivElement | undefined = $state();
-
-    // Coz of hydration issues
-    function stripScripts(html: string): string {
-        return html
-            .replace(/<script[\s\S]*?<\/script>/gi, '')
-            .replace(/\s+onclick="[^"]*"/gi, '');
-    }
 
     function renderMarkdown(markdown: string, basePath: string): string {
         const renderer = {
@@ -89,7 +83,7 @@
     <div class="leaderboard-page">
         {#if data.html}
             <div bind:this={leaderboardContainer}>
-                {@html stripScripts(data.html)}
+                {@html cleanLeaderboard(data.html)}
             </div>
         {:else}
             <p class="">Leaderboard not found.</p>

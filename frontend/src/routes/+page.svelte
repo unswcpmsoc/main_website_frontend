@@ -65,7 +65,7 @@
 
         {#if events.length}
             <ul class="list">
-                {#each events as event, i (event.start + event.title)}
+                {#each events as event, i}
                     <li onpointerenter={() => (pointed = i)} onpointerleave={() => (pointed = -1)}>
                         <p class="when"><time datetime={event.start}>{formatWhen(event)}</time></p>
                         <h3 class="mt-1 text-xl tracking-[-.01em]">{event.title}</h3>

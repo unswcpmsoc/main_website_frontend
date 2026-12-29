@@ -232,6 +232,24 @@
     .leaderboard-page > div > button::before { transition: none; }
 }
 
+/* the points, in the files that name their colour by a class */
+.leaderboard-page .score {
+    border-radius: 10px;
+    padding: 5px;
+}
+
+.leaderboard-page .score-0-1 { background-color: rgba(0, 255, 0, 0.04); }
+.leaderboard-page .score-1-2 { background-color: rgba(0, 255, 0, 0.08); }
+.leaderboard-page .score-2-3 { background-color: rgba(0, 255, 0, 0.12); }
+.leaderboard-page .score-3-4 { background-color: rgba(0, 255, 0, 0.16); }
+.leaderboard-page .score-4-5 { background-color: rgba(0, 255, 0, 0.2); }
+.leaderboard-page .score-5-6 { background-color: rgba(0, 255, 0, 0.24); }
+.leaderboard-page .score-6-7 { background-color: rgba(0, 255, 0, 0.28); }
+.leaderboard-page .score-7-8 { background-color: rgba(0, 255, 0, 0.32); }
+.leaderboard-page .score-8-9 { background-color: rgba(0, 255, 0, 0.36); }
+.leaderboard-page .score-9-10 { background-color: rgba(0, 255, 0, 0.4); }
+.leaderboard-page .score-10 { background-color: rgba(0, 255, 0, 0.5); }
+
 /* the ineligible participants, when they are listed */
 .leaderboard-page tr.ineligible > * {
     background: color-mix(in srgb, var(--accent) 14%, transparent);

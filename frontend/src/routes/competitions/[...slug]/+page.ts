@@ -1,10 +1,14 @@
 import type { PageLoad } from './$types';
-import { redirect } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 
 export const prerender = false;
+export const ssr = false; // the files are cleaned with the browser's own HTML parser
 
 export const load: PageLoad = async ({ params, fetch }) => {
     const cleanSlug = params.slug.replace(/\/+$/, '');
+
+    // Only plain names of folders and files: '..', '\', '?' or '#' would fetch something else from this site
+    if (!/^[\w-]+(\/[\w-][\w .-]*)*$/.test(cleanSlug)) error(404, 'Not Found');
 
     // If its a pdf or zip
     const lowerSlug = cleanSlug.toLowerCase();

@@ -8,7 +8,7 @@
     import { similarPosts } from '$lib/similar';
     import { Marked } from 'marked';
     import katex from 'katex';
-    import DOMPurify from 'dompurify';
+    import { cleanArticle } from '$lib/clean';
     import 'katex/dist/katex.min.css';
     import { env } from '$env/dynamic/public';
 
@@ -71,10 +71,7 @@
         if (!markdown) return '';
         const rawHtml = localMarkedInstance.parse(markdown) as string;
 
-        return DOMPurify.sanitize(rawHtml, {
-            ADD_ATTR: ['style', 'target'],
-            ADD_TAGS: ['iframe', 'math', 'semantics', 'mrow', 'mi', 'mo', 'mn', 'annotation', 'svg', 'path']
-        });
+        return cleanArticle(rawHtml);
     }
 
     $effect(() => {
@@ -89,7 +86,7 @@
         // Both start at once, but the article doesn't wait for the list of other posts, or need it
         const list = axios.get<BlogPost[]>(`${API_BASE}/api/blog_items/shortened/`).catch(() => null);
         try {
-            const { data } = await axios.get<BlogPostDetail>(`${API_BASE}/api/blog_items/by_slug/${slug}/`);
+            const { data } = await axios.get<BlogPostDetail>(`${API_BASE}/api/blog_items/by_slug/${encodeURIComponent(slug)}/`);
             if (slug !== page.params.slug) return;
             post = data;
             isLoading = false;
@@ -173,7 +170,7 @@
 {/if}
 
 <style>
-    .article { --tw-prose-body: var(--ink-2); --tw-prose-headings: var(--ink); --tw-prose-links: var(--accent); --tw-prose-bold: var(--ink); --tw-prose-bullets: var(--ink-3); --tw-prose-counters: var(--ink-3); --tw-prose-code: var(--ink); --tw-prose-quotes: var(--ink); --tw-prose-captions: var(--ink-3); --tw-prose-hr: var(--hair); --tw-prose-quote-borders: var(--hair); --tw-prose-th-borders: var(--hair); --tw-prose-td-borders: var(--hair); --tw-prose-pre-bg: var(--raised); --tw-prose-pre-code: var(--ink); overflow-wrap: anywhere; }
+    .article { --tw-prose-body: var(--ink-2); --tw-prose-headings: var(--ink); --tw-prose-links: var(--accent); --tw-prose-bold: var(--ink); --tw-prose-bullets: var(--ink-3); --tw-prose-counters: var(--ink-3); --tw-prose-code: var(--ink); --tw-prose-quotes: var(--ink); --tw-prose-captions: var(--ink-3); --tw-prose-hr: var(--hair); --tw-prose-quote-borders: var(--hair); --tw-prose-th-borders: var(--hair); --tw-prose-td-borders: var(--hair); --tw-prose-pre-bg: var(--raised); --tw-prose-pre-code: var(--ink); overflow-wrap: anywhere; contain: paint; /* nothing in a post can cover the rest of the page */ }
     .article :global(:is(h1, h2, h3, h4)) { font-weight: 500; letter-spacing: -.015em; }
     .article :global(.katex-display) { overflow-x: auto; overflow-y: hidden; }
     :global([data-theme='dark']) .article :global(img) { background: #fff; border-radius: 12px; }
