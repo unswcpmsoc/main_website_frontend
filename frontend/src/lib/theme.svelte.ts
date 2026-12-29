@@ -7,6 +7,7 @@ type Name = 'light' | 'dark';
 
 class Theme {
 	name = $state<Name>('light');
+	#change: ViewTransition | null = null;
 
 	constructor() {
 		if (!browser) return;
@@ -41,12 +42,14 @@ class Theme {
 		if (!document.startViewTransition || calm) return this.#set(next);
 		const root = document.documentElement;
 		root.dataset.turning = '';
-		const change = document.startViewTransition(() => this.#set(next));
+		const change = (this.#change = document.startViewTransition(() => this.#set(next)));
 		const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
 		change.ready
 			.then(() => root.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] }, { duration: 620, easing: 'cubic-bezier(.4, 0, .2, 1)', pseudoElement: '::view-transition-new(root)' }))
 			.catch(() => {}); // the change was skipped, the theme is set all the same
-		change.finished.finally(() => delete root.dataset.turning);
+		change.finished.finally(() => {
+			if (this.#change === change) delete root.dataset.turning; // else a newer turn is under way
+		});
 	}
 }
 

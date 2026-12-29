@@ -1,4 +1,5 @@
 @import '@fontsource/instrument-sans/400.css';
+@import '@fontsource/instrument-sans/400-italic.css';
 @import '@fontsource/instrument-sans/500.css';
 @import '@fontsource/instrument-sans/600.css';
 @import '@fontsource/space-mono/400.css';
@@ -33,6 +34,11 @@
     --float: 0 0 0 1px rgb(244 250 252 / .08), 0 16px 40px rgb(0 0 0 / .5);
 }
 
+@media (prefers-contrast: more) {
+    :root { --hair: rgb(10 29 39 / .45); --ink-2: #1f3440; --ink-3: #33474f; }
+    :root[data-theme='dark'] { --hair: rgb(244 250 252 / .5); --ink-2: #dbe6eb; --ink-3: #c3d1d9; }
+}
+
 @theme inline {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
     --font-mono: 'Space Mono', ui-monospace, monospace;
@@ -58,16 +64,24 @@
     .wrap { width: min(100%, 1280px); margin-inline: auto; padding-inline: 24px; }
     @media (min-width: 768px) { .wrap { padding-inline: 48px; } }
 
-    .display { font-size: clamp(2.5rem, 5.6vw, 4.75rem); line-height: 1.04; letter-spacing: -.03em; }
+    .display { font-size: clamp(2.5rem, 5.6vw, 4.75rem); line-height: 1.04; letter-spacing: -.02em; }
+    @media (min-width: 1000px) { .display { letter-spacing: -.03em; } }
     .title { font-size: clamp(2rem, 3.8vw, 3rem); line-height: 1.1; letter-spacing: -.02em; }
     .lede { font-size: 1.125rem; line-height: 1.6; color: var(--ink-2); max-width: 36rem; }
 
     .button { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding-inline: 20px; border-radius: 10px; background: var(--accent); color: var(--bg); font-weight: 500; transition: background-color .16s var(--ease), color .16s var(--ease), transform .12s ease-out; }
-    .button:hover { background: var(--ink); }
+    @media (hover: hover) { .button:hover { background: var(--ink); } .button.quiet:hover { background: var(--ink); color: var(--bg); } }
     .button:active { transform: scale(.97); }
     .button.small { height: 36px; padding-inline: 14px; border-radius: 8px; font-size: .9375rem; }
     .button.quiet { background: var(--raised); color: var(--ink); }
-    .button.quiet:hover { background: var(--ink); color: var(--bg); }
+
+    /* a button that is only an icon; a finger gets a little more room than the plate shows */
+    .icon { position: relative; display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 8px; color: var(--ink-2); cursor: pointer; transition: background-color .16s var(--ease), color .16s var(--ease), transform .12s ease-out; }
+    .icon::after { content: ''; position: absolute; inset: -2px; }
+    .icon.small { width: 32px; height: 32px; }
+    .icon.small::after { inset: -6px; }
+    @media (hover: hover) { .icon:hover { background: var(--raised); color: var(--ink); } }
+    .icon:active { transform: scale(.92); }
 
     .link { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentcolor 35%, transparent); text-decoration-thickness: 1px; text-underline-offset: 4px; transition: text-decoration-color .16s var(--ease); }
     .link:hover { text-decoration-color: currentcolor; }
@@ -77,7 +91,7 @@
 .text { font-size: 1.0625rem; line-height: 1.65; color: var(--ink-2); }
 .text > * + *, .text :is(h2, h3, p, ul, ol, pre, div) + :is(p, ul, ol, pre, div) { margin-top: 16px; }
 .text h2 { font-size: 1.75rem; line-height: 1.2; letter-spacing: -.015em; color: var(--ink); margin-top: 64px; scroll-margin-top: 112px; }
-.text h3 { font-size: 1.1875rem; line-height: 1.4; color: var(--ink); margin-top: 32px; scroll-margin-top: 112px; }
+.text h3 { font-size: 1.25rem; line-height: 1.4; color: var(--ink); margin-top: 32px; scroll-margin-top: 112px; }
 .text > :first-child, .text > .sessions:first-child > :first-child { margin-top: 0; }
 .text :is(b, strong) { font-weight: 500; color: var(--ink); }
 .text :is(ul, ol) { padding-left: 24px; }
@@ -86,8 +100,8 @@
 .text li { padding-left: 4px; }
 .text li + li { margin-top: 8px; }
 .text li::marker { color: var(--ink-3); }
-.text a:not(.button) { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentcolor 35%, transparent); text-decoration-thickness: 1px; text-underline-offset: 4px; transition: text-decoration-color .16s var(--ease); }
-.text a:not(.button):hover { text-decoration-color: currentcolor; }
+.text a[href]:not(.button) { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentcolor 35%, transparent); text-decoration-thickness: 1px; text-underline-offset: 4px; transition: text-decoration-color .16s var(--ease); }
+.text a[href]:not(.button):hover { text-decoration-color: currentcolor; }
 .text img { border-radius: 12px; }
 
 /* Workshop and competition lists */
@@ -104,7 +118,8 @@
     .sessions .session > .when { grid-column: 1; }
 }
 
-/* Pages dissolve into one another */
+/* Pages dissolve into one another, and a press in the meantime still counts */
+::view-transition { pointer-events: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .24s; animation-timing-function: var(--ease); }
 /* the other theme spreads from its button instead */
 [data-turning]::view-transition-old(root), [data-turning]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
@@ -117,12 +132,18 @@
     display: none;
 }
 
+.leaderboard-page .table-responsive,
+.leaderboard-page .table-responsive > table {
+    transform: none !important; /* the files turn the table upside down twice */
+}
+
 .leaderboard-page .table-responsive {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
 }
 
 .leaderboard-page table {
+    font-variant-numeric: tabular-nums;
     width: 100%;
     border-collapse: collapse;
     white-space: normal;
@@ -134,6 +155,10 @@
     text-align: left;
     border-bottom: 1px solid var(--hair);
     vertical-align: bottom;
+}
+
+.leaderboard-page td {
+    color: var(--ink);
 }
 
 .leaderboard-page th {
@@ -154,12 +179,19 @@
 }
 
 .leaderboard-page > div > button {
-    padding: 8px 16px;
-    margin-bottom: 16px;
-    border: 1px solid var(--ink);
-    background: transparent;
+    height: 40px;
+    padding-inline: 16px;
+    margin-bottom: 24px;
+    border-radius: 8px;
+    background: var(--raised);
+    font-weight: 500;
     cursor: pointer;
-    font-size: 14px;
+    font-size: .9375rem;
+    transition: background-color .16s var(--ease), color .16s var(--ease), transform .12s ease-out;
+}
+
+.leaderboard-page > div > button:active {
+    transform: scale(.97);
 }
 
 .leaderboard-page > div > button:hover {

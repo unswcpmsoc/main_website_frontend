@@ -5,9 +5,12 @@
     import type { FigureName } from '$lib/figure/figures'
 
     // The title of a page beside the page's own figure; pages without one have only the grainy light.
-    let { title, figure, children }: { title: string; figure?: FigureName; children?: Snippet } = $props()
+    // `tab` is the name in the browser's tab where it differs from the title.
+    let { title, tab = title, figure, children }: { title: string; tab?: string; figure?: FigureName; children?: Snippet } = $props()
     let light = $state<HTMLElement>()
 </script>
+
+<svelte:head><title>{tab} | UNSW CPMSoc</title></svelte:head>
 
 <div class="head" class:plain={!figure}>
     {#if !figure}

@@ -13,7 +13,8 @@
     function stripScripts(html: string): string {
         return html
             .replace(/<script[\s\S]*?<\/script>/gi, '')
-            .replace(/\s+onclick="[^"]*"/gi, '');
+            .replace(/\s+onclick="[^"]*"/gi, '')
+            .replaceAll('rgba(0, 255, 0,', 'rgba(24, 220, 48,'); // a green on which the points stay readable in the dark
     }
 
     function renderMarkdown(markdown: string, basePath: string): string {
@@ -63,17 +64,6 @@
                     const rows = leaderboardContainer!.getElementsByClassName('ineligible');
                     for (let i = 0; i < rows.length; i++) {
                         rows[i].classList.toggle('d-none');
-                    }
-                });
-            }
-
-            // Horizontal scroll
-            const scrollContainer = document.getElementById('container');
-            if (scrollContainer) {
-                scrollContainer.addEventListener('wheel', (e: WheelEvent) => {
-                    if (e.deltaY !== 0) {
-                        e.preventDefault();
-                        scrollContainer.scrollLeft -= e.deltaY;
                     }
                 });
             }

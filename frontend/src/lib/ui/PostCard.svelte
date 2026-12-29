@@ -12,6 +12,9 @@
     }
     export const TOPICS = ["Mathematics", "Computer Science"]
 
+    /** Photos may be cropped; a diagram is shown whole, on the white it was drawn for. */
+    export const isDiagram = (picture: string) => /\.(png|svg|gif)(\?|$)/i.test(picture)
+
     export function formatDate(dateStr: string) {
         if (!dateStr) return ''
         const [y, m, d] = dateStr.split('-')
@@ -27,7 +30,7 @@
 </script>
 
 <a href={`/blog/${post.slug}`} class="post" class:small>
-    <span class="picture"><img src={post.tile_image} alt={post.blog_name} loading="lazy" /></span>
+    <span class="picture"><img src={post.tile_image} alt="" loading="lazy" class:diagram={isDiagram(post.tile_image)} /></span>
     <div class="words">
         <svelte:element this={heading} class="name text-xl leading-snug tracking-[-.01em]">{post.blog_name}</svelte:element>
         <p class="mt-1 text-sm flex flex-wrap gap-x-4 text-ink-3"><span>{formatDate(post.date_published)}</span><span>{post.author}</span></p>
@@ -44,11 +47,11 @@
 <style>
     .post { display: flex; flex-direction: column; }
     .picture { display: block; flex: none; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: var(--raised); }
-    .picture img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s var(--ease); }
+    .picture img { width: 100%; height: 100%; object-fit: cover; }
+    .picture .diagram { object-fit: contain; padding: 12px; background: #fff; }
     .words { display: flex; flex-direction: column; flex: 1; min-width: 0; padding-top: 20px; }
     .name { transition: color .16s var(--ease); }
     .post:hover .name { color: var(--accent); }
-    @media (hover: hover) and (prefers-reduced-motion: no-preference) { .post:hover img { transform: scale(1.03); } }
     @media (max-width: 639px) {
         .small { flex-direction: row; gap: 16px; }
         .small .picture { width: 120px; align-self: flex-start; }

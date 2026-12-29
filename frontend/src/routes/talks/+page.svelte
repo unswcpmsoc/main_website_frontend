@@ -9,14 +9,13 @@
 </script>
 
 <svelte:head>
-    <title>Weekly Talks Speaker Applications | UNSW CPMSoc</title>
     <meta
         name="description"
         content="CPMSoc is running weekly undergraduate mathematics talks in Term 1 2027. Speaker applications are open to anyone with a piece of maths to share."
     />
 </svelte:head>
 
-<PageHead title="Undergraduate Mathematics Weekly Talks" figure="ripple">
+<PageHead title="Undergraduate Mathematics Weekly Talks" tab="Weekly Talks Speaker Applications" figure="ripple">
     <p>
         Thirty to forty-five minutes of mathematics, every week of term presented to primarily undergraduate audiences. We are looking for speakers now.
     </p>

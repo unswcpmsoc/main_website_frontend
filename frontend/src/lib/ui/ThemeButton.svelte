@@ -26,7 +26,7 @@
     }
 </script>
 
-<button type="button" onclick={press} class:night aria-label={night ? 'Use light mode' : 'Use dark mode'}>
+<button type="button" class="icon" onclick={press} class:night aria-label={night ? 'Use light mode' : 'Use dark mode'}>
     <svg class:pop={burst.id > 0 && burst.id % 2 === 1} class:pop-again={burst.id > 0 && burst.id % 2 === 0} viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
         <mask id={id}><rect width="24" height="24" fill="#fff" stroke="none" /><circle class="bite" cx="17" cy="7.5" r="6.6" fill="#000" stroke="none" /></mask>
         <circle class="disc" cx="12" cy="12" r="8" fill="currentColor" stroke="none" mask="url(#{id})" />
@@ -40,8 +40,6 @@
 </button>
 
 <style>
-    button { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; color: var(--ink-2); cursor: pointer; transition: background-color .16s var(--ease), color .16s var(--ease); }
-    button:hover { background: var(--raised); color: var(--ink); }
     .disc, .rays, .bite { transform-origin: 12px 12px; transition: transform .5s var(--ease), opacity .3s var(--ease); }
     .disc { transform: scale(.52); }
     .bite { transform: translate(12px, -10px); }

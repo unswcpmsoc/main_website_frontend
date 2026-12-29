@@ -1,10 +1,10 @@
 <script lang="ts">
     import { page } from '$app/state';
     import axios from 'axios';
-    import { Link, EnvelopeSimpleOpen, FacebookLogo } from 'phosphor-svelte';
+    import { Check, Link, EnvelopeSimpleOpen, FacebookLogo } from 'phosphor-svelte';
     import ErrorPage from '../../../routes/+error.svelte';
     import TopicBar from '$lib/ui/TopicBar.svelte';
-    import PostCard, { formatDate, type BlogPost } from '$lib/ui/PostCard.svelte';
+    import PostCard, { formatDate, isDiagram, type BlogPost } from '$lib/ui/PostCard.svelte';
     import { similarPosts } from '$lib/similar';
     import { Marked } from 'marked';
     import katex from 'katex';
@@ -22,6 +22,9 @@
     let similar = $state<BlogPost[]>([]);
     let isLoading = $state(true);
     let error = $state<string | null>(null);
+    let missing = $state(false); // there is no such article, as opposed to no connection
+    let copied = $state(false);
+    let forget: ReturnType<typeof setTimeout>;
 
     const localMarkedInstance = new Marked();
 
@@ -95,6 +98,7 @@
             if (slug === page.params.slug && Array.isArray(posts)) similar = similarPosts(data, posts);
         } catch (err) {
             if (slug !== page.params.slug) return;
+            missing = axios.isAxiosError(err) && err.response?.status === 404;
             error = "Unable to load article.";
             isLoading = false;
         }
@@ -109,7 +113,11 @@
                 break;
 
             case 'copy':
-                navigator.clipboard.writeText(url);
+                navigator.clipboard?.writeText(url).then(() => {
+                    copied = true;
+                    clearTimeout(forget);
+                    forget = setTimeout(() => (copied = false), 2000);
+                }, () => {});
                 break;
 
             case 'email':
@@ -123,10 +131,14 @@
     }
 </script>
 
+<svelte:head><title>{missing ? '404 | ' : post && !isLoading ? `${post.blog_name} | ` : ''}UNSW CPMSoc</title></svelte:head>
+
 {#if isLoading}
     <div class="min-h-[80svh]"></div>
-{:else if error || !post}
+{:else if missing}
     <ErrorPage />
+{:else if error || !post}
+    <div class="wrap min-h-[60svh] pt-26"><p class="lede" role="alert">{error}</p></div>
 {:else}
     <article class="wrap">
         <header class="mx-auto max-w-[704px] pb-10 pt-16 md:pt-26">
@@ -135,13 +147,14 @@
             <div class="mt-6 flex flex-wrap items-center justify-between gap-4 text-[.9375rem] text-ink-3">
                 <p class="flex flex-wrap gap-x-4 gap-y-1"><span>{post.author}</span><span>{formatDate(post.date_published)}</span>{#each post.tags as tag (tag)}<span class="inline-flex items-center gap-2"><TopicBar topic={tag} class="w-4" />{tag}</span>{/each}</p>
                 <div class="-mr-2 flex">
-                    <button type="button" class="share" onclick={() => shareLinks('facebook')} aria-label="Share on Facebook"><FacebookLogo size={18} /></button>
-                    <button type="button" class="share" onclick={() => shareLinks('copy')} aria-label="Copy Link"><Link size={18} /></button>
-                    <button type="button" class="share" onclick={() => shareLinks('email')} aria-label="Share via Email"><EnvelopeSimpleOpen size={18} /></button>
+                    <button type="button" class="icon" onclick={() => shareLinks('facebook')} aria-label="Share on Facebook"><FacebookLogo size={18} /></button>
+                    <button type="button" class="icon" onclick={() => shareLinks('copy')} aria-label="Copy Link">{#if copied}<Check size={18} />{:else}<Link size={18} />{/if}</button>
+                    <span class="sr-only" role="status">{copied ? 'Link copied' : ''}</span>
+                    <button type="button" class="icon" onclick={() => shareLinks('email')} aria-label="Share via Email"><EnvelopeSimpleOpen size={18} /></button>
                 </div>
             </div>
         </header>
-        <img src={post.blog_image} alt="" class="mx-auto max-h-[560px] w-full max-w-[960px] rounded-2xl object-cover" />
+        <img src={post.blog_image} alt="" class="mx-auto rounded-2xl {isDiagram(post.blog_image) ? 'max-h-[640px] max-w-[min(100%,960px)] bg-white p-4' : 'max-h-[560px] w-full max-w-[960px] object-cover'}" />
         <div class="prose prose-lg article mx-auto mt-14 max-w-[704px]">{@html renderContent(post.text)}</div>
     </article>
 
@@ -160,8 +173,6 @@
 {/if}
 
 <style>
-    .share { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; color: var(--ink-2); cursor: pointer; transition: background-color .16s var(--ease); }
-    .share:hover { background: var(--raised); }
     .article { --tw-prose-body: var(--ink-2); --tw-prose-headings: var(--ink); --tw-prose-links: var(--accent); --tw-prose-bold: var(--ink); --tw-prose-bullets: var(--ink-3); --tw-prose-counters: var(--ink-3); --tw-prose-code: var(--ink); --tw-prose-quotes: var(--ink); --tw-prose-captions: var(--ink-3); --tw-prose-hr: var(--hair); --tw-prose-quote-borders: var(--hair); --tw-prose-th-borders: var(--hair); --tw-prose-td-borders: var(--hair); --tw-prose-pre-bg: var(--raised); --tw-prose-pre-code: var(--ink); overflow-wrap: anywhere; }
     .article :global(:is(h1, h2, h3, h4)) { font-weight: 500; letter-spacing: -.015em; }
     .article :global(.katex-display) { overflow-x: auto; overflow-y: hidden; }

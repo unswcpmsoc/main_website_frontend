@@ -20,6 +20,8 @@
     const guides = [{ name: 'CP101', figure: 'sorting' }, { name: 'CM101', figure: 'infinity' }] as const
 </script>
 
+<svelte:head><title>UNSW CPMSoc</title></svelte:head>
+
 <div class="relative z-10">
     <section class="hero">
         <Cloth class="scene" pose="cloth" at={() => places[0]} />
@@ -54,7 +56,7 @@
             {#if upcoming?.google || upcoming?.ics}
                 <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
                     {#if upcoming.google}<a href={upcoming.google} target="_blank" rel="noreferrer noopener" class="button quiet">Add to Google Calendar</a>{/if}
-                    {#if upcoming.ics}<a href={upcoming.ics} target="_blank" rel="noreferrer noopener" class="link">Add to other calendar (ICS)</a>{/if}
+                    {#if upcoming.ics}<a href={upcoming.ics} target="_blank" rel="noreferrer noopener" class="link pointer-coarse:py-2.5">Add to other calendar (ICS)</a>{/if}
                 </div>
             {/if}
             </div>
@@ -114,10 +116,10 @@
                 with other members!
             </p>
             <ul class="mt-8 flex flex-wrap gap-x-8 gap-y-3 text-lg">
-                <li><a href={FACEBOOK} target="_blank" rel="noreferrer noopener" class="link">Facebook</a></li>
-                <li><a href={INSTAGRAM} target="_blank" rel="noreferrer noopener" class="link">Instagram</a></li>
-                {#if upcoming?.google}<li><a href={upcoming.google} target="_blank" rel="noreferrer noopener" class="link">Google Calendar</a></li>{/if}
-                <li><a href={DISCORD} target="_blank" rel="noreferrer noopener" class="link">Discord</a></li>
+                <li><a href={FACEBOOK} target="_blank" rel="noreferrer noopener" class="link pointer-coarse:py-2.5">Facebook</a></li>
+                <li><a href={INSTAGRAM} target="_blank" rel="noreferrer noopener" class="link pointer-coarse:py-2.5">Instagram</a></li>
+                {#if upcoming?.google}<li><a href={upcoming.google} target="_blank" rel="noreferrer noopener" class="link pointer-coarse:py-2.5">Google Calendar</a></li>{/if}
+                <li><a href={DISCORD} target="_blank" rel="noreferrer noopener" class="link pointer-coarse:py-2.5">Discord</a></li>
             </ul>
             <h2 class="mt-20 text-2xl tracking-[-.015em]">Questions?</h2>
             <p class="lede mt-3">
@@ -150,7 +152,7 @@
     .guide { display: grid; justify-items: center; gap: 16px; }
     .guide :global(.figure) { display: block; width: 100%; max-width: 440px; height: 280px; }
     @media (min-width: 640px) { .guides { grid-template-columns: 1fr 1fr; } .guide :global(.figure) { height: 340px; } }
-    .code { font-family: var(--font-mono); font-size: clamp(.625rem, 2.9vw, .8125rem); line-height: 1.9; color: var(--ink-3); overflow-wrap: anywhere; }
+    .code { font-family: var(--font-mono); font-size: .8125rem; line-height: 1.9; color: var(--ink-3); overflow-wrap: anywhere; }
     .updates { display: grid; gap: 48px; align-items: center; padding-block: 128px 64px; }
     .flower { width: min(100%, 560px); aspect-ratio: 1; margin-inline: auto; }
     @media (min-width: 640px) { .list { grid-template-columns: repeat(2, 1fr); } }

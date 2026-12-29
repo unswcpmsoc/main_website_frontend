@@ -30,7 +30,7 @@
                 {announcement.message}
                 <span class="apply">{announcement.cta}</span>
             </a>
-            <button type="button" onclick={() => (dismissed = true)} aria-label="Dismiss announcement" class="close">
+            <button type="button" onclick={() => (dismissed = true)} aria-label="Dismiss announcement" class="icon small close">
                 <X size={16} />
             </button>
         </div>
@@ -42,7 +42,7 @@
     .message:hover .apply { animation: draw .5s var(--ease); }
     @keyframes draw { from { background-size: 0 1px; } }
 
-    .close { display: grid; place-items: center; flex: none; width: 32px; height: 32px; margin-right: -8px; border-radius: 8px; color: var(--ink); cursor: pointer; transition: background-color .16s var(--ease); }
+    .close { margin-right: -8px; color: var(--ink); }
     .close:hover { background: color-mix(in srgb, var(--face) 60%, transparent); }
     .close :global(svg) { display: block; }
     @media (prefers-reduced-motion: reduce) { .message:hover .apply { animation: none; } }

@@ -7,9 +7,9 @@
 
 <Reading>
 
-    <h3>
+    <p class="text-xl font-medium text-ink">
         Want to find past contests? <a href="/competitions">Head here</a>
-    </h3>
+    </p>
 
     <div>
         <ul>

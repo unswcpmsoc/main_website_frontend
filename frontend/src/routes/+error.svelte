@@ -25,6 +25,8 @@
     })
 </script>
 
+<svelte:head><title>404 | UNSW CPMSoc</title></svelte:head>
+
 <div class="wrap flex min-h-[70svh] flex-col items-center justify-center text-center">
     <SadMac />
     <h1 class="display mt-8">404</h1>

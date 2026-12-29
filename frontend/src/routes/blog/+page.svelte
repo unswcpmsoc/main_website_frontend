@@ -4,7 +4,6 @@
     import PostCard, { TOPICS as availableTags, type BlogPost } from '$lib/ui/PostCard.svelte'
     import { onMount } from 'svelte'
     import axios from 'axios'
-    import ErrorPage from '../../routes/+error.svelte';
     import { env } from '$env/dynamic/public';
 
     const API_BASE = env.PUBLIC_API_BASE_URL
@@ -16,26 +15,15 @@
     let selectedTags = $state<string[]>([])
 
 
+    // The posts are fetched once; choosing topics only picks from them, so it answers at once.
+    const shown = $derived(blogPosts.filter((post) => selectedTags.every((tag) => post.tags.includes(tag))))
+
     async function fetchPosts() {
         try {
-            let response
-
-            // If no tags selected do the standard GET request
-            // If tags selected then we do the GET request thing which filters based on tags
-            if (selectedTags.length === 0) {
-                response = await axios.get(`${API_BASE}/api/blog_items/shortened/`)
-            } else {
-                response = await axios.get(`${API_BASE}/api/blog_items/filter_by_tags/`, {
-                    params: {
-                        tags: selectedTags
-                    },
-                    paramsSerializer: {
-                        indexes: null
-                    }
-                });
-            }
-            blogPosts = response.data
-        } catch (err) {
+            const { data } = await axios.get<BlogPost[]>(`${API_BASE}/api/blog_items/shortened/`)
+            if (!Array.isArray(data)) throw new Error('not a list of posts')
+            blogPosts = data
+        } catch {
             error = "Could not load the blog posts."
         } finally {
             isLoading = false
@@ -43,14 +31,7 @@
     }
 
     function toggleTag(tag: string) {
-        if (selectedTags.includes(tag)) {
-            // E.g. .filter removes the tag from the selected tags
-            // Basically will keep if they are the same, t !== tag is false so it will be removed
-            selectedTags = selectedTags.filter(t => t !== tag)
-        } else {
-            selectedTags = [...selectedTags, tag]
-        }
-        fetchPosts();
+        selectedTags = selectedTags.includes(tag) ? selectedTags.filter((t) => t !== tag) : [...selectedTags, tag]
     }
 
     onMount(() => {
@@ -58,11 +39,11 @@
     });
 </script>
 
-<PageHead title="BLOG" figure="attractor" />
+<PageHead title="BLOG" tab="Blog" figure="attractor" />
 
 <div class="wrap">
     {#if error}
-        <ErrorPage />
+        <p class="lede" role="alert">{error}</p>
     {:else}
         <div class="flex flex-wrap gap-2" role="group" aria-label="Filter by topic">
             {#each availableTags as tag (tag)}
@@ -70,8 +51,14 @@
             {/each}
         </div>
 
-        <div class="mt-12 grid gap-x-10 gap-y-16 sm:grid-cols-2 lg:grid-cols-3">
-            {#each blogPosts as post (post.id)}
+        <div class="mt-12 grid gap-x-10 gap-y-16 sm:grid-cols-2 lg:grid-cols-3" aria-busy={isLoading}>
+            {#if isLoading}
+                <!-- the places of the first posts, so that nothing jumps when they arrive -->
+                {#each Array(6) as _, i (i)}
+                    <div class="aspect-[4/3] rounded-xl bg-raised sm:mb-44" aria-hidden="true"></div>
+                {/each}
+            {/if}
+            {#each shown as post (post.id)}
                 <PostCard {post} />
             {/each}
         </div>
@@ -79,7 +66,9 @@
 </div>
 
 <style>
-    .tag { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding-inline: 12px; border-radius: 8px; font-size: .9375rem; background: var(--raised); color: var(--ink-2); cursor: pointer; transition: background-color .16s var(--ease), color .16s var(--ease); }
-    .tag:hover { color: var(--ink); }
+    .tag { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding-inline: 12px; border-radius: 8px; font-size: .9375rem; background: var(--raised); color: var(--ink-2); cursor: pointer; transition: background-color .16s var(--ease), color .16s var(--ease), transform .12s ease-out; }
+    @media (hover: hover) { .tag:hover { color: var(--ink); } }
+    @media (pointer: coarse) { .tag { height: 44px; } }
+    .tag:active { transform: scale(.97); }
     .tag[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
 </style>

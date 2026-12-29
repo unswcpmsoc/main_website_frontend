@@ -23,7 +23,6 @@
 </script>
 
 <svelte:head>
-    <title>UNSW CPMSoc</title>
     <link rel="icon" href={CPMSoc_Logo} />
 </svelte:head>
 

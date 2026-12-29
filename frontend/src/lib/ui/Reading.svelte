@@ -10,7 +10,11 @@
 
     onMount(() => {
         let heads: HTMLElement[] = []
-        const measure = () => (at = Math.max(0, heads.findLastIndex((head) => head.getBoundingClientRect().top < 160)))
+        const measure = () => {
+            // at the very end the last part is the current one, however short it is
+            const end = content.getBoundingClientRect().bottom < innerHeight * 0.6
+            at = end ? heads.length - 1 : Math.max(0, heads.findLastIndex((head) => head.getBoundingClientRect().top < 160))
+        }
         const collect = () => {
             heads = [...content.querySelectorAll<HTMLElement>('h2')]
             const used = new Set<string>()
@@ -57,7 +61,7 @@
         .railed { display: grid; grid-template-columns: 224px minmax(0, 1fr); gap: 80px; }
         nav { display: block; }
         ul { position: sticky; top: 104px; max-height: calc(100svh - 136px); overflow-y: auto; scrollbar-width: none; }
-        a { display: block; padding: 5px 0; font-size: .9375rem; line-height: 1.4; color: var(--ink-3); transition: color .16s var(--ease); }
+        a { display: block; padding: 6px 0; font-size: .9375rem; line-height: 1.4; color: var(--ink-3); transition: color .16s var(--ease); }
         a:hover, a[aria-current] { color: var(--ink); }
     }
 </style>

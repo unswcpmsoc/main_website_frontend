@@ -13,7 +13,7 @@
 <ul class="flex items-center {name}">
     {#each channels as { title, href, box, path } (title)}
         <li>
-            <a {href} target="_blank" rel="noreferrer noopener" aria-label={title} {title}>
+            <a {href} class="icon" target="_blank" rel="noreferrer noopener" aria-label={title} {title}>
                 <svg viewBox={box} width={size} height={size} fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d={path} /></svg>
             </a>
         </li>
@@ -21,8 +21,7 @@
 </ul>
 
 <style>
-    a { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; color: var(--ink); transition: background-color .16s var(--ease), color .16s var(--ease); }
-    a:hover { background: var(--raised); color: var(--accent); }
-    a:active svg { transform: scale(.92); }
-    svg { display: block; transition: transform .12s ease-out; }
+    a { color: var(--ink); }
+    @media (hover: hover) { a:hover { color: var(--accent); } }
+    svg { display: block; }
 </style>
