@@ -107,7 +107,11 @@
 /* Pages dissolve into one another */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .24s; animation-timing-function: var(--ease); }
 /* the other theme spreads from its button instead */
-[data-turning]::view-transition-old(root), [data-turning]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+[data-turning]::view-transition { pointer-events: none; }
+[data-turning]::view-transition-old(*), [data-turning]::view-transition-new(*) { animation: none; mix-blend-mode: normal; }
+[data-turning='day']::view-transition-old(root) { z-index: 1; }
+[data-turning]::view-transition-old(turn-button) { display: none; }
+[data-turning]::view-transition-group(turn-button) { z-index: 2; animation: none; }
 @media (prefers-reduced-motion: reduce) {
     ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
