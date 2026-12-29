@@ -1,5 +1,4 @@
 import { browser } from '$app/environment';
-import { turn } from '$lib/turn';
 
 // Light or dark. The first choice comes from the system; app.html sets it before anything is
 // painted, so the page never flashes. The button in the header changes and remembers it.
@@ -30,16 +29,24 @@ class Theme {
 		document.documentElement.dataset.theme = name;
 	}
 
-	/** Night spreads from the given place of the window, or draws back into it. */
-	toggle(at: [number, number] = [innerWidth / 2, 0], button?: HTMLElement) {
+	/** The new theme spreads from the given place of the window. */
+	toggle([x, y]: number[] = [innerWidth / 2, 0]) {
 		const next = this.name === 'dark' ? 'light' : 'dark';
 		try {
 			localStorage.setItem(KEY, next);
 		} catch {
 			// not remembered, still switched
 		}
-		if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return this.#set(next);
-		turn(() => this.#set(next), next === 'dark', at, button);
+		const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		if (!document.startViewTransition || calm) return this.#set(next);
+		const root = document.documentElement;
+		root.dataset.turning = '';
+		const change = document.startViewTransition(() => this.#set(next));
+		const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+		change.ready
+			.then(() => root.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] }, { duration: 620, easing: 'cubic-bezier(.4, 0, .2, 1)', pseudoElement: '::view-transition-new(root)' }))
+			.catch(() => {}); // the change was skipped, the theme is set all the same
+		change.finished.finally(() => delete root.dataset.turning);
 	}
 }
 
