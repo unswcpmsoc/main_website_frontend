@@ -127,76 +127,9 @@ function sorting(n: number): Dots {
 	return out;
 }
 
-/** Solid brush strokes: each is a line of places with a thickness, rounded at both ends. */
-function strokes(n: number, lines: [number, number, number, number][][]): Dots {
-	type Knot = { p: P; r: number };
-	const parts = lines.map((line) => {
-		const at = (i: number) => line[Math.max(0, Math.min(line.length - 1, i))];
-		const knots: Knot[] = [];
-		for (let i = 0; i < line.length - 1; i++) {
-			for (let s = 0; s < 24; s++) {
-				const f = s / 24;
-				const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
-				const v = b.map((_, k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * f + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * f * f + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * f ** 3));
-				knots.push({ p: [v[0], v[1], v[2]], r: v[3] });
-			}
-		}
-		const last = line[line.length - 1];
-		knots.push({ p: [last[0], last[1], last[2]], r: last[3] });
-		/** half a ball closes an end */
-		const cap = (end: Knot, before: Knot) => {
-			const way = unit(less(end.p, before.p));
-			return Array.from({ length: 12 }, (_, i): Knot => {
-				const a = ((i + 1) / 12) * (TAU / 4);
-				return { p: [0, 1, 2].map((k) => end.p[k] + way[k] * end.r * sin(a)) as P, r: Math.max(1e-4, end.r * cos(a)) };
-			});
-		};
-		const body = [...cap(knots[0], knots[1]).reverse(), ...knots, ...cap(knots[knots.length - 1], knots[knots.length - 2])];
-		const area = [0];
-		for (let i = 1; i < body.length; i++) {
-			const l = hypot(...less(body[i].p, body[i - 1].p));
-			area.push(area[i - 1] + ((body[i].r + body[i - 1].r) / 2) * hypot(l, body[i].r - body[i - 1].r));
-		}
-		return { knots, body, area };
-	});
-	const total = parts.reduce((sum, p) => sum + p.area[p.area.length - 1], 0);
-	const out = new Float32Array(n * 8);
-	for (let i = 0, k = 0; k < n && i < n * 4; i++) {
-		const [u, v] = even(i);
-		let s = u * total;
-		let part = parts[0];
-		for (part of parts) {
-			const all = part.area[part.area.length - 1];
-			if (s <= all) break;
-			s -= all;
-		}
-		let j = 1;
-		while (j < part.area.length - 1 && part.area[j] < s) j++;
-		const [a, b] = [part.body[j - 1], part.body[j]];
-		const f = (s - part.area[j - 1]) / (part.area[j] - part.area[j - 1] || 1);
-		const way = less(b.p, a.p);
-		const l = hypot(...way) || 1e-6;
-		const t = unit(way);
-		const side = unit(cross(t, [0, 0, 1]));
-		const up = cross(side, t);
-		const [c, d, r] = [cos(v * TAU), sin(v * TAU), a.r + (b.r - a.r) * f];
-		const round = side.map((x, m) => x * c + up[m] * d) as P;
-		const p = a.p.map((x, m) => x + way[m] * f + round[m] * r) as P;
-		// nothing is drawn where one stroke runs inside another
-		if (parts.some((other) => other !== part && other.knots.some((o) => hypot(...less(p, o.p)) < o.r * 0.985))) continue;
-		const normal = unit(round.map((x, m) => x - (t[m] * (b.r - a.r)) / l) as P);
-		out.set([...p, (parts.indexOf(part) + s / part.area[part.area.length - 1]) / parts.length, ...normal, SOLID], k++ * 8);
-	}
-	return out;
-}
-
-/** CM101: the number that every circle knows, written with a full brush */
-const pi = (n: number) =>
-	strokes(n, [
-		[[-0.9, 0.3, 0, 0.045], [-0.78, 0.55, 0, 0.11], [-0.5, 0.7, 0, 0.155], [0, 0.71, 0, 0.15], [0.5, 0.71, 0, 0.15], [0.88, 0.76, 0, 0.12]],
-		[[-0.27, 0.66, 0, 0.115], [-0.29, 0.25, 0, 0.12], [-0.37, -0.25, 0, 0.14], [-0.6, -0.72, 0, 0.17]],
-		[[0.33, 0.66, 0, 0.125], [0.3, 0.2, 0, 0.135], [0.29, -0.3, 0, 0.15], [0.4, -0.67, 0, 0.155], [0.66, -0.74, 0, 0.115], [0.86, -0.52, 0, 0.045]]
-	]);
+/** CM101: the sign for what never ends, one loop that passes over itself */
+const infinity = (n: number) =>
+	tubes(n, [ring(320, (t) => [0.96 * cos(t), 0.86 * sin(t) * cos(t), 0.19 * sin(t)])], 0.165);
 
 /** Workshops: balls piled as closely as balls can be, as Kepler guessed and Hales proved */
 function pile(n: number): Dots {
@@ -295,7 +228,7 @@ export interface Figure { make: (n: number) => Dots; tilt: number; spin: number;
 export const figures = {
 	attractor: { make: attractor, tilt: 0.3, spin: 0.14 },
 	sorting: { make: sorting, tilt: 0.34, spin: 0, front: -0.28, share: 0.7 },
-	pi: { make: pi, tilt: 0.12, spin: 0, front: -0.1, share: 0.8 },
+	infinity: { make: infinity, tilt: 0.12, spin: 0, front: -0.1, share: 0.8 },
 	pile: { make: pile, tilt: 0.42, spin: 0.14 },
 	fibres: { make: fibres, tilt: 0.5, spin: 0.16 },
 	ripple: { make: ripple, tilt: 0.72, spin: 0.05 },
