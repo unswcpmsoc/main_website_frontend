@@ -1,6 +1,6 @@
 import { Program } from '$lib/gl';
 import { figures, type Dots, type Figure, type FigureName } from './figures';
-import { SIDES, Sorter, triangle } from './moves';
+import { Sorter } from './moves';
 
 // Drawn like an engraving: every dot has its own threshold and shows only where the figure is dark
 // enough for it (on white) or light enough (at night). So the shading itself is made of grain.
@@ -9,7 +9,7 @@ precision highp float;
 in vec4 aP, aN, bP, bN;
 uniform vec2 uRes, uPointer; uniform vec4 uTurn;
 uniform float uTime, uChange, uEnter, uR, uDot, uDay, uWarm, uVeil, uBig, uBold;
-uniform vec4 uColumns[9], uSides[3];
+uniform vec4 uColumns[9];
 out vec4 vInk;
 float hash(float n){ return fract(sin(n * 12.9898) * 43758.5453); }
 void ripple(inout vec3 p, inout vec3 n, float on){
@@ -17,19 +17,15 @@ void ripple(inout vec3 p, inout vec3 n, float on){
 	float r = length(p.xz), a = r * 15. - uTime * 1.5, k = .25 * exp(-r * 1.7), y = k * cos(a), s = -1.7 * y - 15. * k * sin(a);
 	p.y = y; vec2 d = p.xz / max(r, 1e-3); n = normalize(vec3(-s * d.x, 1., -s * d.y));
 }
-/** columns go to their places, the sides of the triangle are laid from corner to corner; gives how much a part stands out */
-float act(inout vec3 p, inout vec3 n, float kind){
+/** columns go to their places; gives how much one stands out */
+float act(inout vec3 p, float kind){
 	if (kind < 9.5) return 0.;
-	if (kind < 29.5){ vec4 c = uColumns[int(kind - 9.5)]; p += vec3(c.x, 0., c.y); return c.z; }
-	int i = int(kind - 29.5);
-	if (i > 2) { p.xy += uSides[i - 3].xy; return .35; }
-	vec4 s = uSides[i]; vec2 t = normalize(s.zw - s.xy);
-	n = vec3(vec2(-t.y, t.x) * n.x, n.y); p = vec3(mix(s.xy, s.zw, p.x), 0.) + n * ${SIDES}; return .35;
+	vec4 c = uColumns[int(kind - 9.5)]; p += vec3(c.x, 0., c.y); return c.z;
 }
 void main(){
 	float own = hash(float(gl_VertexID % 65536) + .5), other = hash(float(gl_VertexID % 65536) + 7.7);
 	vec3 p = aP.xyz, n = aN.xyz, q = bP.xyz, m = bN.xyz; ripple(p, n, aN.w); ripple(q, m, bN.w);
-	float hot = act(p, n, aN.w), hotter = act(q, m, bN.w);
+	float hot = act(p, aN.w), hotter = act(q, bN.w);
 	float t = clamp(uChange * 1.45 - .45 * other, 0., 1.); t = t * t * (3. - 2. * t);
 	p = mix(p, q, t) * (1. + .22 * sin(3.14159 * t) * (own - .3)); n = mix(n, m, t);
 	float flow = mix(aP.w, bP.w, step(.5, t)), cloud = mix(float(aN.w == 2.), float(bN.w == 2.), t); hot = mix(hot, hotter, t);
@@ -92,7 +88,6 @@ export class FigureScene {
 	#share;
 	#time = 4;
 	#sorter = new Sorter();
-	#sides = new Float32Array(12);
 	#yaw = 0.5;
 	#pitch = 0;
 	#speed = [0, 0];
@@ -217,7 +212,6 @@ export class FigureScene {
 		const figure: Figure = figures[this.#name];
 		if (this.#moving) this.#time += dt;
 		if (this.#moving && this.#name === 'sorting') this.#sorter.step(dt);
-		triangle(1.1 + this.#time * 0.3, this.#sides);
 		this.#change = this.#moving ? Math.min(1, this.#change + dt / 1.1) : 1;
 		this.#tilt += (figure.tilt - this.#tilt) * (this.#moving ? 1 - Math.exp(-dt * 4) : 1);
 		this.#share += ((figure.share ?? 1) - this.#share) * (this.#moving ? 1 - Math.exp(-dt * 4) : 1);
@@ -261,7 +255,7 @@ export class FigureScene {
 		gl.bindVertexArray(this.#vao);
 		const values = {
 			uRes: [W, H], uPointer: this.#pointer, uTurn: new Float32Array([Math.cos(this.#yaw), Math.sin(this.#yaw), Math.cos(pitch), Math.sin(pitch)]), uTime: this.#time,
-			'uColumns[0]': this.#sorter.values, 'uSides[0]': this.#sides,
+			'uColumns[0]': this.#sorter.values,
 			uBold: (1 - this.#share) * 0.45, uChange: this.#change, uEnter: this.#moving ? Math.min(1, this.#age / 1.6) : 1, uR: R, uDot: this.#scale, uDay: this.#day, uWarm: this.#moving ? this.#warm : 0, uBig: Math.max(4, Math.min(8, R * 0.036))
 		};
 		for (const veil of [1, 0]) {

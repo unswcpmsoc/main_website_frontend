@@ -17,7 +17,7 @@
     const events = $derived(upcoming?.events ?? [])
     // every event is a hill of the land beside them
     const hills = $derived(events.length ? events.slice(0, 6).map((_, i) => +(i === pointed)) : [0, 0])
-    const guides = [{ name: 'CP101', figure: 'sorting' }, { name: 'CM101', figure: 'incircle' }] as const
+    const guides = [{ name: 'CP101', figure: 'sorting' }, { name: 'CM101', figure: 'pi' }] as const
 </script>
 
 <div class="relative z-10">

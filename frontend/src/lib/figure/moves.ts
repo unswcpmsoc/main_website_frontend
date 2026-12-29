@@ -1,7 +1,6 @@
-// What moves inside a figure, worked out for every frame: columns that are being sorted, and a
-// triangle that slides round between two circles.
+// What moves inside a figure, worked out for every frame: columns that are being sorted.
 
-const { sin, cos, asin, atan2, hypot, PI, min, max } = Math;
+const { sin, PI, min } = Math;
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
 export const COLUMNS = 9;
@@ -72,26 +71,4 @@ export class Sorter {
 			if (t > 1.3) (this.#done = 0), this.#next();
 		}
 	}
-}
-
-/** Round and inner circle; the distance of their middles is Euler's, d² = R(R - 2r). */
-export const ROUND = 0.86;
-export const INNER = 0.37;
-/** how thick the sides of the triangle are */
-export const SIDES = 0.086;
-const apart = Math.sqrt(ROUND * (ROUND - 2 * INNER));
-export const CENTRE = [apart * cos(-1.9), apart * sin(-1.9)];
-
-/** Poncelet's porism: wherever the first corner lies on the round circle, the triangle closes and touches the inner one. */
-export function triangle(angle: number, out: Float32Array) {
-	const a = [ROUND * cos(angle), ROUND * sin(angle)];
-	const [x, y] = [CENTRE[0] - a[0], CENTRE[1] - a[1]];
-	const lean = asin(min(1, max(-1, INNER / hypot(x, y))));
-	const [b, c] = [-lean, lean].map((turn) => {
-		const way = atan2(y, x) + turn;
-		const [ux, uy] = [cos(way), sin(way)];
-		const far = -2 * (a[0] * ux + a[1] * uy);
-		return [a[0] + ux * far, a[1] + uy * far];
-	});
-	[a, b, c].forEach((p, i) => out.set([...p, ...[b, c, a][i]], i * 4));
 }

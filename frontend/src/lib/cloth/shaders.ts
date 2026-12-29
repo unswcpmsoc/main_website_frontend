@@ -5,9 +5,10 @@
 export const COMMON = `
 uniform float uDot, uDay;
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-// specks one and a half to three dots wide that hold still, like the grain of a painting; -1..1
+// specks that hold still, like the grain of a painting; -1..1. On white they are one and a half to
+// three dots wide; at night, where every speck shines, they are as fine as those of a photograph
 float grain(){
-	vec2 p = gl_FragCoord.xy / uDot;
+	vec2 p = gl_FragCoord.xy / uDot * mix(1.9, 1., uDay);
 	return (hash(floor(p / 1.5)) + hash(floor(p / 1.5 + .5) + 71.) + hash(floor(p / 2.7) + 19.)) * .6667 - 1.;
 }
 vec3 ramp(float x){
@@ -100,7 +101,8 @@ void main(){
 	float rule = clamp(1.15 - min(f.x, f.y), 0., 1.) * clamp(1.5 - max(w.x, w.y) * 2.2, 0., 1.) * (1. - line);
 	vec2 e = min(vUv, 1. - vUv) / max(fwidth(vUv), vec2(1e-5));
 	float rim = clamp(1.6 - min(e.x, e.y), 0., 1.) * (1. - line) * (1. - peaks);
-	float lit = b + g * (.055 + .075 * smoothstep(.75, .2, b));
+	b = mix(b - .42 * max(b - .64, 0.), b, uDay); // at night the heights glow, but keep their colour
+	float lit = b + g * (.055 + .075 * smoothstep(.75, .2, b)) * mix(.6, 1., uDay);
 	vec3 c = ramp(lit);
 	c = mix(c, ramp(lit + .30), rule * .55 + rim * .8);
 	// the ground of the peaks crumbles into the page
@@ -121,11 +123,13 @@ void main(){
 	vec2 p = vec2(gl_FragCoord.x, uRes.y * uDot - gl_FragCoord.y) / uDot;
 	vec2 d = (p - uAt) / uWide, low = (p - uAt - vec2(0., uWide.y * .62)) / (uWide * vec2(.95, .34));
 	float air = exp(-dot(d, d) * 1.7), floor_ = exp(-dot(low, low) * 1.5) * uFloor;
-	float g = grain(), b = (air * .40 + floor_ * .46) * uStrength;
-	b *= 1. + g * mix(.85, .16, smoothstep(.05, .45, b));
+	float g = grain(), b = (air * mix(.30, .40, uDay) + floor_ * mix(.20, .46, uDay)) * uStrength;
+	b *= 1. + g * mix(.85, .16, smoothstep(.05, .45, b)) * mix(.3, 1., uDay);
 	vec3 c = mix(ramp(.10 + b * .92), mix(vec3(.56,.80,.90), vec3(.30,.66,.81), smoothstep(.1, .7, floor_ * uStrength)), uDay);
 	float a = mix(smoothstep(.0, .5, b) * .92, b * .62, uDay);
-	o = vec4(c * a, a);
+	// a touch of chance in the last bit, or the dark would show rings
+	float even = (hash(gl_FragCoord.xy + 7.) + hash(gl_FragCoord.xy + 53.) - 1.) * 1.6 / 255. * (1. - uDay);
+	o = vec4(max(c * a + even * smoothstep(0., .02, a), 0.), a);
 }`;
 
 /** A ball on the wave or on the cloth; uDeep puts it behind the folds that lie before it. */

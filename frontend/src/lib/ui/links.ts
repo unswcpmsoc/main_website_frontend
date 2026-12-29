@@ -13,7 +13,7 @@ export const menus: { title: string; items: Item[] }[] = [
 		items: [
 			{ title: 'Blog', href: '/blog', figure: 'attractor', what: 'Interesting mathematics and computing ideas' },
 			{ title: 'CP101', href: '/cp101', figure: 'sorting', what: 'Basics of competitive programming' },
-			{ title: 'CM101', href: '/cm101', figure: 'incircle', what: 'Basics of competitive mathematics' }
+			{ title: 'CM101', href: '/cm101', figure: 'pi', what: 'Basics of competitive mathematics' }
 		]
 	},
 	{
