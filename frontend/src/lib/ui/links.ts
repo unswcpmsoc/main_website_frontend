@@ -22,7 +22,7 @@ export const menus: { title: string; items: Item[] }[] = [
 			{ title: 'Weekly Talks', href: '/talks', figure: 'ripple', what: 'Undergraduate mathematics weekly talks' },
 			{ title: 'Upcoming Events', href: '/#upcoming-events', figure: 'helicoid', what: "CPMSoc's upcoming workshops, events and activities" },
 			{ title: 'Past Workshops', href: '/workshops', figure: 'pile', what: 'Past workshop resources' },
-			{ title: 'Past Competitions', href: '/competitions', figure: 'fibres', what: 'Past competition outcomes and resources' }
+			{ title: 'Past Competitions', href: '/competitions', figure: 'trophy', what: 'Past competition outcomes and resources' }
 		]
 	},
 	{

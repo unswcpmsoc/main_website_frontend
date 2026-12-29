@@ -150,15 +150,55 @@ function pile(n: number): Dots {
 	return out;
 }
 
-/** Competitions: Hopf's rings; each goes through every other one */
-const fibres = (n: number) =>
-	tubes(n, Array.from({ length: 16 }, (_, k) =>
-		ring(160, (t) => {
-			const f = (k / 16) * TAU;
-			const w = 0.4 / (1 - Math.SQRT1_2 * sin(t + f));
-			return [Math.SQRT1_2 * cos(t) * w, Math.SQRT1_2 * cos(t + f) * w * 1.15, Math.SQRT1_2 * sin(t) * w];
-		})
-	), 0.034);
+/** A smooth line through a few places. */
+function curve(places: number[][], steps = 24): number[][] {
+	const at = (i: number) => places[Math.max(0, Math.min(places.length - 1, i))];
+	const out: number[][] = [];
+	for (let i = 0; i < places.length - 1; i++)
+		for (let s = 0; s < steps; s++) {
+			const f = s / steps;
+			const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+			out.push(b.map((_, k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * f + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * f * f + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * f ** 3)));
+		}
+	return [...out, places[places.length - 1]];
+}
+
+/** Turned on a lathe: outlines, each a line of (distance from the middle, height), go once round. With a lift, walls that lean over take light from above. */
+function turned(n: number, outlines: number[][][], lift = 0): Dots {
+	const out = new Float32Array(n * 8);
+	const parts = outlines.flatMap((line) => line.slice(1).map((to, i) => ({ from: line[i], to })));
+	const area = [0];
+	for (const { from, to } of parts) area.push(area[area.length - 1] + ((from[0] + to[0]) / 2) * hypot(to[0] - from[0], to[1] - from[1]));
+	for (let k = 0; k < n; k++) {
+		const [u, v] = even(k);
+		const s = u * area[parts.length];
+		let j = 0;
+		while (j < parts.length - 1 && area[j + 1] < s) j++;
+		const { from, to } = parts[j];
+		const f = (s - area[j]) / (area[j + 1] - area[j] || 1);
+		const [r, y] = [from[0] + (to[0] - from[0]) * f, from[1] + (to[1] - from[1]) * f];
+		const [c, d] = [cos(v * TAU), sin(v * TAU)];
+		const [nr, ny] = [to[1] - from[1], from[0] - to[0]]; // straight out of the outline
+		out.set([r * c, y, r * d, y / 2 + 0.5, ...unit([nr * c, ny + lift * abs(nr), nr * d]), SOLID], k * 8);
+	}
+	return out;
+}
+
+/** Competitions: the cup that goes to the winner, with two handles like the one in the society's logo */
+function trophy(n: number): Dots {
+	const cup = turned(n, [
+		[[0.37, -0.9], [0.37, -0.74]],
+		[[0.37, -0.74], [0.29, -0.74]],
+		curve([[0.29, -0.74], [0.27, -0.66], [0.13, -0.57], [0.08, -0.42], [0.085, -0.3], [0.2, -0.2], [0.39, -0.04], [0.49, 0.24], [0.53, 0.56], [0.57, 0.86]]),
+		[[0.57, 0.86], [0.53, 0.86]],
+		curve([[0.53, 0.86], [0.49, 0.56], [0.45, 0.24], [0.35, 0], [0.02, -0.14]])
+	], 0.42);
+	const handle = (side: number) => curve([[0.48, 0.66], [0.72, 0.74], [0.89, 0.62], [0.87, 0.38], [0.69, 0.18], [0.43, 0.08]]).map(([x, y]): P => [side * x, y, 0]);
+	const handles = tubes(floor(n / 5) + 1, [handle(-1), handle(1)], 0.058, false);
+	// every fifth dot belongs to the handles, so that any number of dots shows the whole
+	for (let k = 0; k < n; k += 5) cup.set(handles.subarray((k / 5) * 8, (k / 5 + 1) * 8), k * 8);
+	return cup;
+}
 
 /** Weekly talks: the skin of a drum */
 const ripple = (n: number) =>
@@ -230,7 +270,7 @@ export const figures = {
 	sorting: { make: sorting, tilt: 0.34, spin: 0, front: -0.28, share: 0.7 },
 	infinity: { make: infinity, tilt: 0.12, spin: 0, front: -0.1, share: 0.8 },
 	pile: { make: pile, tilt: 0.42, spin: 0.14 },
-	fibres: { make: fibres, tilt: 0.5, spin: 0.16 },
+	trophy: { make: trophy, tilt: 0.24, spin: 0, front: 0.08, share: 0.9 },
 	ripple: { make: ripple, tilt: 0.72, spin: 0.05 },
 	helicoid: { make: helicoid, tilt: 0.42, spin: 0.24 },
 	mobius: { make: mobius, tilt: 0.55, spin: 0.2 },

@@ -51,7 +51,7 @@
     });
 </script>
 
-<PageHead title="Competitions" figure="fibres" />
+<PageHead title="Competitions" figure="trophy" />
 
 <Reading>
     {#if renderedContent}
