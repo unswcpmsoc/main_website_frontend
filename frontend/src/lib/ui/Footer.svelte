@@ -14,7 +14,8 @@
                 <li><a href={DISCORD} target="_blank" rel="noreferrer noopener" class="transition-colors hover:text-ink">Discord</a></li>
             </ul>
         </div>
-        <div class="grid grid-cols-2 gap-x-16 gap-y-12 sm:grid-cols-4">
+        <!-- one row of four; on a phone the columns are only as wide as their words, and the very smallest take two rows -->
+        <div class="flex flex-wrap justify-between gap-x-3 gap-y-10 text-sm max-[359px]:grid max-[359px]:grid-cols-2 min-[440px]:text-[.9375rem] sm:grid sm:grid-cols-4 sm:gap-x-16">
             <div><a href="/" class="transition-colors hover:text-ink">Home</a></div>
             {#each footer as column (column.title)}
                 <div>
