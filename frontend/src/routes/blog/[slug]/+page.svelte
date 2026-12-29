@@ -3,7 +3,7 @@
     import axios from 'axios';
     import { Link, EnvelopeSimpleOpen, FacebookLogo } from 'phosphor-svelte';
     import ErrorPage from '../../../routes/+error.svelte';
-    import Topic from '$lib/ui/Topic.svelte';
+    import TopicBar from '$lib/ui/TopicBar.svelte';
     import { Marked } from 'marked';
     import katex from 'katex';
     import DOMPurify from 'dompurify';
@@ -150,7 +150,7 @@
             <h1 class="title">{post.blog_name}</h1>
             <p class="lede mt-5">{post.tldr_text}</p>
             <div class="mt-6 flex flex-wrap items-center justify-between gap-4 text-[.9375rem] text-ink-3">
-                <p class="flex flex-wrap gap-x-4 gap-y-1"><span>{post.author}</span><span>{formatDate(post.date_published)}</span>{#each post.tags as tag (tag)}<Topic name={tag} />{/each}</p>
+                <p class="flex flex-wrap gap-x-4 gap-y-1"><span>{post.author}</span><span>{formatDate(post.date_published)}</span>{#each post.tags as tag (tag)}<span class="inline-flex items-center gap-2"><TopicBar topic={tag} class="w-4" />{tag}</span>{/each}</p>
                 <div class="-mr-2 flex">
                     <button type="button" class="share" onclick={() => shareLinks('facebook')} aria-label="Share on Facebook"><FacebookLogo size={18} /></button>
                     <button type="button" class="share" onclick={() => shareLinks('copy')} aria-label="Copy Link"><Link size={18} /></button>
