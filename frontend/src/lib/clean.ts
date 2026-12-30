@@ -27,7 +27,11 @@ export function cleanArticle(html: string): string {
 				node.setAttribute('allowfullscreen', '');
 				node.removeAttribute('style');
 			}
-			if (node.tagName === 'A' && node.hasAttribute('target')) node.setAttribute('rel', 'noopener noreferrer');
+			if (node.tagName !== 'A' || !node.hasAttribute('href')) return;
+			// Links lead to a new tab, so that the article stays open; footnotes stay in it
+			if (node.getAttribute('href')?.startsWith('#')) return node.removeAttribute('target');
+			node.setAttribute('target', '_blank');
+			node.setAttribute('rel', 'noopener noreferrer');
 		});
 	}
 	return articles.sanitize(html, {

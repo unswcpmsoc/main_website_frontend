@@ -107,6 +107,26 @@
 .text a[href]:not(.button):is(:hover, :focus-visible) { text-decoration-color: currentcolor; }
 .text img { border-radius: 12px; }
 
+/* Code named within a sentence, on every page */
+:is(.text, .prose) :not(pre) > code { padding: .125em .375em; border-radius: 6px; background: var(--raised); color: var(--ink); font-family: var(--font-mono); font-size: .84em; font-weight: 400; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+:is(.text, .prose) code::before, :is(.text, .prose) code::after { content: none; }
+
+/* Parts that fold open, such as hints: those in a row share one tinted panel, and what opens stays inside it */
+:is(.text, .prose) details { margin-block: 1.5em; border-radius: 12px; background: color-mix(in srgb, var(--raised) 60%, var(--bg)); }
+:is(.text, .prose) details:has(+ details) { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+:is(.text, .prose) details + details { margin-top: 0; border-top: 1px solid var(--hair); border-top-left-radius: 0; border-top-right-radius: 0; }
+:is(.text, .prose) summary { padding: .7em 20px; border-radius: inherit; color: var(--ink); font-weight: 500; cursor: pointer; transition: background-color .16s var(--ease); }
+:is(.text, .prose) details[open] > summary { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+:is(.text, .prose) summary:is(:focus-visible, :active) { background: var(--raised); }
+@media (hover: hover) { :is(.text, .prose) summary:hover { background: var(--raised); } }
+@media (prefers-contrast: more) {
+    :is(.text, .prose) details { border: 1px solid var(--hair); }
+    :is(.text, .prose) details:has(+ details) { border-bottom: 0; }
+}
+:is(.text, .prose) details > :not(summary) { margin: 0; padding: .25em 20px 1em 38px; }
+:is(.text, .prose) details :not(pre) > code { background: var(--face); }
+[data-theme='dark'] :is(.text, .prose) details :not(pre) > code { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+
 /* Workshop and competition lists */
 .sessions ul { list-style: none; padding: 0; margin-top: 16px; }
 .sessions li { padding: 16px 0; border-top: 1px solid var(--hair); }
