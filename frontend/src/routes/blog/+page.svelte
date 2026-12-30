@@ -8,7 +8,7 @@
     import PostCard, { TOPICS as availableTags, type BlogPost } from '$lib/ui/PostCard.svelte'
     import { onMount } from 'svelte'
     import { afterNavigate, beforeNavigate } from '$app/navigation'
-    import { fetchOnce, readable } from '$lib/once'
+    import { fetchOnce, validPosts } from '$lib/fetchOnce'
     import type { Snapshot } from './$types'
     import { PUBLIC_API_BASE_URL } from '$app/env/public';
 
@@ -22,11 +22,11 @@
 
 
     // The posts are fetched once; choosing topics only picks from them, so it answers at once.
-    const shown = $derived(blogPosts.filter((post) => selectedTags.every((tag) => post.tags.includes(tag))))
+    const shownPosts = $derived(blogPosts.filter((post) => selectedTags.every((tag) => post.tags.includes(tag))))
 
     async function fetchPosts() {
         try {
-            blogPosts = readable<BlogPost>(await fetchOnce(`${API_BASE}/api/blog_items/shortened/`))
+            blogPosts = validPosts<BlogPost>(await fetchOnce(`${API_BASE}/api/blog_items/shortened/`))
         } catch {
             error = "Could not load the blog posts."
         } finally {
@@ -71,7 +71,7 @@
                     <div class="aspect-[4/3] rounded-xl bg-raised sm:mb-44" aria-hidden="true"></div>
                 {/each}
             {/if}
-            {#each shown as post (post.id)}
+            {#each shownPosts as post (post.id)}
                 <PostCard {post} />
             {/each}
         </div>

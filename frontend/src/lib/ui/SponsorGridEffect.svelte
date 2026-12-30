@@ -2,8 +2,8 @@
     interface Sponsor {
         name: string;
         logo: string;
-        logo_css?: string;
-        text_p1: string;
+        logoClass?: string;
+        description: string;
         href: string;
     }
 
@@ -11,21 +11,21 @@
 </script>
 
 {#snippet logo(sponsor: Sponsor)}
-    <img src={sponsor.logo} alt={sponsor.name} class={sponsor.logo_css ?? ''} />
+    <img src={sponsor.logo} alt={sponsor.name} class={sponsor.logoClass ?? ''} />
 {/snippet}
 
 <!-- With a mouse, a sponsor opens while it is pointed at or holds the keyboard's focus. Touch screens show every text. -->
 <ul class="sponsors">
     {#each sponsors as sponsor (sponsor.name)}
-        {@const about = sponsor.text_p1.trim()}
-        <li class:opens={about}>
+        {@const description = sponsor.description.trim()}
+        <li class:opens={description}>
             {#if sponsor.href}
                 <a href={sponsor.href} target="_blank" rel="noopener noreferrer" class="logo">{@render logo(sponsor)}</a>
             {:else}
                 <span class="logo">{@render logo(sponsor)}</span>
             {/if}
-            {#if about}
-                <div class="drawer"><div class="clip"><div class="about">{@html about}</div></div></div>
+            {#if description}
+                <div class="drawer"><div class="clip"><div class="description">{@html description}</div></div></div>
             {/if}
         </li>
     {/each}
@@ -43,22 +43,22 @@
     .logo img { max-height: 56px; max-width: 100%; object-fit: contain; border-radius: 0; }
     .drawer { display: grid; grid-template-rows: 1fr; }
     .clip { min-height: 0; overflow: hidden; }
-    .about { padding: 0 24px 28px; font-size: .9375rem; line-height: 1.6; display: grid; gap: 12px; }
-    .about :global(p) { margin: 0; color: inherit; }
-    .about :global(a) { color: #1a6b90 !important; }
+    .description { padding: 0 24px 28px; font-size: .9375rem; line-height: 1.6; display: grid; gap: 12px; }
+    .description :global(p) { margin: 0; color: inherit; }
+    .description :global(a) { color: #1a6b90 !important; }
 
     @media (hover: hover) and (min-width: 640px) {
         .logo { height: 168px; }
         /* opening and closing take the same time, so a card stays under the mouse while the one above it closes */
         .opens .logo { transition: height var(--slide) !important; } /* the text links of the page have a transition of their own */
         .opens .drawer { grid-template-rows: 0fr; transition: grid-template-rows var(--slide); }
-        .opens .about { opacity: 0; transition: opacity .45s ease-out; }
+        .opens .description { opacity: 0; transition: opacity .45s ease-out; }
         .opens:is(:hover, :has(:focus-visible)) .logo { height: 120px; }
         .opens:is(:hover, :has(:focus-visible)) .drawer { grid-template-rows: 1fr; }
-        .opens:is(:hover, :has(:focus-visible)) .about { opacity: 1; transition: opacity .6s .25s ease-out; }
+        .opens:is(:hover, :has(:focus-visible)) .description { opacity: 1; transition: opacity .6s .25s ease-out; }
         .opens:is(:hover, :has(:focus-visible))::before { transform: none; }
     }
     @media (prefers-reduced-motion: reduce) {
-        li::before, .opens .logo, .opens .drawer, .opens .about { transition: none !important; }
+        li::before, .opens .logo, .opens .drawer, .opens .description { transition: none !important; }
     }
 </style>

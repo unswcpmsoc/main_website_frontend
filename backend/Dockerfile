@@ -20,4 +20,5 @@ COPY . /app/
 RUN useradd --system app && chown -R app /app
 USER app
 
+# Requests may be up to 10485760 bytes, which is 10 MiB
 CMD ["waitress-serve", "--listen=0.0.0.0:8000", "--threads=8", "--max-request-body-size=10485760", "--no-clear-untrusted-proxy-headers", "myproject.wsgi:application"]

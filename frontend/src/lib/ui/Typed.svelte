@@ -4,13 +4,14 @@
 
     // A line of code that is typed once. The whole line is in the page from the start and keeps its room.
     let { text }: { text: string } = $props()
-    let shown = $state(-1)
+    const MS_PER_LETTER = 62
+    let shown = $state(-1) // how many letters; -1 is the whole line at once
 
     onMount(() => {
         if (!motion.on) return
         shown = 0
-        const clock = setInterval(() => { if (++shown > text.length) clearInterval(clock) }, 62)
-        return () => clearInterval(clock)
+        const timer = setInterval(() => { if (++shown > text.length) clearInterval(timer) }, MS_PER_LETTER)
+        return () => clearInterval(timer)
     })
 </script>
 

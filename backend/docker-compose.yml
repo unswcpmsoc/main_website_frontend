@@ -34,6 +34,7 @@ services:
     command:
       - sh
       - -c
+      # requests may be up to 10485760 bytes, which is 10 MiB
       - python manage.py collectstatic --noinput && python manage.py migrate --noinput && exec waitress-serve --listen=0.0.0.0:8000 --threads=8 --connection-limit=1000 --channel-timeout=30 --max-request-body-size=10485760 --no-clear-untrusted-proxy-headers myproject.wsgi:application
     env_file:
       - .env

@@ -25,7 +25,7 @@ export default defineConfig(
 			'no-undef': 'off',
 			// the site lies at the root of its address
 			'svelte/no-navigation-without-resolve': 'off',
-			// HTML from outside goes through lib/clean.ts
+			// HTML from outside goes through lib/cleanHtml.ts
 			'svelte/no-at-html-tags': 'off',
 			// these sets and maps are not state
 			'svelte/prefer-svelte-reactivity': 'off',

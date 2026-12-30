@@ -1,14 +1,20 @@
 <script lang="ts">
     import { onMount } from 'svelte'
     import Cloth from '$lib/cloth/Cloth.svelte'
+    import { MAX_HILLS } from '$lib/cloth/shape'
     import Figure from '$lib/figure/Figure.svelte'
     import { fetchUpcoming, formatWhen, type Upcoming } from '$lib/home/events'
     import Typed from '$lib/ui/Typed.svelte'
     import { DISCORD, FACEBOOK, INSTAGRAM } from '$lib/ui/links'
 
     let upcoming = $state<Upcoming | null>(null)
-    let pointed = $state(-1) // the event pointed at
-    let places: HTMLElement[] = $state([])
+    let pointedAt = $state(-1) // the event under the mouse
+    // where each section's picture lies
+    let clothArea = $state<HTMLElement>()
+    let hillsArea = $state<HTMLElement>()
+    let ringArea = $state<HTMLElement>()
+    let guidesArea = $state<HTMLElement>()
+    const LONGEST_DESCRIPTION = 180 // characters
 
     onMount(() => {
         fetchUpcoming().then((found) => (upcoming = found))
@@ -16,7 +22,7 @@
 
     const events = $derived(upcoming?.events ?? [])
     // every event is a hill of the land beside them
-    const hills = $derived(events.length ? events.slice(0, 6).map((_, i) => +(i === pointed)) : [0, 0])
+    const hills = $derived(events.length ? events.slice(0, MAX_HILLS).map((_, i) => (i === pointedAt ? 1 : 0)) : [0, 0])
     const guides = [{ name: 'CP101', figure: 'sorting' }, { name: 'CM101', figure: 'infinity' }] as const
 </script>
 
@@ -24,8 +30,8 @@
 
 <div class="relative z-10">
     <section class="hero">
-        <Cloth class="scene" pose="cloth" at={() => places[0]} />
-        <div bind:this={places[0]} class="hero-cloth"></div>
+        <Cloth class="scene" pose="cloth" area={() => clothArea} />
+        <div bind:this={clothArea} class="hero-cloth"></div>
         <div class="wrap">
             <p class="code"><Typed text="#include <math.h>" /></p>
             <h1 class="display mt-4">UNSW CPMSoc</h1>
@@ -42,7 +48,7 @@
     </section>
 
     <section id="upcoming-events" class="wrap events">
-        <Cloth class="scene" pose="hills" at={() => places[1]} glow={0.5} {hills} />
+        <Cloth class="scene" pose="hills" area={() => hillsArea} glow={0.5} {hills} />
         <div class="events-head">
             <div>
                 <h2 class="title">Upcoming Events</h2>
@@ -60,20 +66,20 @@
                 </div>
             {/if}
             </div>
-            <div bind:this={places[1]} class="land"></div>
+            <div bind:this={hillsArea} class="land"></div>
         </div>
 
         {#if events.length}
             <ul class="list">
                 {#each events as event, i (i)}
-                    <li onpointerenter={() => (pointed = i)} onpointerleave={() => (pointed = -1)}>
+                    <li onpointerenter={() => (pointedAt = i)} onpointerleave={() => (pointedAt = -1)}>
                         <p class="when"><time datetime={event.start}>{formatWhen(event)}</time></p>
                         <h3 class="mt-1 text-xl tracking-[-.01em]">{event.title}</h3>
                         {#if event.recurrence}<p class="mt-1 text-[.9375rem] text-ink-3">{event.recurrence}</p>{/if}
                         {#if event.location}<p class="mt-1 text-[.9375rem] text-ink-3">{event.location}</p>{/if}
                         {#if event.description}
                             <p class="mt-3 text-[.9375rem] text-ink-2">
-                                {event.description.length > 180 ? `${event.description.slice(0, 180).trimEnd()}…` : event.description}
+                                {event.description.length > LONGEST_DESCRIPTION ? `${event.description.slice(0, LONGEST_DESCRIPTION).trimEnd()}…` : event.description}
                             </p>
                         {/if}
                     </li>
@@ -83,7 +89,7 @@
     </section>
 
     <section id="get-started" class="wrap start">
-        <Cloth class="scene" pose="air" at={() => places[3]} glow={0.28} />
+        <Cloth class="scene" pose="air" area={() => guidesArea} glow={0.28} />
         <div class="text-center">
             <h2 class="title">Get Started</h2>
             <p class="lede mx-auto mt-4 text-balance">
@@ -92,7 +98,7 @@
                 CM101 for competitive maths.
             </p>
         </div>
-        <div bind:this={places[3]} class="guides">
+        <div bind:this={guidesArea} class="guides">
             {#each guides as { name, figure } (name)}
                 <div class="guide">
                     <Figure name={figure} class="figure" />
@@ -103,9 +109,9 @@
     </section>
 
     <section class="wrap updates">
-        <Cloth class="scene" pose="ring" at={() => places[2]} glow={0.7} />
+        <Cloth class="scene" pose="ring" area={() => ringArea} glow={0.7} />
         <div>
-            <div bind:this={places[2]} class="torus"></div>
+            <div bind:this={ringArea} class="torus"></div>
         </div>
         <div class="max-w-xl">
             <h2 class="title">Stay Updated</h2>

@@ -7,15 +7,15 @@
     // The title of a page beside the page's own figure; pages without one have only the grainy light.
     // `tab` is the name in the browser's tab where it differs from the title.
     let { title, tab = title, figure, children }: { title: string; tab?: string; figure?: FigureName; children?: Snippet } = $props()
-    let light = $state<HTMLElement>()
+    let lightArea = $state<HTMLElement>()
 </script>
 
 <svelte:head><title>{tab} | UNSW CPMSoc</title></svelte:head>
 
 <div class="head" class:plain={!figure}>
     {#if !figure}
-        <Cloth class="air" pose="air" at={() => light} glow={0.9} />
-        <div bind:this={light} class="light"></div>
+        <Cloth class="air" pose="air" area={() => lightArea} glow={0.9} />
+        <div bind:this={lightArea} class="light"></div>
     {/if}
     <div class="wrap relative">
         <div class="words">

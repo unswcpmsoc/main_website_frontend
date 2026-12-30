@@ -5,7 +5,7 @@
     import { DISCORD, FACEBOOK, INSTAGRAM } from './links'
 
     // The society's channels as icons; they take the colour of the text around them.
-    let { size = 22, class: name = '' }: { size?: number; class?: string } = $props()
+    let { size = 22, class: extraClass = '' }: { size?: number; class?: string } = $props()
     const channels = [
         { title: 'Discord', href: DISCORD, icon: discord },
         { title: 'Facebook', href: FACEBOOK, icon: facebook },
@@ -13,7 +13,7 @@
     ]
 </script>
 
-<ul class="flex items-center {name}">
+<ul class="flex items-center {extraClass}">
     {#each channels as { title, href, icon } (title)}
         <li>
             <a {href} class="icon" target="_blank" rel="noreferrer noopener" aria-label={title} {title}>

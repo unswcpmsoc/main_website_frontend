@@ -7,23 +7,23 @@
     interface Props {
         pose: Pose
         /** the element the picture fills; the canvas may be larger, to give the light room */
-        at: () => HTMLElement | undefined
+        area: () => HTMLElement | undefined
         glow?: number
         hills?: number[]
         class?: string
     }
-    let { pose, at, glow = 1, hills, class: name = '' }: Props = $props()
+    let { pose, area, glow = 1, hills, class: extraClass = '' }: Props = $props()
 
     let canvas: HTMLCanvasElement
     let scene: ClothScene | null = $state.raw(null)
 
     onMount(() => {
-        scene = ClothScene.create(canvas, pose, at, glow)
+        scene = ClothScene.create(canvas, pose, area, glow)
         return () => scene?.destroy()
     })
     $effect(() => {
-        const day = theme.name
-        if (scene) scene.theme = day
+        const name = theme.name
+        if (scene) scene.theme = name
     })
     $effect(() => {
         const on = motion.on
@@ -36,4 +36,4 @@
     })
 </script>
 
-<canvas bind:this={canvas} class="pointer-events-none {name}" aria-hidden="true"></canvas>
+<canvas bind:this={canvas} class="pointer-events-none {extraClass}" aria-hidden="true"></canvas>

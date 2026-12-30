@@ -21,15 +21,15 @@ from icalendar import Calendar
 logger = logging.getLogger(__name__)
 
 CACHE_KEY_PREFIX = "upcoming_events_v3"
-STALE_CACHE_KEY_PREFIX = "upcoming_events_v3_stale"
+LAST_KNOWN_CACHE_KEY_PREFIX = "upcoming_events_v3_stale"
 CACHE_TTL_SECONDS = 10 * 60
-DEFAULT_LIMIT = 6
-DEFAULT_TZ = ZoneInfo("Australia/Sydney")
+MAX_EVENTS = 6
+SOCIETY_TIMEZONE = ZoneInfo("Australia/Sydney")
 FETCH_TIMEOUT_SECONDS = 10
-RETRY_SECONDS = 5 * 60  # after a failed fetch
+WAIT_AFTER_FAILURE_SECONDS = 5 * 60
 MAX_FEED_BYTES = 5 * 1024 * 1024
 MAX_PARSE_SECONDS = 5
-MAX_TEXT = 10_000  # characters of a description
+MAX_DESCRIPTION_LENGTH = 10_000
 
 _TAG_RE = re.compile(r"<[^<>]+>")
 _WHITESPACE_RE = re.compile(r"\s+")
@@ -43,7 +43,7 @@ _FREQ_LABELS = {
 
 
 def _strip_html(value: str) -> str:
-    text = _TAG_RE.sub(" ", unescape((value or "")[:MAX_TEXT]))
+    text = _TAG_RE.sub(" ", unescape((value or "")[:MAX_DESCRIPTION_LENGTH]))
     return _WHITESPACE_RE.sub(" ", text).strip()
 
 
@@ -54,7 +54,7 @@ def _as_aware_datetime(value: Any, is_end: bool = False) -> datetime | None:
 
     if isinstance(value, datetime):
         if value.tzinfo is None:
-            return value.replace(tzinfo=DEFAULT_TZ).astimezone(timezone.utc)
+            return value.replace(tzinfo=SOCIETY_TIMEZONE).astimezone(timezone.utc)
         return value.astimezone(timezone.utc)
 
     if isinstance(value, date):
@@ -62,9 +62,9 @@ def _as_aware_datetime(value: Any, is_end: bool = False) -> datetime | None:
         local_date = value
         if is_end:
             local_date = local_date - timedelta(days=1)
-            end_local = datetime.combine(local_date, time(23, 59, 59), tzinfo=DEFAULT_TZ)
+            end_local = datetime.combine(local_date, time(23, 59, 59), tzinfo=SOCIETY_TIMEZONE)
             return end_local.astimezone(timezone.utc)
-        start_local = datetime.combine(local_date, time.min, tzinfo=DEFAULT_TZ)
+        start_local = datetime.combine(local_date, time.min, tzinfo=SOCIETY_TIMEZONE)
         return start_local.astimezone(timezone.utc)
 
     return None
@@ -79,11 +79,13 @@ def _wall_clock(value: date, tz: tzinfo) -> datetime:
 
 def _excluded_dates(component) -> list[date]:
     """The occurrences that were deleted from a series."""
-    exdate = component.get("exdate") or []
-    return [d.dt for dates in (exdate if isinstance(exdate, list) else [exdate]) for d in dates.dts]
+    exdates = component.get("exdate") or []
+    if not isinstance(exdates, list):
+        exdates = [exdates]
+    return [excluded.dt for line in exdates for excluded in line.dts]
 
 
-def _to_iso_z(dt: datetime) -> str:
+def _to_utc_text(dt: datetime) -> str:
     return dt.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
@@ -151,7 +153,7 @@ def _instance_bounds(
                 logger.warning("Skipped an event with an unusual RRULE")
                 return None
             # Repeat by the clock on the wall, so that 6 pm stays 6 pm when daylight saving starts or ends.
-            tz = getattr(start_raw.dt, "tzinfo", None) or DEFAULT_TZ
+            tz = getattr(start_raw.dt, "tzinfo", None) or SOCIETY_TIMEZONE
             rrule = rrule.copy()
             until = rrule.pop("UNTIL", None)
             rule = rrulestr(rrule.to_ical().decode(), dtstart=_wall_clock(start_raw.dt, tz))
@@ -196,8 +198,8 @@ def _event_to_dict(component, now: datetime, replaced: Iterable[date] = ()) -> d
         "title": summary,
         "description": description,
         "location": location,
-        "start": _to_iso_z(start),
-        "end": _to_iso_z(end),
+        "start": _to_utc_text(start),
+        "end": _to_utc_text(end),
         "all_day": all_day,
         "recurrence": recurrence,
     }
@@ -230,8 +232,8 @@ def _ics_url() -> str:
 
 def _cache_keys() -> tuple[str, str]:
     # Include URL so changing the feed does not serve a stale list.
-    suffix = str(abs(hash(_ics_url())) % (10**8))
-    return f"{CACHE_KEY_PREFIX}:{suffix}", f"{STALE_CACHE_KEY_PREFIX}:{suffix}"
+    suffix = str(abs(hash(_ics_url())) % 10**8)  # at most 8 digits are plenty
+    return f"{CACHE_KEY_PREFIX}:{suffix}", f"{LAST_KNOWN_CACHE_KEY_PREFIX}:{suffix}"
 
 
 def calendar_subscribe_links() -> dict[str, str]:
@@ -273,7 +275,7 @@ def _fetch_ics_bytes() -> bytes:
 
 
 def parse_upcoming_events(
-    ics_bytes: bytes, *, limit: int = DEFAULT_LIMIT, now: datetime | None = None
+    ics_bytes: bytes, *, limit: int = MAX_EVENTS, now: datetime | None = None
 ) -> list[dict[str, Any]]:
     calendar = Calendar.from_ical(ics_bytes)
     stop_at = clock.monotonic() + MAX_PARSE_SECONDS
@@ -300,33 +302,33 @@ def parse_upcoming_events(
     return events[:limit]
 
 
-def _not_over(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    now = _to_iso_z(datetime.now(timezone.utc).replace(microsecond=0))
+def _without_past(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    now = _to_utc_text(datetime.now(timezone.utc).replace(microsecond=0))
     return [event for event in events if event["end"] > now]
 
 
 def get_upcoming_events() -> list[dict[str, Any]]:
-    cache_key, stale_key = _cache_keys()
+    cache_key, last_known_key = _cache_keys()
     cached = cache.get(cache_key)
     if cached is not None:
-        return _not_over(cached)
+        return _without_past(cached)
 
     # Only one request at a time asks Google, and not again right after a failure.
     # The others get the last known events.
     retry_key = f"{cache_key}:retry"
-    if not cache.add(retry_key, True, RETRY_SECONDS):
-        return _not_over(cache.get(stale_key) or [])
+    if not cache.add(retry_key, True, WAIT_AFTER_FAILURE_SECONDS):
+        return _without_past(cache.get(last_known_key) or [])
 
     try:
         ics_bytes = _fetch_ics_bytes()
         events = parse_upcoming_events(ics_bytes)
         cache.set(cache_key, events, CACHE_TTL_SECONDS)
-        cache.set(stale_key, events, None)
+        cache.set(last_known_key, events, None)
         cache.delete(retry_key)
         return events
     except Exception:
         logger.exception("Failed to fetch or parse upcoming calendar events")
-        return _not_over(cache.get(stale_key) or [])
+        return _without_past(cache.get(last_known_key) or [])
 
 
 def get_upcoming_events_payload() -> dict[str, Any]:

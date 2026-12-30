@@ -17,48 +17,48 @@
     let open = $state(false)
     let header: HTMLElement
     let opener: HTMLButtonElement
-    let above = $state(72) // what stands above the phone's menu: the header, and the announcement if it is in sight
+    let menuTop = $state(0) // where the phone's menu begins: below the header, and the announcement if it is in sight
     const toggle = () => {
-        above = header.getBoundingClientRect().top + 72
+        menuTop = header.getBoundingClientRect().bottom
         open = !open
     }
     // the phone's menu lies over the page: what is below it holds still and cannot be reached until it closes
     $effect(() => {
         if (!open) return
-        const below = document.querySelectorAll<HTMLElement>('main, footer')
+        const rest = document.querySelectorAll<HTMLElement>('main, footer')
         const wide = matchMedia('(min-width: 768px)')
         const close = () => (open = false)
-        const key = (e: KeyboardEvent) => {
+        const closeOnEscape = (e: KeyboardEvent) => {
             if (e.key !== 'Escape') return
             close()
             opener.focus()
         }
         document.documentElement.style.overflow = 'hidden'
-        below.forEach((part) => (part.inert = true))
-        addEventListener('keydown', key)
+        rest.forEach((part) => (part.inert = true))
+        addEventListener('keydown', closeOnEscape)
         wide.addEventListener('change', close)
         return () => {
             document.documentElement.style.overflow = ''
-            below.forEach((part) => (part.inert = false))
-            removeEventListener('keydown', key)
+            rest.forEach((part) => (part.inert = false))
+            removeEventListener('keydown', closeOnEscape)
             wide.removeEventListener('change', close)
         }
     })
-    let shown = $state<FigureName>('attractor') // the figure of the page pointed at in an open menu
+    let shownFigure = $state<FigureName>('attractor') // the figure of the page pointed at in an open menu
     // a soft plate glides from one entry of the menu bar to the next
     let bar: HTMLElement
     let plate = $state({ left: 0, right: 0, on: false })
-    const glide = (e: PointerEvent) => {
-        const row = (e.target as HTMLElement).closest<HTMLElement>('.nav-row')
-        if (!row) return
-        const [a, b] = [row.getBoundingClientRect(), bar.getBoundingClientRect()]
-        plate = { left: a.left - b.left, right: b.right - a.right, on: true }
-        const menu = menus.find((m) => row.textContent?.includes(m.title))
-        if (menu) shown = (menu.items.find((item) => page.url.pathname.startsWith(item.href)) ?? menu.items[0]).figure
+    const movePlate = (e: PointerEvent) => {
+        const entry = (e.target as HTMLElement).closest<HTMLElement>('.nav-entry')
+        if (!entry) return
+        const [entryRect, barRect] = [entry.getBoundingClientRect(), bar.getBoundingClientRect()]
+        plate = { left: entryRect.left - barRect.left, right: barRect.right - entryRect.right, on: true }
+        const menu = menus.find((m) => entry.textContent?.includes(m.title))
+        if (menu) shownFigure = (menu.items.find((item) => page.url.pathname.startsWith(item.href)) ?? menu.items[0]).figure
     }
     afterNavigate(() => (open = false))
 
-    const here = (items: { href: string }[]) => items.some((item) => !item.href.includes('#') && page.url.pathname.startsWith(item.href))
+    const isHere = (items: { href: string }[]) => items.some((item) => !item.href.includes('#') && page.url.pathname.startsWith(item.href))
 </script>
 
 <header bind:this={header} class="site-header">
@@ -66,27 +66,27 @@
         <a href="/" class="-ml-1 block"><Logo /></a>
 
         <div class="hidden items-center gap-2 md:flex">
-            <div bind:this={bar} class="relative" role="presentation" onpointerover={glide} onpointerleave={() => (plate.on = false)}>
+            <div bind:this={bar} class="relative" role="presentation" onpointerover={movePlate} onpointerleave={() => (plate.on = false)}>
             <span class="plate" class:on={plate.on} style="clip-path: inset(0 {plate.right}px 0 {plate.left}px round 8px)"></span>
             <NavigationMenu.Root class="relative">
                 <NavigationMenu.List class="flex items-center gap-1">
                     <NavigationMenu.Item>
-                        <NavigationMenu.Link href="/" class="nav-row" data-here={page.url.pathname === '/'}>Home</NavigationMenu.Link>
+                        <NavigationMenu.Link href="/" class="nav-entry" data-here={page.url.pathname === '/'}>Home</NavigationMenu.Link>
                     </NavigationMenu.Item>
                     {#each menus as menu (menu.title)}
                         <NavigationMenu.Item value={menu.title} class="relative" openOnHover>
-                            <NavigationMenu.Trigger class="nav-row" data-here={here(menu.items)}>
+                            <NavigationMenu.Trigger class="nav-entry" data-here={isHere(menu.items)}>
                                 {menu.title}
                                 <CaretDown size={12} class="caret" aria-hidden="true" />
                             </NavigationMenu.Trigger>
                             <NavigationMenu.Content class="nav-panel">
-                                <div class="nav-figure"><Figure name={shown} class="h-full w-full" /></div>
+                                <div class="nav-figure"><Figure name={shownFigure} class="h-full w-full" /></div>
                                 <ul>
                                     {#each menu.items as item (item.href)}
-                                        <li onpointerenter={() => (shown = item.figure)} onfocusin={() => (shown = item.figure)}>
+                                        <li onpointerenter={() => (shownFigure = item.figure)} onfocusin={() => (shownFigure = item.figure)}>
                                             <NavigationMenu.Link href={item.href} class="nav-item">
                                                 <span class="block text-ink">{item.title}</span>
-                                                <span class="block text-sm text-ink-3">{item.what}</span>
+                                                <span class="block text-sm text-ink-3">{item.description}</span>
                                             </NavigationMenu.Link>
                                         </li>
                                     {/each}
@@ -111,7 +111,7 @@
     </div>
 
     {#if open}
-        <nav transition:fly={{ y: motion.on ? -8 : 0, duration: 200 }} class="sheet wrap pb-8 md:hidden" style:height="calc(100svh - {above}px)" aria-label="Main">
+        <nav transition:fly={{ y: motion.on ? -8 : 0, duration: 200 }} class="sheet wrap pb-8 md:hidden" style:height="calc(100svh - {menuTop}px)" aria-label="Main">
             <a href="/" onclick={() => (open = false)} class="block py-2 text-lg">Home</a>
             {#each menus as menu (menu.title)}
                 <p class="mt-6 text-sm text-ink-3">{menu.title}</p>
@@ -131,16 +131,16 @@
     /* the page passes under the header at a clean line */
     .site-header::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(16px); }
     @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .site-header::before { background: var(--bg); backdrop-filter: none; } }
-    .sheet { position: absolute; inset: 72px 0 auto; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); }
+    .sheet { position: absolute; inset: 100% 0 auto; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); }
     .plate { position: absolute; inset: 0 0 auto; height: 36px; background: var(--raised); opacity: 0; transition: clip-path .28s var(--ease), opacity .16s var(--ease); }
     .plate.on { opacity: 1; }
-    :global(.nav-row) { position: relative; display: flex; align-items: center; gap: 6px; height: 36px; padding-inline: 12px; border-radius: 8px; font-size: .9375rem; white-space: nowrap; color: var(--ink-2); cursor: pointer; transition: background-color .16s var(--ease), color .16s var(--ease); }
-    @media (max-width: 860px) { :global(.nav-row) { padding-inline: 7px; } }
-    :global(.nav-row:hover), :global(.nav-row[data-state='open']), :global(.nav-row[data-here='true']) { color: var(--ink); }
-    :global(.nav-row:focus-visible) { background: var(--raised); color: var(--ink); }
-    :global(.nav-row .caret) { color: var(--ink-3); transition: transform .18s var(--ease); }
-    :global(.nav-row[data-state='open'] .caret) { transform: rotate(180deg); }
-    :global(.nav-panel) { position: absolute; right: 0; top: calc(100% + 8px); width: 304px; padding: 8px; display: grid; border-radius: 14px; background: var(--face); box-shadow: var(--float); transform-origin: calc(100% - 48px) 0; animation: open .18s var(--ease); }
+    :global(.nav-entry) { position: relative; display: flex; align-items: center; gap: 6px; height: 36px; padding-inline: 12px; border-radius: 8px; font-size: .9375rem; white-space: nowrap; color: var(--ink-2); cursor: pointer; transition: background-color .16s var(--ease), color .16s var(--ease); }
+    @media (max-width: 860px) { :global(.nav-entry) { padding-inline: 7px; } }
+    :global(.nav-entry:hover), :global(.nav-entry[data-state='open']), :global(.nav-entry[data-here='true']) { color: var(--ink); }
+    :global(.nav-entry:focus-visible) { background: var(--raised); color: var(--ink); }
+    :global(.nav-entry .caret) { color: var(--ink-3); transition: transform .18s var(--ease); }
+    :global(.nav-entry[data-state='open'] .caret) { transform: rotate(180deg); }
+    :global(.nav-panel) { position: absolute; right: 0; top: calc(100% + 8px); width: 304px; padding: 8px; display: grid; border-radius: 14px; background: var(--surface); box-shadow: var(--floating-shadow); transform-origin: calc(100% - 48px) 0; animation: open .18s var(--ease); }
     .nav-figure { display: none; }
     @media (min-width: 1080px) { :global(.nav-panel) { width: 544px; grid-template-columns: 224px 1fr; gap: 8px; } .nav-figure { display: block; min-height: 208px; border-radius: 6px; background: color-mix(in srgb, var(--raised) 55%, transparent); overflow: hidden; } }
     :global(.nav-panel[data-state='closed']) { animation: close .12s var(--ease) forwards; }

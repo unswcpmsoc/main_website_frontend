@@ -6,16 +6,16 @@
     import { teams } from './teams'
 
     const years = teams.map((team) => team.year).reverse()
-    let shown = $state(teams[0].year)
+    let shownYear = $state(teams[0].year)
 
     // the address keeps the year, so that a link can lead to it
-    const pick = (year: number) => {
-        shown = year
+    const showYear = (year: number) => {
+        shownYear = year
         replaceState(`#${year}`, {})
     }
     afterNavigate(() => {
-        const asked = Number(location.hash.slice(1))
-        if (years.includes(asked)) shown = asked
+        const yearInAddress = Number(location.hash.slice(1))
+        if (years.includes(yearInAddress)) shownYear = yearInAddress
     })
 
     // the other photos are fetched once somebody reaches for the timeline
@@ -39,10 +39,10 @@
 
 <Reading wide>
     <div onpointerenter={fetchPhotos} onfocusin={fetchPhotos} role="presentation">
-        <Timeline {years} year={shown} onpick={pick} />
+        <Timeline {years} year={shownYear} onpick={showYear} />
     </div>
     {#each teams as { year, photo, alt, executive, directors, subcommittee } (year)}
-        <section hidden={year !== shown}>
+        <section hidden={year !== shownYear}>
             <img src={photo} {alt} width="1600" height="900" loading="lazy" />
             <div>
                 <h2>{year}</h2>
@@ -64,7 +64,7 @@
     section > div { margin: 0; }
     section h2 { margin-top: -4px; }
     dl { margin-top: 16px; }
-    dl div { display: grid; gap: 0 24px; padding-block: 10px; border-top: 1px solid var(--hair); }
+    dl div { display: grid; gap: 0 24px; padding-block: 10px; border-top: 1px solid var(--hairline); }
     dl div + div { margin-top: 0; }
     dt { font-size: .9375rem; line-height: 1.75rem; color: var(--ink-3); }
     dd { line-height: 1.75rem; color: var(--ink); }

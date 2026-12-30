@@ -6,9 +6,9 @@ class Motion {
 
 	constructor() {
 		if (!browser) return;
-		const calm = matchMedia('(prefers-reduced-motion: reduce)');
-		this.on = !calm.matches;
-		calm.addEventListener('change', (e) => (this.on = !e.matches));
+		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+		this.on = !reducedMotion.matches;
+		reducedMotion.addEventListener('change', (e) => (this.on = !e.matches));
 	}
 }
 

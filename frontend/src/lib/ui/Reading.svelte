@@ -5,46 +5,48 @@
     let { children, wide = false }: { children: Snippet; wide?: boolean } = $props()
 
     let content: HTMLElement
-    let stops = $state<{ id: string; text: string }[]>([])
-    let at = $state(0)
+    let headings = $state<{ id: string; text: string }[]>([])
+    let current = $state(0) // the heading that is being read
+    const hasContents = $derived(headings.length > 2 && !wide)
 
     onMount(() => {
-        let heads: HTMLElement[] = []
-        const measure = () => {
+        let elements: HTMLElement[] = []
+        const findCurrent = () => {
             // at the very end the last part is the current one, however short it is
-            const end = content.getBoundingClientRect().bottom < innerHeight * 0.6
-            at = end ? heads.length - 1 : Math.max(0, heads.findLastIndex((head) => head.getBoundingClientRect().top < 160))
+            const atEnd = content.getBoundingClientRect().bottom < innerHeight * 0.6
+            // else the last one that has reached the top of the window, just below the header
+            current = atEnd ? elements.length - 1 : Math.max(0, elements.findLastIndex((heading) => heading.getBoundingClientRect().top < 160))
         }
         const collect = () => {
-            heads = [...content.querySelectorAll<HTMLElement>('h2')]
+            elements = [...content.querySelectorAll<HTMLElement>('h2')]
             const used = new Set<string>()
-            stops = heads.map((head, i) => {
-                const text = (head.textContent ?? '').trim()
-                let id = head.id || text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `part-${i}`
+            headings = elements.map((heading, i) => {
+                const text = (heading.textContent ?? '').trim()
+                let id = heading.id || text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `part-${i}`
                 while (used.has(id)) id += '-'
                 used.add(id)
-                head.id = id
+                heading.id = id
                 return { id, text }
             })
-            measure()
+            findCurrent()
         }
         collect()
         const watcher = new MutationObserver(collect)
         watcher.observe(content, { childList: true, subtree: true })
-        addEventListener('scroll', measure, { passive: true })
+        addEventListener('scroll', findCurrent, { passive: true })
         return () => {
             watcher.disconnect()
-            removeEventListener('scroll', measure)
+            removeEventListener('scroll', findCurrent)
         }
     })
 </script>
 
-<div class="wrap reading" class:railed={stops.length > 2 && !wide}>
-    {#if stops.length > 2 && !wide}
+<div class="wrap reading" class:with-contents={hasContents}>
+    {#if hasContents}
         <nav aria-label="On this page">
             <ul>
-                {#each stops as stop, i (stop.id)}
-                    <li><a href="#{stop.id}" aria-current={i === at ? 'location' : undefined}>{stop.text}</a></li>
+                {#each headings as { id, text }, i (id)}
+                    <li><a href="#{id}" aria-current={i === current ? 'location' : undefined}>{text}</a></li>
                 {/each}
             </ul>
         </nav>
@@ -58,7 +60,7 @@
     .wide { max-width: none; }
     nav { display: none; }
     @media (min-width: 1024px) {
-        .railed { display: grid; grid-template-columns: 224px minmax(0, 1fr); gap: 80px; }
+        .with-contents { display: grid; grid-template-columns: 224px minmax(0, 1fr); gap: 80px; }
         nav { display: block; }
         ul { position: sticky; top: 104px; max-height: calc(100svh - 136px); overflow-y: auto; scrollbar-width: none; }
         a { display: block; padding: 6px 0; font-size: .9375rem; line-height: 1.4; color: var(--ink-3); transition: color .16s var(--ease); }

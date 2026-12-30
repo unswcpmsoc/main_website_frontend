@@ -5,7 +5,7 @@ import talksMarkdown from './talks.md?raw';
 export const prerender = true;
 
 function renderMarkdown(markdown: string): string {
-    const localMarkedInstance = new Marked();
+    const marked = new Marked();
 
     const renderer = {
         heading(this: any, token: any): string {
@@ -37,8 +37,8 @@ function renderMarkdown(markdown: string): string {
         }
     };
 
-    localMarkedInstance.use({ renderer: renderer as any });
-    return localMarkedInstance.parse(markdown) as string;
+    marked.use({ renderer: renderer as any });
+    return marked.parse(markdown) as string;
 }
 
 export const load: PageLoad = () => {

@@ -5,7 +5,7 @@
     import { onMount } from 'svelte';
     import type { Snapshot } from './$types';
     import DOMPurify from 'dompurify';
-    import { cleanLeaderboard } from '$lib/clean';
+    import { cleanLeaderboard } from '$lib/cleanHtml';
 
     let { data } = $props();
     let renderedContent = $state('');
@@ -41,9 +41,9 @@
     }
 
     // The switch for ineligible participants stays as it was for whoever comes back
-    let listed = false;
-    let list: ((shown: boolean) => void) | undefined;
-    export const snapshot: Snapshot<boolean> = { capture: () => listed, restore: (shown) => list?.(shown) };
+    let ineligibleShown = false;
+    let showIneligible: ((shown: boolean) => void) | undefined;
+    export const snapshot: Snapshot<boolean> = { capture: () => ineligibleShown, restore: (shown) => showIneligible?.(shown) };
 
     onMount(() => {
         if (data.type === 'markdown' && data.markdown) {
@@ -57,23 +57,23 @@
 
         if (data.type === 'html' && leaderboardContainer) {
             // The button is a switch: on while the ineligible participants are listed too
-            const toggleBtn = leaderboardContainer.querySelector('button');
+            const toggleButton = leaderboardContainer.querySelector('button');
             const rows = [...leaderboardContainer.querySelectorAll<HTMLElement>('tr.ineligible')];
             const notes = leaderboardContainer.querySelectorAll<HTMLElement>('p.ineligible'); // what the asterisk means
-            if (toggleBtn && !rows.length) toggleBtn.hidden = true; // nobody to show or hide
-            else if (toggleBtn) {
-                list = (shown) => {
-                    listed = shown;
-                    toggleBtn.setAttribute('aria-checked', String(shown));
+            if (toggleButton && !rows.length) toggleButton.hidden = true; // nobody to show or hide
+            else if (toggleButton) {
+                showIneligible = (shown) => {
+                    ineligibleShown = shown;
+                    toggleButton.setAttribute('aria-checked', String(shown));
                     for (const row of [...rows, ...notes]) {
                         row.style.display = ''; // some files hide their rows this way
                         row.classList.toggle('d-none', !shown);
                     }
                 };
-                toggleBtn.type = 'button';
-                toggleBtn.setAttribute('role', 'switch');
-                toggleBtn.addEventListener('click', () => list?.(!listed));
-                list(rows.some((row) => !row.classList.contains('d-none') && row.style.display !== 'none'));
+                toggleButton.type = 'button';
+                toggleButton.setAttribute('role', 'switch');
+                toggleButton.addEventListener('click', () => showIneligible?.(!ineligibleShown));
+                showIneligible(rows.some((row) => !row.classList.contains('d-none') && row.style.display !== 'none'));
             }
         }
     });

@@ -5,7 +5,7 @@
     import type { FigureName } from './figures'
     import { FigureScene } from './scene'
 
-    let { name, class: extra = '' }: { name: FigureName; class?: string } = $props()
+    let { name, class: extraClass = '' }: { name: FigureName; class?: string } = $props()
 
     let canvas: HTMLCanvasElement
     let scene: FigureScene | null = $state.raw(null)
@@ -15,15 +15,15 @@
         return () => scene?.destroy()
     })
     $effect(() => {
-        const [day, on, figure] = [theme.name, motion.on, name]
+        const [themeName, moving, figure] = [theme.name, motion.on, name]
         if (!scene) return
-        scene.theme = day
-        scene.moving = on
+        scene.theme = themeName
+        scene.moving = moving
         scene.figure = figure
     })
 </script>
 
-<canvas bind:this={canvas} class={extra} aria-hidden="true"></canvas>
+<canvas bind:this={canvas} class={extraClass} aria-hidden="true"></canvas>
 
 <style>
     canvas { touch-action: pan-y; cursor: grab; }

@@ -1,4 +1,4 @@
-import { fetchOnce } from '$lib/once';
+import { fetchOnce } from '$lib/fetchOnce';
 import { PUBLIC_API_BASE_URL } from '$app/env/public';
 
 export interface UpcomingEvent {
@@ -18,7 +18,7 @@ export interface Upcoming {
 	failed: boolean;
 }
 
-const ZONE = 'Australia/Sydney';
+const TIME_ZONE = 'Australia/Sydney';
 
 export async function fetchUpcoming(): Promise<Upcoming> {
 	const none = { events: [], google: '', ics: '', failed: true };
@@ -39,10 +39,10 @@ export async function fetchUpcoming(): Promise<Upcoming> {
 export function formatWhen(event: UpcomingEvent): string {
 	const start = new Date(event.start);
 	if (Number.isNaN(start.getTime())) return '';
-	const day = start.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: ZONE });
+	const day = start.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: TIME_ZONE });
 	if (event.all_day) return day;
-	return `${day} · ${start.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', timeZone: ZONE })}`;
+	return `${day} · ${start.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', timeZone: TIME_ZONE })}`;
 }
 
 /** The calendar day in Sydney, as 2026-12-25. */
-export const sydneyDay = (date: Date) => date.toLocaleDateString('en-CA', { timeZone: ZONE });
+export const sydneyDay = (date: Date) => date.toLocaleDateString('en-CA', { timeZone: TIME_ZONE });

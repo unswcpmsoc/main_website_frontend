@@ -5,10 +5,18 @@ export const prerender = false;
 export const ssr = false; // the files are cleaned with the browser's own HTML parser
 
 /** The text of a file. The server answers with a page of the site when there is no such file; then this is a 404 too. */
-async function found(response: Response): Promise<string> {
+async function textOrNotFound(response: Response): Promise<string> {
     const text = response.ok ? await response.text() : '';
     if (!text || text.trimStart().toLowerCase().startsWith('<!doctype html>')) error(404, 'Not Found');
     return text;
+}
+
+/** The files begin with a block between two lines of ---, which holds the title. */
+function splitFrontMatter(text: string) {
+    return {
+        title: text.match(/^\s*---[\s\S]*?title:\s*"([^"]+)"[\s\S]*?---/)?.[1],
+        content: text.replace(/^[\s\S]*?---[\s\S]*?---[\r\n]*/, '').trim()
+    };
 }
 
 export const load: PageLoad = async ({ params, fetch }) => {
@@ -17,35 +25,24 @@ export const load: PageLoad = async ({ params, fetch }) => {
     // Only plain names of folders and files: '..', '\', '?' or '#' would fetch something else from this site
     if (!/^[\w-]+(\/[\w-][\w .-]*)*$/.test(cleanSlug)) error(404, 'Not Found');
 
-    // If its a pdf or zip
+    // If its a file to download
     const lowerSlug = cleanSlug.toLowerCase();
-    if (lowerSlug.endsWith('.pdf') || lowerSlug.endsWith('.zip') || lowerSlug.endsWith('.cpp') || lowerSlug.endsWith('.py')) {
+    if (['.pdf', '.zip', '.cpp', '.py'].some((ending) => lowerSlug.endsWith(ending))) {
         throw redirect(302, `/competitions-data/${cleanSlug}`);
     }
 
     // If its a leaderboard
     if (cleanSlug.endsWith('leaderboard')) {
-        const targetUrl = `/competitions-data/${cleanSlug}.html`;
-        const response = await fetch(targetUrl);
-
-        const rawText = await found(response);
+        const response = await fetch(`/competitions-data/${cleanSlug}.html`);
+        const { title, content } = splitFrontMatter(await textOrNotFound(response));
 
         const competitionPath = cleanSlug.substring(0, cleanSlug.lastIndexOf('/'));
-        const stripped = rawText.replace(/^[\s\S]*?---[\s\S]*?---[\r\n]*/, '').trim();
-        const titleMatch = rawText.match(/^\s*---[\s\S]*?title:\s*"([^"]+)"[\s\S]*?---/);
-        const title = titleMatch ? titleMatch[1] : competitionPath;
-        return { slug: cleanSlug, type: 'html', html: stripped, title };
+        return { slug: cleanSlug, type: 'html', html: content, title: title ?? competitionPath };
     }
 
     // Otherwise its the original markdown text
-    const targetUrl = `/competitions-data/${cleanSlug}/_index.md`;
-    const response = await fetch(targetUrl);
+    const response = await fetch(`/competitions-data/${cleanSlug}/_index.md`);
+    const { title, content } = splitFrontMatter(await textOrNotFound(response));
 
-    const rawText = await found(response);
-
-    const stripped = rawText.replace(/^[\s\S]*?---[\s\S]*?---[\r\n]*/, '').trim();
-    const titleMatch = rawText.match(/^\s*---[\s\S]*?title:\s*"([^"]+)"[\s\S]*?---/);
-    const title = titleMatch ? titleMatch[1] : cleanSlug;
-
-    return { slug: cleanSlug, type: 'markdown', markdown: stripped, title };
+    return { slug: cleanSlug, type: 'markdown', markdown: content, title: title ?? cleanSlug };
 };

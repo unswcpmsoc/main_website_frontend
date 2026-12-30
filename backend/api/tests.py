@@ -12,7 +12,7 @@ from django.core.exceptions import ValidationError
 from django.test import RequestFactory, TestCase
 
 from . import calendar_events, logins
-from .logins import MAX_ANY_ACCOUNT, MAX_FROM_ADDRESS, MAX_IN_TOTAL
+from .logins import MAX_PER_ACCOUNT, MAX_PER_ACCOUNT_AND_ADDRESS, MAX_PER_ADDRESS
 from .models import BlogItem, CalendarSettings
 
 POST = {
@@ -114,7 +114,7 @@ class LoginLimit(Clean):
     def test_limit(self):
         User.objects.create_user("member", password="correct horse")
         self.assertEqual(self.basic("correct horse"), 200)
-        for _ in range(MAX_FROM_ADDRESS):
+        for _ in range(MAX_PER_ACCOUNT_AND_ADDRESS):
             self.assertEqual(self.basic("wrong"), 403)
         self.assertEqual(self.basic("correct horse"), 403)
         self.assertEqual(self.basic("correct horse", "2.2.2.2"), 200)
@@ -128,7 +128,7 @@ class LoginLimit(Clean):
 
     def test_one_address_cannot_try_many_accounts(self):
         User.objects.create_user("member", password="correct horse")
-        for i in range(MAX_ANY_ACCOUNT):
+        for i in range(MAX_PER_ADDRESS):
             self.assertEqual(self.basic("wrong", "2001:db8::%x" % i, f"name{i}"), 403)
         with patch("django.contrib.auth.backends.ModelBackend.authenticate") as check:
             self.assertEqual(self.basic("wrong", "2001:db8::ffff", "another"), 403)
@@ -138,7 +138,7 @@ class LoginLimit(Clean):
     def test_changing_the_password_is_limited(self):
         self.client.force_login(User.objects.create_superuser("member", password="correct horse"))
         form = {"old_password": "wrong", "new_password1": "battery staple", "new_password2": "battery staple"}
-        for _ in range(MAX_FROM_ADDRESS):
+        for _ in range(MAX_PER_ACCOUNT_AND_ADDRESS):
             self.assertEqual(self.client.post("/admin/password_change/", form).status_code, 200)
         form["old_password"] = "correct horse"
         self.assertEqual(self.client.post("/admin/password_change/", form).status_code, 403)
@@ -160,11 +160,11 @@ class LoginLimit(Clean):
         User.objects.create_user("member", password="correct horse")
         self.assertEqual(self.basic("correct horse"), 200)
         with patch("django.contrib.auth.backends.ModelBackend.authenticate", return_value=None):
-            for i in range(MAX_IN_TOTAL):
+            for i in range(MAX_PER_ACCOUNT):
                 self.basic("wrong", f"3.3.3.{i // 5}")
         self.assertEqual(self.basic("correct horse", "4.4.4.4"), 403)
         with patch("django.contrib.auth.backends.ModelBackend.authenticate", return_value=None):
-            for i in range(MAX_ANY_ACCOUNT):
+            for i in range(MAX_PER_ADDRESS):
                 self.basic("wrong", name=f"name{i}")  # somebody else in the same building
         self.assertEqual(self.basic("wrong", name="another"), 403)
         self.assertEqual(self.basic("correct horse"), 200)

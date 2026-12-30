@@ -1,137 +1,168 @@
 // One lit, ruled sheet in three shapes: a heaving cloth, a land of hills and a twisted ring.
 // Every scene has its own canvas that lies in the page and scrolls with it.
 
-import { Program } from '$lib/gl';
-import { BALL_FRAGMENT, BALL_VERTEX, CLOTH_FRAGMENT, CLOTH_VERTEX, FULL_VERTEX, GLOW_FRAGMENT, GRAIN, POSES } from './shaders';
+import { pixelRatio, Program, type Values } from '$lib/gl';
+import { catchUp, clamp, easeInOut, MAX_STEP, mix } from '$lib/maths';
+import { BALL_FRAGMENT, BALL_VERTEX, FULL_CANVAS_VERTEX, GLOW_FRAGMENT, POSES, SHEET_FRAGMENT, SHEET_VERTEX, SPECK_SIZE } from './shaders';
+import { CAMERA_DISTANCE, CLOTH_PITCH, CLOTH_SCALE, CLOTH_YAW, CLOTH_YAW_SPEED, CLOTH_YAW_SWAY, clothHeight, DEPTH_RANGE, MAX_HILLS, MAX_RIPPLES, RIPPLE_DECAY, RIPPLE_RISE, RIPPLE_SPEED, RIPPLE_WAVELENGTH, RIPPLE_WIDTH } from './shape';
 
-const N = 168; // squares of the mesh each way
-// how long each sheet is, along and across, in widths of its picture
-const GRAINS = { cloth: [0.9, 0.9], hills: [0.8, 0.66], ring: [2.6, 1.3] };
+const MESH_SQUARES = 168; // each way
+// how long each sheet is, along and across, in widths of its picture; the specks of grain are counted by it
+const SHEET_LENGTHS = { cloth: [0.9, 0.9], hills: [0.8, 0.66], ring: [2.6, 1.3] };
+const FADE_IN_SECONDS = 0.8;
+const SLOW_FRAME = 0.024; // seconds, or about 40 pictures a second
 
 /** `air` is the light alone, without a sheet. */
 export type Pose = keyof typeof POSES | 'air';
-const clamp = (x: number) => Math.max(0, Math.min(1, x));
-const smooth = (a: number, b: number, x: number) => {
-	const t = clamp((x - a) / (b - a));
-	return t * t * (3 - 2 * t);
+
+/** How steeply the cloth rises at a point, along x and along y. */
+const clothSlope = (x: number, y: number, time: number) => {
+	const step = 0.004;
+	return [(clothHeight(x + step, y, time) - clothHeight(x - step, y, time)) / (2 * step), (clothHeight(x, y + step, time) - clothHeight(x, y - step, time)) / (2 * step)];
 };
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-// the same cloth as in the shader: how high it hangs at a point, and where that point lies in the picture
-const height = (x: number, y: number, t: number) =>
-	0.085 * Math.sin(x * 6.4 + y * 2.3 + t * 0.52) + 0.062 * Math.sin(y * 7.6 - x * 2.1 - t * 0.43 + 1.2) + 0.036 * Math.sin((x + y) * 11.5 + t * 0.67) + 0.02 * Math.sin(x * 15 - y * 9 - t * 0.5);
-const seen = ([x, y, z]: number[], t: number) => {
-	const yaw = 0.74 + 0.05 * Math.sin(t * 0.13);
-	const [c, s, C, S] = [Math.cos(yaw), Math.sin(yaw), Math.cos(0.68), Math.sin(0.68)];
-	const [X, Z] = [x * c + z * s, z * c - x * s];
-	return [X, -(y * C - Z * S), y * S + Z * C];
+/** Where a point of the cloth lies in its picture: right, down and towards the viewer. As `view` in the shader. */
+const viewCloth = ([x, y, z]: number[], time: number) => {
+	const yaw = CLOTH_YAW + CLOTH_YAW_SWAY * Math.sin(time * CLOTH_YAW_SPEED);
+	const [cosYaw, sinYaw, cosPitch, sinPitch] = [Math.cos(yaw), Math.sin(yaw), Math.cos(CLOTH_PITCH), Math.sin(CLOTH_PITCH)];
+	const [turnedX, turnedZ] = [x * cosYaw + z * sinYaw, z * cosYaw - x * sinYaw];
+	return [turnedX, -(y * cosPitch - turnedZ * sinPitch), y * sinPitch + turnedZ * cosPitch];
 };
+
 /** A ball that rolls about on the cloth. */
-interface Roller { x: number; y: number; u: number; v: number; r: number; hot: number }
-const ROLLERS = [[-0.3, 0.1, 1.5, 1], [0.12, -0.28, 1, 0], [0.3, 0.22, 1.25, 1], [-0.05, 0.3, 0.9, 0], [0.02, 0.02, 1.7, 0], [0.34, -0.12, 0.85, 1], [-0.22, -0.3, 1.1, 1]];
+interface Ball { x: number; y: number; speedX: number; speedY: number; size: number; glowing: number }
+const BALLS: Pick<Ball, 'x' | 'y' | 'size' | 'glowing'>[] = [
+	{ x: -0.3, y: 0.1, size: 1.5, glowing: 1 },
+	{ x: 0.12, y: -0.28, size: 1, glowing: 0 },
+	{ x: 0.3, y: 0.22, size: 1.25, glowing: 1 },
+	{ x: -0.05, y: 0.3, size: 0.9, glowing: 0 },
+	{ x: 0.02, y: 0.02, size: 1.7, glowing: 0 },
+	{ x: 0.34, y: -0.12, size: 0.85, glowing: 1 },
+	{ x: -0.22, y: -0.3, size: 1.1, glowing: 1 }
+];
+// Lengths on the cloth are in widths of it, which run from -0.5 to 0.5
+const BALL_RADIUS = 0.0125; // of a ball of size 1
+const BALL_ROOM = 0.0165; // the balls push one another away a little before they touch
+const GRAVITY = 0.55;
+const FRICTION = 0.55;
+const RIM_START = 0.4; // from here on the balls are pushed back
+const RIM_PUSH = 22;
+const BALL_PUSH = 40;
+const FARTHEST = 0.49;
+
+const PRESS_DEPTH = 15; // of the ripple where the cloth is pressed, in pixels
+const RIPPLE_SECONDS = 4; // then a ripple has faded away
+// How the pointer stirs the cloth and the ring, in pixels
+const POINTER_JUMP = 500; // so far at once is no movement: it came in from elsewhere
+const RIPPLE_EVERY = 70;
+const DEPTH_PER_PIXEL = 0.09; // a faster pointer makes deeper ripples
+const DEEPEST_STROKE = 11;
+const FULLY_STIRRED = 420;
 
 export class ClothScene {
 	/** the hills from left to right; 1 is one that is pointed at, 0 any other */
 	hills = [0, 0];
-	#rollers: Roller[] = ROLLERS.map(([x, y, r, hot]) => ({ x, y, u: 0, v: 0, r, hot }));
+	#balls: Ball[] = BALLS.map((ball) => ({ ...ball, speedX: 0, speedY: 0 }));
 	#gl: WebGL2RenderingContext;
 	#canvas: HTMLCanvasElement;
 	#pose: Pose;
-	#at: () => HTMLElement | undefined;
-	#strength: number;
-	#cloth;
-	#glow;
-	#ball;
+	#area: () => HTMLElement | undefined;
+	#glowStrength: number;
+	#sheetProgram;
+	#glowProgram;
+	#ballProgram;
 	#mesh;
-	#none;
-	#count = 0;
-	#drops = new Float32Array(24);
-	#next = 0;
-	#from = { x: -999, y: -999 };
-	#hills = new Float32Array(24);
+	#noMesh; // for what the shaders place by themselves
+	#meshCorners = 0;
+	#ripples = new Float32Array(MAX_RIPPLES * 4);
+	#nextRipple = 0;
+	#lastPointer = { x: -999, y: -999 }; // far away, until there is one
+	#currentHills = new Float32Array(MAX_HILLS * 4);
 	// how far the ring leans: where to, on the way there, and now. Two steps, so that it starts as softly as it stops
-	#look = [0, 0];
-	#turn = [0, 0];
+	#leanGoal = [0, 0];
+	#leanHalfway = [0, 0];
 	#lean = [0, 0];
 	// how much the ring was stirred, and how much it wobbles for it; both 0..1
 	#stirred = 0;
 	#wobble = 0;
-	#day = 0;
+	#lightMode = 0;
 	#moving = true;
 	#time = 6;
-	#last = 0;
+	#lastFrame = 0;
 	#age = 0;
 	#request = 0;
-	#seen = false;
-	#scale = Math.min(2, devicePixelRatio || 1);
-	#slow = 0;
-	#stop: (() => void)[] = [];
+	#onScreen = false;
+	#pixelRatio = pixelRatio();
+	#slowness = 0; // near 1 once most frames came late
+	#cleanups: (() => void)[] = [];
 
-	/** The picture is as large as the element `at` and lies where it lies; `glow` is the light behind it. */
-	static create(canvas: HTMLCanvasElement, pose: Pose, at: () => HTMLElement | undefined, glow: number) {
+	/** The picture is as large as the element `area` and lies where it lies; `glow` is the light behind it. */
+	static create(canvas: HTMLCanvasElement, pose: Pose, area: () => HTMLElement | undefined, glow: number) {
 		const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true });
-		return gl ? new ClothScene(gl, canvas, pose, at, glow) : null;
+		return gl ? new ClothScene(gl, canvas, pose, area, glow) : null;
 	}
 
-	private constructor(gl: WebGL2RenderingContext, canvas: HTMLCanvasElement, pose: Pose, at: () => HTMLElement | undefined, glow: number) {
+	private constructor(gl: WebGL2RenderingContext, canvas: HTMLCanvasElement, pose: Pose, area: () => HTMLElement | undefined, glow: number) {
 		this.#gl = gl;
 		this.#canvas = canvas;
 		this.#pose = pose;
-		this.#at = at;
-		this.#strength = glow;
-		this.#cloth = new Program(gl, CLOTH_VERTEX, CLOTH_FRAGMENT, ['aUv']);
-		this.#glow = new Program(gl, FULL_VERTEX, GLOW_FRAGMENT);
-		this.#ball = new Program(gl, BALL_VERTEX, BALL_FRAGMENT);
-		this.#none = gl.createVertexArray();
+		this.#area = area;
+		this.#glowStrength = glow;
+		this.#sheetProgram = new Program(gl, SHEET_VERTEX, SHEET_FRAGMENT, ['aUv']);
+		this.#glowProgram = new Program(gl, FULL_CANVAS_VERTEX, GLOW_FRAGMENT);
+		this.#ballProgram = new Program(gl, BALL_VERTEX, BALL_FRAGMENT);
+		this.#noMesh = gl.createVertexArray();
 
 		this.#mesh = gl.createVertexArray();
 		gl.bindVertexArray(this.#mesh);
-		const uv = new Float32Array((N + 1) * (N + 1) * 2);
-		for (let j = 0, k = 0; j <= N; j++) for (let i = 0; i <= N; i++, k += 2) uv.set([i / N, j / N], k);
-		const index = new Uint16Array(N * N * 6);
-		for (let j = 0, k = 0; j < N; j++)
-			for (let i = 0; i < N; i++, k += 6) {
-				const a = j * (N + 1) + i;
-				index.set([a, a + N + 1, a + 1, a + 1, a + N + 1, a + N + 2], k);
+		const rowLength = MESH_SQUARES + 1; // corners in a row
+		const uv = new Float32Array(rowLength * rowLength * 2);
+		for (let row = 0, k = 0; row < rowLength; row++) for (let i = 0; i < rowLength; i++, k += 2) uv.set([i / MESH_SQUARES, row / MESH_SQUARES], k);
+		// every square is two triangles, so six corners
+		const triangles = new Uint16Array(MESH_SQUARES * MESH_SQUARES * 6);
+		for (let row = 0, k = 0; row < MESH_SQUARES; row++)
+			for (let i = 0; i < MESH_SQUARES; i++, k += 6) {
+				const corner = row * rowLength + i;
+				triangles.set([corner, corner + rowLength, corner + 1, corner + 1, corner + rowLength, corner + rowLength + 1], k);
 			}
-		this.#count = index.length;
+		this.#meshCorners = triangles.length;
 		gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
 		gl.bufferData(gl.ARRAY_BUFFER, uv, gl.STATIC_DRAW);
 		gl.enableVertexAttribArray(0);
 		gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
-		gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW);
+		gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, triangles, gl.STATIC_DRAW);
 
-		const on = <K extends keyof WindowEventMap>(name: K, act: (e: WindowEventMap[K]) => void) => {
-			addEventListener(name, act, { passive: true });
-			this.#stop.push(() => removeEventListener(name, act));
+		const on = <K extends keyof WindowEventMap>(name: K, handler: (e: WindowEventMap[K]) => void) => {
+			addEventListener(name, handler, { passive: true });
+			this.#cleanups.push(() => removeEventListener(name, handler));
 		};
 		on('resize', this.wake);
-		on('pointermove', (e) => this.#seen && e.pointerType !== 'touch' && this.#point(e.clientX, e.clientY));
-		const leave = () => (this.#look = [0, 0]);
-		document.documentElement.addEventListener('pointerleave', leave);
-		this.#stop.push(() => document.documentElement.removeEventListener('pointerleave', leave));
-		on('pointerdown', (e) => this.#seen && this.#drop(e.clientX, e.clientY, 15));
+		on('pointermove', (e) => this.#onScreen && e.pointerType !== 'touch' && this.#movePointer(e.clientX, e.clientY));
+		const stopLeaning = () => (this.#leanGoal = [0, 0]);
+		document.documentElement.addEventListener('pointerleave', stopLeaning);
+		this.#cleanups.push(() => document.documentElement.removeEventListener('pointerleave', stopLeaning));
+		on('pointerdown', (e) => this.#onScreen && this.#startRipple(e.clientX, e.clientY, PRESS_DEPTH));
 		document.addEventListener('visibilitychange', this.wake);
-		const size = new ResizeObserver(this.wake);
-		size.observe(canvas);
-		const sight = new IntersectionObserver(([entry]) => {
-			this.#seen = entry.isIntersecting;
+		const resizes = new ResizeObserver(this.wake);
+		resizes.observe(canvas);
+		const visibility = new IntersectionObserver(([entry]) => {
+			this.#onScreen = entry.isIntersecting;
 			this.wake();
 		});
-		sight.observe(canvas);
-		this.#stop.push(() => (document.removeEventListener('visibilitychange', this.wake), size.disconnect(), sight.disconnect()));
+		visibility.observe(canvas);
+		this.#cleanups.push(() => (document.removeEventListener('visibilitychange', this.wake), resizes.disconnect(), visibility.disconnect()));
 		this.wake();
 	}
 
 	set theme(name: 'light' | 'dark') {
 		// At once: the circle of the new theme is the transition. On the way from one to the other the grain would slide.
-		this.#day = name === 'light' ? 1 : 0;
+		this.#lightMode = name === 'light' ? 1 : 0;
 		this.wake();
 	}
 
 	set moving(on: boolean) {
 		this.#moving = on;
-		if (!on) this.#drops.fill(0);
+		if (!on) this.#ripples.fill(0);
 		this.wake();
 	}
 
@@ -139,181 +170,194 @@ export class ClothScene {
 		if (!this.#request) this.#request = requestAnimationFrame(this.#frame);
 	};
 
-	#point(x: number, y: number) {
+	#movePointer(x: number, y: number) {
+		const distance = Math.hypot(x - this.#lastPointer.x, y - this.#lastPointer.y);
+		const jumped = distance >= POINTER_JUMP;
 		if (this.#pose === 'ring') {
-			const b = this.#at()?.getBoundingClientRect();
-			if (!b) return;
+			const area = this.#area()?.getBoundingClientRect();
+			if (!area) return;
 			// the further away the pointer, the less another step of it matters
-			this.#look = [(x - b.left) / b.width - 0.5, (y - b.top) / b.height - 0.5].map((d) => d / Math.hypot(1, d * 1.4));
-			const step = Math.hypot(x - this.#from.x, y - this.#from.y);
-			this.#from = { x, y };
-			const over = Math.hypot(x - b.left - b.width / 2, y - b.top - b.height / 2) < b.width * 0.52;
-			if (over && step < 500) this.#stirred = Math.min(1, this.#stirred + step / 420);
+			this.#leanGoal = [(x - area.left) / area.width - 0.5, (y - area.top) / area.height - 0.5].map((d) => d / Math.hypot(1, d * 1.4));
+			this.#lastPointer = { x, y };
+			const overRing = Math.hypot(x - area.left - area.width / 2, y - area.top - area.height / 2) < area.width * 0.52;
+			if (overRing && !jumped) this.#stirred = Math.min(1, this.#stirred + distance / FULLY_STIRRED);
 			return;
 		}
-		const far = Math.hypot(x - this.#from.x, y - this.#from.y);
-		if (far < 70) return;
-		this.#from = { x, y };
-		if (far < 500) this.#drop(x, y, Math.min(11, far * 0.09));
+		if (distance < RIPPLE_EVERY) return;
+		this.#lastPointer = { x, y };
+		if (!jumped) this.#startRipple(x, y, Math.min(DEEPEST_STROKE, distance * DEPTH_PER_PIXEL));
 	}
 
-	#drop(x: number, y: number, deep: number) {
+	#startRipple(x: number, y: number, depth: number) {
 		if (!this.#moving || this.#pose === 'ring') return; // a solid thing does not ripple
-		const b = this.#canvas.getBoundingClientRect();
-		this.#drops.set([x - b.left, y - b.top, 0, deep], this.#next * 4);
-		this.#next = (this.#next + 1) % 6;
+		const canvas = this.#canvas.getBoundingClientRect();
+		this.#ripples.set([x - canvas.left, y - canvas.top, 0, depth], this.#nextRipple * 4);
+		this.#nextRipple = (this.#nextRipple + 1) % MAX_RIPPLES;
 	}
 
 	#frame = (now: number) => {
 		this.#request = 0;
-		if (document.hidden || !this.#seen) {
-			this.#last = 0;
+		if (document.hidden || !this.#onScreen) {
+			this.#lastFrame = 0;
 			return;
 		}
-		const gap = this.#last ? (now - this.#last) / 1000 : 1 / 60;
-		const dt = Math.min(0.05, gap);
-		this.#last = now;
+		const gap = this.#lastFrame ? (now - this.#lastFrame) / 1000 : 1 / 60;
+		const dt = Math.min(MAX_STEP, gap);
+		this.#lastFrame = now;
 		this.#age += Math.min(gap, 0.4); // by the clock, also where frames are rare
 		if (this.#moving) {
 			this.#time += dt;
-			if (this.#pose === 'cloth') this.#roll(dt);
+			if (this.#pose === 'cloth') this.#rollBalls(dt);
 			// a slow machine gets a coarser picture rather than a jerky one
-			this.#slow = mix(this.#slow, gap > 0.024 && gap < 0.2 ? 1 : 0, 0.03);
-			if (this.#slow > 0.75 && this.#scale > 1) {
-				this.#scale = Math.max(1, this.#scale * 0.8);
-				this.#slow = 0;
+			this.#slowness = mix(this.#slowness, gap > SLOW_FRAME && gap < 0.2 ? 1 : 0, 0.03);
+			if (this.#slowness > 0.75 && this.#pixelRatio > 1) {
+				this.#pixelRatio = Math.max(1, this.#pixelRatio * 0.8);
+				this.#slowness = 0;
 			}
 		}
-		for (let k = 0; k < 6; k++) {
-			this.#drops[k * 4 + 2] += dt;
-			if (this.#drops[k * 4 + 2] > 4) this.#drops[k * 4 + 3] = 0;
+		for (let k = 0; k < this.#ripples.length; k += 4) {
+			this.#ripples[k + 2] += dt;
+			if (this.#ripples[k + 2] > RIPPLE_SECONDS) this.#ripples[k + 3] = 0;
 		}
-		const near = (rate: number) => (this.#moving ? 1 - Math.exp(-dt * rate) : 1);
-		for (const k of [0, 1]) {
-			this.#turn[k] = mix(this.#turn[k], this.#moving ? this.#look[k] : 0, near(4));
-			this.#lean[k] = mix(this.#lean[k], this.#turn[k], near(4));
+		const step = (rate: number) => (this.#moving ? catchUp(dt, rate) : 1);
+		for (const axis of [0, 1]) {
+			this.#leanHalfway[axis] = mix(this.#leanHalfway[axis], this.#moving ? this.#leanGoal[axis] : 0, step(4));
+			this.#lean[axis] = mix(this.#lean[axis], this.#leanHalfway[axis], step(4));
 		}
 		this.#stirred *= Math.exp(-dt * 1.5);
-		this.#wobble = mix(this.#wobble, this.#moving ? this.#stirred : 0, near(4));
-		if (this.#pose === 'hills') this.#raise(near(5));
+		this.#wobble = mix(this.#wobble, this.#moving ? this.#stirred : 0, step(4));
+		if (this.#pose === 'hills') this.#moveHills(step(5));
 		this.#draw();
 		if (this.#moving && (this.#pose !== 'air' || this.#age < 1.5)) this.#request = requestAnimationFrame(this.#frame);
-		else this.#last = 0;
+		else this.#lastFrame = 0;
 	};
 
-	/** Lets the hills grow, sink and move to where they belong. */
-	#raise(k: number) {
-		const n = Math.min(6, this.hills.length);
-		for (let i = 0; i < 6; i++) {
-			const [at, on] = [i * 4, i < n];
-			const narrow = Math.min(1, 2.6 / n);
-			const goal = [((i + 0.5) / n - 0.5) * 0.96 * (n > 2 ? 0.86 : 1), n > 2 ? (i % 2 ? 0.07 : -0.1) : -0.05, on ? 0.27 * narrow ** 0.4 + 0.09 * this.hills[i] : 0, 0.0135 * narrow];
-			const fresh = this.#hills[at + 2] < 0.001; // a new hill grows where it stands
-			for (let j = 0; j < 4; j++) if (on || j === 2) this.#hills[at + j] = mix(this.#hills[at + j], goal[j], fresh && j !== 2 ? 1 : k);
+	/** Lets the hills grow, sink and move to where they belong, by a share of the way. */
+	#moveHills(share: number) {
+		const count = Math.min(MAX_HILLS, this.hills.length);
+		const narrow = Math.min(1, 2.6 / count); // from three on, every further hill makes them smaller
+		for (let i = 0; i < MAX_HILLS; i++) {
+			const [first, exists] = [i * 4, i < count];
+			// side by side, more than two of them in a zigzag
+			const inZigzag = count > 2;
+			const x = ((i + 0.5) / count - 0.5) * 0.96 * (inZigzag ? 0.86 : 1);
+			const y = inZigzag ? (i % 2 ? 0.07 : -0.1) : -0.05;
+			const height = exists ? 0.27 * narrow ** 0.4 + 0.09 * this.hills[i] : 0; // higher while it is pointed at
+			const goal = [x, y, height, 0.0135 * narrow];
+			const isNew = this.#currentHills[first + 2] < 0.001; // a new hill grows where it stands
+			goal.forEach((value, j) => {
+				const isHeight = j === 2;
+				if (exists || isHeight) this.#currentHills[first + j] = mix(this.#currentHills[first + j], value, isNew && !isHeight ? 1 : share);
+			});
 		}
 	}
 
 	/** Downhill along the cloth, off the rim and off one another. */
-	#roll(dt: number) {
-		const t = this.#time;
-		for (const a of this.#rollers) {
-			const e = 0.004;
-			a.u -= ((height(a.x + e, a.y, t) - height(a.x - e, a.y, t)) / (2 * e)) * 0.55 * dt;
-			a.v -= ((height(a.x, a.y + e, t) - height(a.x, a.y - e, t)) / (2 * e)) * 0.55 * dt;
-			const rim = (x: number) => (Math.abs(x) > 0.4 ? -Math.sign(x) * (Math.abs(x) - 0.4) * 22 * dt : 0);
-			a.u += rim(a.x);
-			a.v += rim(a.y);
-			for (const b of this.#rollers) {
-				const [dx, dy] = [a.x - b.x, a.y - b.y];
-				const far = Math.hypot(dx, dy);
-				const room = 0.0165 * (a.r + b.r);
-				if (a === b || far >= room || far === 0) continue;
-				a.u += (dx / far) * (room - far) * 40 * dt;
-				a.v += (dy / far) * (room - far) * 40 * dt;
+	#rollBalls(dt: number) {
+		for (const ball of this.#balls) {
+			const [slopeX, slopeY] = clothSlope(ball.x, ball.y, this.#time);
+			const rimPush = (x: number) => (Math.abs(x) > RIM_START ? -Math.sign(x) * (Math.abs(x) - RIM_START) * RIM_PUSH : 0);
+			ball.speedX += (rimPush(ball.x) - slopeX * GRAVITY) * dt;
+			ball.speedY += (rimPush(ball.y) - slopeY * GRAVITY) * dt;
+			for (const other of this.#balls) {
+				const [dx, dy] = [ball.x - other.x, ball.y - other.y];
+				const distance = Math.hypot(dx, dy);
+				const room = BALL_ROOM * (ball.size + other.size);
+				if (ball === other || distance >= room || distance === 0) continue;
+				ball.speedX += (dx / distance) * (room - distance) * BALL_PUSH * dt;
+				ball.speedY += (dy / distance) * (room - distance) * BALL_PUSH * dt;
 			}
-			const slow = Math.exp(-dt * 0.55);
-			a.x = Math.max(-0.49, Math.min(0.49, a.x + (a.u *= slow) * dt));
-			a.y = Math.max(-0.49, Math.min(0.49, a.y + (a.v *= slow) * dt));
+			const slowing = Math.exp(-dt * FRICTION);
+			ball.x = clamp(ball.x + (ball.speedX *= slowing) * dt, -FARTHEST, FARTHEST);
+			ball.y = clamp(ball.y + (ball.speedY *= slowing) * dt, -FARTHEST, FARTHEST);
 		}
 	}
 
-	#sway(x: number, y: number) {
-		let d = 0;
-		for (let k = 0; k < 24; k += 4) {
-			const [dx, dy, old, deep] = this.#drops.subarray(k, k + 4);
-			const far = Math.hypot(x - dx, y - dy) - old * 380;
-			d += deep * Math.exp(-old * 1.7) * Math.exp((-far * far) / 9000) * Math.cos(far / 42);
+	/** How high the ripples lift the cloth at a place, in pixels. As `ripple` in the shader. */
+	#rippleHeight(x: number, y: number) {
+		let height = 0;
+		for (let k = 0; k < this.#ripples.length; k += 4) {
+			const [startX, startY, age, depth] = this.#ripples.subarray(k, k + 4);
+			const toRing = Math.hypot(x - startX, y - startY) - age * RIPPLE_SPEED;
+			height += depth * Math.exp(-age * RIPPLE_DECAY) * Math.exp((-toRing * toRing) / RIPPLE_WIDTH) * Math.cos(toRing / RIPPLE_WAVELENGTH);
 		}
-		return d;
+		return height;
 	}
 
 	#draw() {
 		const gl = this.#gl;
-		const [W, H] = [this.#canvas.clientWidth, this.#canvas.clientHeight];
-		const [w, h] = [Math.round(W * this.#scale), Math.round(H * this.#scale)];
-		if (!w || !h) return;
-		if (this.#canvas.width !== w || this.#canvas.height !== h) {
-			this.#canvas.width = w;
-			this.#canvas.height = h;
+		const [width, height] = [this.#canvas.clientWidth, this.#canvas.clientHeight];
+		const [dotsAcross, dotsDown] = [Math.round(width * this.#pixelRatio), Math.round(height * this.#pixelRatio)];
+		if (!dotsAcross || !dotsDown) return;
+		if (this.#canvas.width !== dotsAcross || this.#canvas.height !== dotsDown) {
+			this.#canvas.width = dotsAcross;
+			this.#canvas.height = dotsDown;
 		}
-		const frame = this.#canvas.getBoundingClientRect();
-		const b = this.#at()?.getBoundingClientRect() ?? frame;
-		const box = { x: b.left - frame.left + b.width / 2, y: b.top - frame.top + b.height / 2, w: b.width, h: b.height };
+		const canvas = this.#canvas.getBoundingClientRect();
+		const areaRect = this.#area()?.getBoundingClientRect() ?? canvas;
+		const [areaWidth, areaHeight] = [areaRect.width, areaRect.height];
+		const [middleX, middleY] = [areaRect.left - canvas.left + areaWidth / 2, areaRect.top - canvas.top + areaHeight / 2];
 		const pose = this.#pose;
-		const entered = this.#moving ? smooth(0, 0.8, this.#age) : 1;
+		const shown = this.#moving ? easeInOut(clamp(this.#age / FADE_IN_SECONDS)) : 1;
 		// A sheet is always drawn solid and its finished picture fades in. Were the sheet itself half
 		// clear, its far side would show through the near one.
-		if (pose !== 'air') this.#canvas.style.opacity = entered < 1 ? String(entered) : '';
+		if (pose !== 'air') this.#canvas.style.opacity = shown < 1 ? String(shown) : '';
 
-		gl.viewport(0, 0, w, h);
+		gl.viewport(0, 0, dotsAcross, dotsDown);
 		gl.clearColor(0, 0, 0, 0);
 		gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 		gl.enable(gl.BLEND);
 		gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 		gl.disable(gl.DEPTH_TEST);
-		const all = { uDot: this.#scale, uDay: this.#day, uRes: [W, H] };
+		const shared = { uPixelRatio: this.#pixelRatio, uLightMode: this.#lightMode, uSize: [width, height] };
 
-		gl.bindVertexArray(this.#none);
-		const wide = pose === 'air' ? [box.w * 0.62, box.h * 0.8] : [box.w * 0.72, box.w * 0.5];
-		this.#glow.set({ ...all, uAt: [box.x, box.y], uWide: wide, uStrength: this.#strength * (pose === 'air' ? entered : 1), uFloor: pose === 'air' ? 0 : 1 });
+		gl.bindVertexArray(this.#noMesh);
+		const spread = pose === 'air' ? [areaWidth * 0.62, areaHeight * 0.8] : [areaWidth * 0.72, areaWidth * 0.5];
+		this.#glowProgram.set({ ...shared, uMiddle: [middleX, middleY], uSpread: spread, uStrength: this.#glowStrength * (pose === 'air' ? shown : 1), uShade: pose === 'air' ? 0 : 1 });
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
 
 		if (pose === 'air') return;
 
 		gl.enable(gl.DEPTH_TEST);
 		gl.bindVertexArray(this.#mesh);
-		this.#cloth.set({
-			...all, uPose: [POSES[pose]], uBox: [box.x, box.y, box.w, box.h], uTime: this.#time, uLean: [this.#lean[0] * 0.5, this.#lean[1] * 0.36], uWobble: this.#wobble * 0.04,
-			uGrains: GRAINS[pose].map((k) => Math.round((k * box.w) / GRAIN)), 'uHills[0]': this.#hills, 'uDrops[0]': this.#drops
+		this.#sheetProgram.set({
+			...shared, uPose: [POSES[pose]], uArea: [middleX, middleY, areaWidth, areaHeight], uTime: this.#time, uLean: [this.#lean[0] * 0.5, this.#lean[1] * 0.36], uWobble: this.#wobble * 0.04,
+			uSpecks: SHEET_LENGTHS[pose].map((length) => Math.round((length * areaWidth) / SPECK_SIZE)), 'uHills[0]': this.#currentHills, 'uRipples[0]': this.#ripples
 		});
-		gl.drawElements(gl.TRIANGLES, this.#count, gl.UNSIGNED_SHORT, 0);
+		gl.drawElements(gl.TRIANGLES, this.#meshCorners, gl.UNSIGNED_SHORT, 0);
 
-		if (pose === 'cloth') {
-			gl.bindVertexArray(this.#none);
-			gl.depthMask(false);
-			const t = this.#time;
-			const size = box.w * 0.86;
-			for (const ball of this.#rollers) {
-				const e = 0.004;
-				const slope = [height(ball.x + e, ball.y, t) - height(ball.x - e, ball.y, t), height(ball.x, ball.y + e, t) - height(ball.x, ball.y - e, t)].map((v) => v / (2 * e));
-				const long = Math.hypot(slope[0], 1, slope[1]);
-				const r = ball.r * 0.0125;
-				// the ball lies on the cloth, so its middle is one radius away from it
-				const p = seen([ball.x - (slope[0] / long) * r, height(ball.x, ball.y, t) + r / long, ball.y - (slope[1] / long) * r], t).map((v) => v * size);
-				const d = this.#sway(box.x + p[0], box.y + p[1]);
-				const [X, Y, Z] = [box.x + p[0], box.y + p[1] - d * 0.75, p[2] + d];
-				const k = 1700 / (1700 - Z);
-				this.#ball.set({ ...all, uBall: [W / 2 + (X - W / 2) * k, H / 2 + (Y - H / 2) * k, r * size * k], uBallSize: r * size * k * this.#scale, uHot: ball.hot * 0.62, uDeep: -(Z + r * size * 0.6) / 4000 });
-				gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-			}
-			gl.depthMask(true);
-		}
+		if (pose === 'cloth') this.#drawBalls(shared, width, height, middleX, middleY, areaWidth * CLOTH_SCALE);
 		gl.disable(gl.DEPTH_TEST);
+	}
+
+	#drawBalls(shared: Values, width: number, height: number, middleX: number, middleY: number, clothSize: number) {
+		const gl = this.#gl;
+		const time = this.#time;
+		gl.bindVertexArray(this.#noMesh);
+		gl.depthMask(false);
+		for (const ball of this.#balls) {
+			const [slopeX, slopeY] = clothSlope(ball.x, ball.y, time);
+			const normalLength = Math.hypot(slopeX, 1, slopeY);
+			const radius = ball.size * BALL_RADIUS;
+			// the ball lies on the cloth, so its middle is one radius away from it
+			const middle = [ball.x - (slopeX / normalLength) * radius, clothHeight(ball.x, ball.y, time) + radius / normalLength, ball.y - (slopeY / normalLength) * radius];
+			const [right, down, near] = viewCloth(middle, time).map((v) => v * clothSize);
+			const lift = this.#rippleHeight(middleX + right, middleY + down);
+			const [x, y, z] = [middleX + right, middleY + down - lift * RIPPLE_RISE, near + lift];
+			const zoom = CAMERA_DISTANCE / (CAMERA_DISTANCE - z);
+			const pixels = radius * clothSize; // its radius before the perspective
+			this.#ballProgram.set({
+				...shared, uBall: [width / 2 + (x - width / 2) * zoom, height / 2 + (y - height / 2) * zoom, pixels * zoom], uRadius: pixels * zoom * this.#pixelRatio,
+				uGlowing: ball.glowing * 0.62, uDepth: -(z + pixels * 0.6) / DEPTH_RANGE
+			});
+			gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+		}
+		gl.depthMask(true);
 	}
 
 	destroy() {
 		cancelAnimationFrame(this.#request);
-		this.#stop.forEach((stop) => stop());
+		this.#cleanups.forEach((stop) => stop());
 		this.#gl.getExtension('WEBGL_lose_context')?.loseContext();
 	}
 }

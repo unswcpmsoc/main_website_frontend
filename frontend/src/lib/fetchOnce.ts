@@ -1,7 +1,7 @@
 const answers = new Map<string, Promise<unknown>>();
 
 /** The posts of a list that a page can show. One broken post does not take the others with it. */
-export function readable<T extends { tags: string[] }>(posts: unknown): T[] {
+export function validPosts<T extends { tags: string[] }>(posts: unknown): T[] {
 	if (!Array.isArray(posts)) throw new Error('not a list of posts');
 	return posts.filter((post) => post && Array.isArray(post.tags));
 }
