@@ -150,7 +150,7 @@ uniform vec2 uRes; uniform vec3 uBall; uniform float uDeep; out vec2 q;
 void main(){ vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; q = c * 3.; vec2 s = uBall.xy + q * uBall.z; gl_Position = vec4((s / uRes * 2. - 1.) * vec2(1., -1.), uDeep, 1.); }`;
 export const BALL_FRAGMENT = `#version 300 es
 precision highp float;
-in vec2 q; uniform float uHot, uBallSize; out vec4 o;
+in vec2 q; uniform float uHot, uBallSize, uAlpha; out vec4 o;
 ${COMMON}
 void main(){
 	float r = length(q), g = grain(), px = 1. / uBallSize;
@@ -159,5 +159,5 @@ void main(){
 	float a = smoothstep(1. + px, 1. - px, r);
 	float air = exp(-(r - 1.) * 1.9) * (.34 + .3 * uHot) * (1. + g * .8) * smoothstep(3., 1.6, r) * (1. - a) * mix(1., .55, uDay);
 	vec3 c = ramp(mix(mix(.40, .70, uHot), .50, uDay));
-	o = vec4(body * a + c * air, a + air);
+	o = vec4(body * a + c * air, a + air) * uAlpha;
 }`;

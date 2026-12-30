@@ -298,7 +298,7 @@ export class ClothScene {
 				const d = this.#sway(box.x + p[0], box.y + p[1]);
 				const [X, Y, Z] = [box.x + p[0], box.y + p[1] - d * 0.75, p[2] + d];
 				const k = 1700 / (1700 - Z);
-				this.#ball.set({ ...all, uBall: [W / 2 + (X - W / 2) * k, H / 2 + (Y - H / 2) * k, r * size * k * entered], uBallSize: r * size * k * this.#scale, uHot: ball.hot * 0.62, uDeep: -(Z + r * size * 0.6) / 4000 });
+				this.#ball.set({ ...all, uBall: [W / 2 + (X - W / 2) * k, H / 2 + (Y - H / 2) * k, r * size * k], uAlpha: entered, uBallSize: r * size * k * this.#scale, uHot: ball.hot * 0.62, uDeep: -(Z + r * size * 0.6) / 4000 });
 				gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 			}
 			gl.depthMask(true);
