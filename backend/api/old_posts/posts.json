@@ -68,8 +68,8 @@
     "tags": [
       "Computer Science"
     ],
-    "tile_image": "https://unswcpmsoc.com/blog-images/introduction-to-algorithms.png",
-    "blog_image": "https://unswcpmsoc.com/blog-images/introduction-to-algorithms.png"
+    "tile_image": "https://images.unsplash.com/photo-1763568258498-768e67bf818e?q=80&w=2070&auto=format&fit=crop",
+    "blog_image": "https://images.unsplash.com/photo-1763568258498-768e67bf818e?q=80&w=2070&auto=format&fit=crop"
   },
   {
     "slug": "interactive_tasks",
@@ -80,8 +80,8 @@
     "tags": [
       "Computer Science"
     ],
-    "tile_image": "https://images.unsplash.com/photo-1694878981888-7a526050b455?q=80&w=2070&auto=format&fit=crop",
-    "blog_image": "https://images.unsplash.com/photo-1694878981888-7a526050b455?q=80&w=2070&auto=format&fit=crop"
+    "tile_image": "https://images.unsplash.com/photo-1646978567314-32cfd5a8854e?q=80&w=2070&auto=format&fit=crop",
+    "blog_image": "https://images.unsplash.com/photo-1646978567314-32cfd5a8854e?q=80&w=2070&auto=format&fit=crop"
   },
   {
     "slug": "the_art_of_making_programming_problems",
