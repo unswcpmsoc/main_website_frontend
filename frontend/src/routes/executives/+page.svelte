@@ -44,7 +44,7 @@
     </div>
     {#each teams as { year, photo, alt, executive, directors, subcommittee } (year)}
         <section hidden={year !== shown}>
-            <img src={photo} {alt} width="1408" height="792" loading="lazy" />
+            <img src={photo} {alt} width="1600" height="900" loading="lazy" />
             <div>
                 <h2>{year}</h2>
                 {@render roles(executive)}
@@ -69,7 +69,7 @@
     dl div + div { margin-top: 0; }
     dt { font-size: .9375rem; line-height: 1.75rem; color: var(--ink-3); }
     dd { line-height: 1.75rem; color: var(--ink); }
-    img { width: 100%; height: auto; }
+    img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
     @media (min-width: 640px) { dl div { grid-template-columns: 160px 1fr; } }
     /* the photo stays beside the names while they scroll by */
     @media (min-width: 1024px) {
