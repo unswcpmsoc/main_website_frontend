@@ -96,7 +96,6 @@ export class FigureScene {
 	#pointer = [-999, -999];
 	#warm = 0;
 	#day = 0;
-	#dayGoal = 0;
 	#moving = true;
 	#seen = false;
 	#age = 0;
@@ -172,8 +171,7 @@ export class FigureScene {
 	}
 
 	set theme(name: 'light' | 'dark') {
-		this.#dayGoal = name === 'light' ? 1 : 0;
-		if (!this.#age || !this.#moving) this.#day = this.#dayGoal;
+		this.#day = name === 'light' ? 1 : 0; // at once: the circle of the new theme is the transition
 		this.wake();
 	}
 	set moving(on: boolean) {
@@ -226,7 +224,6 @@ export class FigureScene {
 			this.#pitch = this.#pitch * Math.exp(-dt * 0.7) + this.#speed[1] * dt * (this.#moving ? 1 : 0);
 			this.#speed = this.#speed.map((v) => v * Math.exp(-dt * 2.2));
 		}
-		this.#day += (this.#dayGoal - this.#day) * (this.#moving ? 1 - Math.exp(-dt * 9) : 1);
 		const [W, H] = [this.#canvas.clientWidth, this.#canvas.clientHeight];
 		const inside = this.#pointer[0] > 0 && this.#pointer[1] > 0 && this.#pointer[0] < W && this.#pointer[1] < H;
 		this.#warm += ((inside ? 1 : 0) - this.#warm) * (1 - Math.exp(-dt * 6));

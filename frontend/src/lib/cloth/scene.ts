@@ -64,7 +64,6 @@ export class ClothScene {
 	#stirred = 0;
 	#wobble = 0;
 	#day = 0;
-	#dayGoal = 0;
 	#moving = true;
 	#time = 6;
 	#last = 0;
@@ -133,8 +132,8 @@ export class ClothScene {
 	}
 
 	set theme(name: 'light' | 'dark') {
-		this.#dayGoal = name === 'light' ? 1 : 0;
-		if (!this.#age || !this.#moving) this.#day = this.#dayGoal;
+		// At once: the circle of the new theme is the transition. On the way from one to the other the grain would slide.
+		this.#day = name === 'light' ? 1 : 0;
 		this.wake();
 	}
 
@@ -198,7 +197,6 @@ export class ClothScene {
 			if (this.#drops[k * 4 + 2] > 4) this.#drops[k * 4 + 3] = 0;
 		}
 		const near = (rate: number) => (this.#moving ? 1 - Math.exp(-dt * rate) : 1);
-		this.#day = mix(this.#day, this.#dayGoal, near(9));
 		for (const k of [0, 1]) {
 			this.#turn[k] = mix(this.#turn[k], this.#moving ? this.#look[k] : 0, near(4));
 			this.#lean[k] = mix(this.#lean[k], this.#turn[k], near(4));
@@ -207,7 +205,7 @@ export class ClothScene {
 		this.#wobble = mix(this.#wobble, this.#moving ? this.#stirred : 0, near(4));
 		if (this.#pose === 'hills') this.#raise(near(5));
 		this.#draw();
-		if (this.#moving && (this.#pose !== 'air' || this.#age < 1.5 || Math.abs(this.#day - this.#dayGoal) > 0.002)) this.#request = requestAnimationFrame(this.#frame);
+		if (this.#moving && (this.#pose !== 'air' || this.#age < 1.5)) this.#request = requestAnimationFrame(this.#frame);
 		else this.#last = 0;
 	};
 
