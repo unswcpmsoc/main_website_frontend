@@ -126,6 +126,7 @@ export const SHEET_FRAGMENT = `#version 300 es
 precision highp float;
 in vec3 vNormal; in vec2 vUv; in float vHeight;
 uniform highp int uPose; uniform vec2 uSpecks; // how many specks of grain lie along and across it
+uniform float uLineWidth; // of the ruled lines, in dots of the screen
 out vec4 fragColour;
 ${GRAIN_AND_COLOUR}
 void main(){
@@ -139,9 +140,9 @@ void main(){
 	brightness = mix(brightness, mix(.16, .30, isHills) + brightness * mix(.84, .72, isHills), uLightMode); // on white the shadows stay open
 	// the ruled lines: how far away the nearest one is, in dots of the screen
 	vec2 square = vUv * mix(vec2(28.), vec2(72., 24.), isRing), squaresPerDot = max(fwidth(square), 1e-5), toLine = abs(fract(square + .5) - .5) / squaresPerDot;
-	float line = clamp(1.15 - min(toLine.x, toLine.y), 0., 1.) * clamp(1.5 - max(squaresPerDot.x, squaresPerDot.y) * 2.2, 0., 1.);
+	float line = clamp(.5 + uLineWidth * .5 - min(toLine.x, toLine.y), 0., 1.) * clamp(1.5 - max(squaresPerDot.x, squaresPerDot.y) * 2.2, 0., 1.);
 	vec2 toEdge = min(vUv, 1. - vUv) / max(fwidth(vUv), vec2(1e-5));
-	float edge = clamp(1.6 - min(toEdge.x, toEdge.y), 0., 1.) * (1. - isRing); // the ring has no edge
+	float edge = clamp(.5 + uLineWidth * .85 - min(toEdge.x, toEdge.y), 0., 1.) * (1. - isRing); // the ring has no edge
 	brightness = mix(brightness - .42 * max(brightness - .64, 0.), brightness, uLightMode); // at night the heights glow, but keep their colour
 	// how fast the light falls off here, and that it is neither at its height nor in the deep
 	float fallOff = length(vec2(dFdx(brightness), dFdy(brightness))) * uPixelRatio;

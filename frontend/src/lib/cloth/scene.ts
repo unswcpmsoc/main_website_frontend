@@ -9,8 +9,14 @@ import { CAMERA_DISTANCE, CLOTH_PITCH, CLOTH_SCALE, CLOTH_YAW, CLOTH_YAW_SPEED, 
 const MESH_SQUARES = 168; // each way
 // how long each sheet is, along and across, in widths of its picture; the specks of grain are counted by it
 const SHEET_LENGTHS = { cloth: [0.9, 0.9], hills: [0.8, 0.66], ring: [2.6, 1.3] };
+// The ruled lines: their width in pixels, and how wide a picture has to be for it. In a smaller one they are finer, but never
+// less than so much of it, or they would vanish
+const LINE_WIDTH = 0.65;
+const FULL_WIDTHS = { cloth: 720, hills: 640, ring: 560 };
+const FINEST_LINE = 0.55;
 const FADE_IN_SECONDS = 0.8;
 const SLOW_FRAME = 0.024; // seconds, or about 40 pictures a second
+const SHARPEN_AFTER = 2; // seconds without trouble
 
 /** `air` is the light alone, without a sheet. */
 export type Pose = keyof typeof POSES | 'air';
@@ -92,6 +98,8 @@ export class ClothScene {
 	#request = 0;
 	#onScreen = false;
 	#pixelRatio = pixelRatio();
+	#smoothTime = 0; // how long all has gone well, in seconds
+	#sharpenAfter = SHARPEN_AFTER;
 	#slowness = 0; // near 1 once most frames came late
 	#cleanups: (() => void)[] = [];
 
@@ -208,11 +216,19 @@ export class ClothScene {
 		if (this.#moving) {
 			this.#time += dt;
 			if (this.#pose === 'cloth') this.#rollBalls(dt);
-			// a slow machine gets a coarser picture rather than a jerky one
+			// A slow machine gets a coarser picture rather than a jerky one. It becomes sharp again once all goes well, as the
+			// page may only have been busy loading; every time that was too early, the next try waits twice as long
 			this.#slowness = mix(this.#slowness, gap > SLOW_FRAME && gap < 0.2 ? 1 : 0, 0.03);
 			if (this.#slowness > 0.75 && this.#pixelRatio > 1) {
 				this.#pixelRatio = Math.max(1, this.#pixelRatio * 0.8);
 				this.#slowness = 0;
+				this.#smoothTime = 0;
+				this.#sharpenAfter *= 2;
+			}
+			this.#smoothTime = this.#slowness < 0.1 ? this.#smoothTime + dt : 0;
+			if (this.#smoothTime > this.#sharpenAfter && this.#pixelRatio < pixelRatio()) {
+				this.#pixelRatio = pixelRatio();
+				this.#smoothTime = 0;
 			}
 		}
 		for (let k = 0; k < this.#ripples.length; k += 4) {
@@ -320,8 +336,9 @@ export class ClothScene {
 
 		gl.enable(gl.DEPTH_TEST);
 		gl.bindVertexArray(this.#mesh);
+		const fineness = clamp(areaWidth / FULL_WIDTHS[pose], FINEST_LINE, 1);
 		this.#sheetProgram.set({
-			...shared, uPose: [POSES[pose]], uArea: [middleX, middleY, areaWidth, areaHeight], uTime: this.#time, uLean: [this.#lean[0] * 0.5, this.#lean[1] * 0.36], uWobble: this.#wobble * 0.04,
+			...shared, uPose: [POSES[pose]], uArea: [middleX, middleY, areaWidth, areaHeight], uTime: this.#time, uLean: [this.#lean[0] * 0.5, this.#lean[1] * 0.36], uWobble: this.#wobble * 0.04, uLineWidth: LINE_WIDTH * fineness * this.#pixelRatio,
 			uSpecks: SHEET_LENGTHS[pose].map((length) => Math.round((length * areaWidth) / SPECK_SIZE)), 'uHills[0]': this.#currentHills, 'uRipples[0]': this.#ripples
 		});
 		gl.drawElements(gl.TRIANGLES, this.#meshCorners, gl.UNSIGNED_SHORT, 0);
