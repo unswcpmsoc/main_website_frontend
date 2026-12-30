@@ -1,5 +1,5 @@
-<script>
-    import MacGraphicError from '$lib/assets/error/MacGraphicError.jpg'
+<script lang="ts">
+    import SadMac from '$lib/ui/SadMac.svelte'
     import { onMount } from 'svelte';
 
     // Jokes taken from https://github.com/hotheadhacker/no-as-a-service/blob/main/reasons.json
@@ -25,15 +25,10 @@
     })
 </script>
 
-<div
-        class="w-full flex flex-col items-center justify-center text-center px-4 font-mono min-h-[70vh] gap-6"
->
-    <img src={MacGraphicError} alt="404 Error Graphic" class="max-w-30 select-none pointer-events-none"/>
-    <h1 class="text-8xl font-bold text-black leading-none tracking-tighter">
-        404
-    </h1>
+<svelte:head><title>404 | UNSW CPMSoc</title></svelte:head>
 
-    <p class="text-l text-gray-600 font-medium">
-        {randomReason}
-    </p>
+<div class="wrap flex min-h-[70svh] flex-col items-center justify-center text-center">
+    <SadMac />
+    <h1 class="display mt-8">404</h1>
+    <p class="lede mt-4">{randomReason}</p>
 </div>

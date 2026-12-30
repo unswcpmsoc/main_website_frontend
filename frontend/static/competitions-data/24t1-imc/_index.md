@@ -23,7 +23,7 @@ Advanced Division Winners
 
 Beginner Division Winners
 
-- 1st Place: Jonas Macken, William Liu, Amirul Haziq Juarimi (z5208799@ad.unsw)
+- 1st Place: Jonas Macken, William Liu, Amirul Haziq Juarimi
 - 2nd Place: Agus Sudarmawan, Danar Prakosa, Ista Triana (New\_Jeans)
 - 3rd Place: Xuanyu Liu, Markus Bian (noodles)
 - 4th Place: Oliver Xu, Adam Gottlieb, Chris Qiu (OliverAdamChris)

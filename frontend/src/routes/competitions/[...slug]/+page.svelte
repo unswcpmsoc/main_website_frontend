@@ -1,29 +1,26 @@
 <script lang="ts">
+    import PageHead from '$lib/ui/PageHead.svelte'
+    import Reading from '$lib/ui/Reading.svelte'
     import { marked } from 'marked'
     import { onMount } from 'svelte';
+    import type { Snapshot } from './$types';
     import DOMPurify from 'dompurify';
+    import { cleanLeaderboard } from '$lib/cleanHtml';
 
     let { data } = $props();
     let renderedContent = $state('');
     let leaderboardContainer: HTMLDivElement | undefined = $state();
 
-    // Coz of hydration issues
-    function stripScripts(html: string): string {
-        return html
-            .replace(/<script[\s\S]*?<\/script>/gi, '')
-            .replace(/\s+onclick="[^"]*"/gi, '');
-    }
-
     function renderMarkdown(markdown: string, basePath: string): string {
         const renderer = {
             heading(token: { text: string; depth: number }): string {
                 if (token.depth === 1) {
-                    return `<h1 class="text-5xl font-bold text-[#5b8ddb] tracking-tight mb-4">${token.text}</h1>`;
+                    return `<h2>${token.text}</h2>`;
                 }
                 if (token.depth === 2) {
-                    return `<h2 class="text-4xl font-bold text-[#5b8ddb] tracking-tight mt-4 mb-2">${token.text}</h2>`;
+                    return `<h2>${token.text}</h2>`;
                 }
-                return `<h3 class="text-2xl font-bold text-[#5b8ddb] tracking-tight mt-3 mb-2">${token.text}</h3>`;
+                return `<h3>${token.text}</h3>`;
             },
 
             link(token: { href: string; text: string }): string {
@@ -31,17 +28,22 @@
                 if (!href.startsWith('http') && !href.startsWith('https') && !href.startsWith('/')) {
                     href = `${basePath}/${href}`;
                 }
-                return `<a href="${href}" target="_blank" rel="noreferrer" class="text-[#7862e2] hover:underline">${token.text}</a>`;
+                return `<a href="${href}" target="_blank" rel="noreferrer">${token.text}</a>`;
             },
 
             paragraph(token: { text: string }): string {
-                return `<p class="text-xl leading-relaxed mb-4">${token.text}</p>`;
+                return `<p>${token.text}</p>`;
             }
         };
 
         marked.use({ renderer: renderer as any });
         return marked.parse(markdown) as string;
     }
+
+    // The switch for ineligible participants stays as it was for whoever comes back
+    let ineligibleShown = false;
+    let showIneligible: ((shown: boolean) => void) | undefined;
+    export const snapshot: Snapshot<boolean> = { capture: () => ineligibleShown, restore: (shown) => showIneligible?.(shown) };
 
     onMount(() => {
         if (data.type === 'markdown' && data.markdown) {
@@ -54,57 +56,51 @@
         }
 
         if (data.type === 'html' && leaderboardContainer) {
-            // Wire up the toggle button
-            const toggleBtn = leaderboardContainer.querySelector('button');
-            if (toggleBtn) {
-                toggleBtn.addEventListener('click', () => {
-                    const rows = leaderboardContainer!.getElementsByClassName('ineligible');
-                    for (let i = 0; i < rows.length; i++) {
-                        rows[i].classList.toggle('d-none');
+            // The button is a switch: on while the ineligible participants are listed too
+            const toggleButton = leaderboardContainer.querySelector('button');
+            const rows = [...leaderboardContainer.querySelectorAll<HTMLElement>('tr.ineligible')];
+            const notes = leaderboardContainer.querySelectorAll<HTMLElement>('p.ineligible'); // what the asterisk means
+            if (toggleButton && !rows.length) toggleButton.hidden = true; // nobody to show or hide
+            else if (toggleButton) {
+                showIneligible = (shown) => {
+                    ineligibleShown = shown;
+                    toggleButton.setAttribute('aria-checked', String(shown));
+                    for (const row of [...rows, ...notes]) {
+                        row.style.display = ''; // some files hide their rows this way
+                        row.classList.toggle('d-none', !shown);
                     }
-                });
-            }
-
-            // Horizontal scroll
-            const scrollContainer = document.getElementById('container');
-            if (scrollContainer) {
-                scrollContainer.addEventListener('wheel', (e: WheelEvent) => {
-                    if (e.deltaY !== 0) {
-                        e.preventDefault();
-                        scrollContainer.scrollLeft -= e.deltaY;
-                    }
-                });
+                };
+                toggleButton.type = 'button';
+                toggleButton.setAttribute('role', 'switch');
+                toggleButton.addEventListener('click', () => showIneligible?.(!ineligibleShown));
+                showIneligible(rows.some((row) => !row.classList.contains('d-none') && row.style.display !== 'none'));
             }
         }
     });
 </script>
 
+<PageHead title={data.title} />
+
+<Reading wide={data.type === 'html'}>
 {#if data.type === 'html'}
-    <div class="leaderboard-page max-w-[1200px] mx-auto py-6 px-10">
-        <h1 class="text-5xl font-bold text-[#5b8ddb] tracking-tight mb-6">
-            {data.title}
-        </h1>
+    <div class="leaderboard-page">
         {#if data.html}
             <div bind:this={leaderboardContainer}>
-                {@html stripScripts(data.html)}
+                {@html cleanLeaderboard(data.html)}
             </div>
         {:else}
-            <p class="text-xl text-gray-500">Leaderboard not found.</p>
+            <p class="">Leaderboard not found.</p>
         {/if}
     </div>
 {:else}
-    <div class="max-w-[1000px] mx-auto gap-4 flex flex-col py-6 px-10">
-        <h1 class="text-5xl font-bold text-[#5b8ddb] tracking-tight">
-            {data.title}
-        </h1>
+    <div>
 
         {#if renderedContent}
-            <div class="flex flex-col gap-4
-    [&>ul]:list-disc [&>ul]:list-outside [&>ul]:pl-5 [&>ul]:text-xl [&>ul]:leading-relaxed [&>ul]:ml-5 [&>ul]:space-y-1
-    [&>ol]:list-decimal [&>ol]:list-outside [&>ol]:pl-5 [&>ol]:text-xl [&>ol]:leading-relaxed [&>ol]:ml-5 [&>ol]:space-y-1 [&>ol>li]:pl-2">
+            <div class="text">
                 {@html renderedContent}
             </div>        {:else}
-            <p class="text-xl text-gray-500">Competition not found.</p>
+            <p class="">Competition not found.</p>
         {/if}
     </div>
 {/if}
+</Reading>

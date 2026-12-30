@@ -24,7 +24,7 @@ class CalendarSettingsAdmin(admin.ModelAdmin):
     readonly_fields = ("updated_at",)
 
     def has_add_permission(self, request):
-        return not CalendarSettings.objects.exists()
+        return super().has_add_permission(request) and not CalendarSettings.objects.exists()
 
     def has_delete_permission(self, request, obj=None):
         return False

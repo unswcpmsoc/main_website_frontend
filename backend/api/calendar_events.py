@@ -4,26 +4,34 @@ from __future__ import annotations
 
 import logging
 import re
+import time as clock
 import urllib.request
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone, tzinfo
+from collections.abc import Iterable
 from html import unescape
 from typing import Any
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 from dateutil.rrule import rrulestr
+from django.conf import settings
 from django.core.cache import cache
 from icalendar import Calendar
 
 logger = logging.getLogger(__name__)
 
 CACHE_KEY_PREFIX = "upcoming_events_v3"
-STALE_CACHE_KEY_PREFIX = "upcoming_events_v3_stale"
-CACHE_TTL_SECONDS = 6 * 60 * 60  # 6 hours
-DEFAULT_LIMIT = 6
-DEFAULT_TZ = ZoneInfo("Australia/Sydney")
-FETCH_TIMEOUT_SECONDS = 20
+LAST_KNOWN_CACHE_KEY_PREFIX = "upcoming_events_v3_stale"
+CACHE_TTL_SECONDS = 10 * 60
+MAX_EVENTS = 6
+SOCIETY_TIMEZONE = ZoneInfo("Australia/Sydney")
+FETCH_TIMEOUT_SECONDS = 10
+WAIT_AFTER_FAILURE_SECONDS = 5 * 60
+MAX_FEED_BYTES = 5 * 1024 * 1024
+MAX_PARSE_SECONDS = 5
+MAX_DESCRIPTION_LENGTH = 10_000
 
-_TAG_RE = re.compile(r"<[^>]+>")
+_TAG_RE = re.compile(r"<[^<>]+>")
 _WHITESPACE_RE = re.compile(r"\s+")
 
 _FREQ_LABELS = {
@@ -35,7 +43,7 @@ _FREQ_LABELS = {
 
 
 def _strip_html(value: str) -> str:
-    text = _TAG_RE.sub(" ", unescape(value or ""))
+    text = _TAG_RE.sub(" ", unescape((value or "")[:MAX_DESCRIPTION_LENGTH]))
     return _WHITESPACE_RE.sub(" ", text).strip()
 
 
@@ -46,7 +54,7 @@ def _as_aware_datetime(value: Any, is_end: bool = False) -> datetime | None:
 
     if isinstance(value, datetime):
         if value.tzinfo is None:
-            return value.replace(tzinfo=DEFAULT_TZ).astimezone(timezone.utc)
+            return value.replace(tzinfo=SOCIETY_TIMEZONE).astimezone(timezone.utc)
         return value.astimezone(timezone.utc)
 
     if isinstance(value, date):
@@ -54,15 +62,30 @@ def _as_aware_datetime(value: Any, is_end: bool = False) -> datetime | None:
         local_date = value
         if is_end:
             local_date = local_date - timedelta(days=1)
-            end_local = datetime.combine(local_date, time(23, 59, 59), tzinfo=DEFAULT_TZ)
+            end_local = datetime.combine(local_date, time(23, 59, 59), tzinfo=SOCIETY_TIMEZONE)
             return end_local.astimezone(timezone.utc)
-        start_local = datetime.combine(local_date, time.min, tzinfo=DEFAULT_TZ)
+        start_local = datetime.combine(local_date, time.min, tzinfo=SOCIETY_TIMEZONE)
         return start_local.astimezone(timezone.utc)
 
     return None
 
 
-def _to_iso_z(dt: datetime) -> str:
+def _wall_clock(value: date, tz: tzinfo) -> datetime:
+    """What a clock on the wall in tz shows at that moment, without a timezone."""
+    if not isinstance(value, datetime):
+        return datetime.combine(value, time.min)
+    return value.astimezone(tz).replace(tzinfo=None) if value.tzinfo else value
+
+
+def _excluded_dates(component) -> list[date]:
+    """The occurrences that were deleted from a series."""
+    exdates = component.get("exdate") or []
+    if not isinstance(exdates, list):
+        exdates = [exdates]
+    return [excluded.dt for line in exdates for excluded in line.dts]
+
+
+def _to_utc_text(dt: datetime) -> str:
     return dt.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
@@ -86,12 +109,13 @@ def _recurrence_label(component) -> str | None:
 
 
 def _instance_bounds(
-    component, now: datetime
+    component, now: datetime, replaced: Iterable[date] = ()
 ) -> tuple[datetime, datetime, str | None] | None:
     """
     Return (start, end, recurrence_label) for the next relevant occurrence.
 
-    For RRULE series: first occurrence that has not yet ended.
+    For RRULE series: first occurrence that has not yet ended and was not deleted.
+    ``replaced`` are the occurrences that the feed describes in an event of their own.
     For one-off events: the DTSTART/DTEND window if still upcoming/in progress.
     """
     start_raw = component.get("dtstart")
@@ -109,34 +133,42 @@ def _instance_bounds(
         duration_prop = component.get("duration")
         if duration_prop is not None:
             end = start + duration_prop.dt
+        elif not isinstance(start_raw.dt, datetime):  # whole days
+            end = _as_aware_datetime(start_raw.dt + timedelta(days=1), is_end=True)
         else:
             end = start + timedelta(hours=1)
 
     if end is None:
         return None
 
-    duration = end - start
     recurrence = _recurrence_label(component)
     rrule = component.get("rrule")
 
     if rrule:
         try:
-            rrule_str = rrule.to_ical().decode()
-            # Keep dtstart timezone; dateutil preserves it on generated occurrences.
-            rule = rrulestr(rrule_str, dtstart=start)
-            # Include an occurrence that is currently in progress.
-            next_start = rule.after(now - duration, inc=False)
-            if next_start is None:
+            # A calendar has no use for an event every second, and expanding one takes forever.
+            if _rrule_freq(component) not in _FREQ_LABELS or any(
+                part in rrule for part in ("BYHOUR", "BYMINUTE", "BYSECOND")
+            ) or any(int(n) < 1 for n in rrule.get("INTERVAL", [1])):
+                logger.warning("Skipped an event with an unusual RRULE")
                 return None
-            if next_start.tzinfo is None:
-                next_start = next_start.replace(tzinfo=start.tzinfo or DEFAULT_TZ)
-            next_start = next_start.astimezone(timezone.utc)
-            next_end = next_start + duration
-            if next_end < now:
-                return None
-            return next_start, next_end, recurrence
+            # Repeat by the clock on the wall, so that 6 pm stays 6 pm when daylight saving starts or ends.
+            tz = getattr(start_raw.dt, "tzinfo", None) or SOCIETY_TIMEZONE
+            rrule = rrule.copy()
+            until = rrule.pop("UNTIL", None)
+            rule = rrulestr(rrule.to_ical().decode(), dtstart=_wall_clock(start_raw.dt, tz))
+            if until:
+                rule = rule.replace(until=_wall_clock(until[0] if isinstance(until, list) else until, tz))
+            skipped = {_wall_clock(d, tz) for d in (*_excluded_dates(component), *replaced)}
+            length = _wall_clock(end, tz) - _wall_clock(start, tz)
+            # A day earlier than needed, as the clock may have changed. An occurrence in progress counts.
+            for wall in rule.xafter(_wall_clock(now, tz) - length - timedelta(days=1)):
+                next_end = (wall + length).replace(tzinfo=tz).astimezone(timezone.utc)
+                if wall not in skipped and next_end > now:
+                    return wall.replace(tzinfo=tz).astimezone(timezone.utc), next_end, recurrence
+            return None
         except Exception:
-            logger.exception("Failed to expand RRULE for %s", component.get("summary"))
+            logger.exception("Failed to expand RRULE for %r", str(component.get("summary")))
             return None
 
     if end < now:
@@ -144,8 +176,10 @@ def _instance_bounds(
     return start, end, None
 
 
-def _event_to_dict(component, now: datetime) -> dict[str, Any] | None:
-    bounds = _instance_bounds(component, now)
+def _event_to_dict(component, now: datetime, replaced: Iterable[date] = ()) -> dict[str, Any] | None:
+    if str(component.get("status", "")).upper() == "CANCELLED":
+        return None
+    bounds = _instance_bounds(component, now, replaced)
     if bounds is None:
         return None
 
@@ -164,8 +198,8 @@ def _event_to_dict(component, now: datetime) -> dict[str, Any] | None:
         "title": summary,
         "description": description,
         "location": location,
-        "start": _to_iso_z(start),
-        "end": _to_iso_z(end),
+        "start": _to_utc_text(start),
+        "end": _to_utc_text(end),
         "all_day": all_day,
         "recurrence": recurrence,
     }
@@ -198,8 +232,8 @@ def _ics_url() -> str:
 
 def _cache_keys() -> tuple[str, str]:
     # Include URL so changing the feed does not serve a stale list.
-    suffix = str(abs(hash(_ics_url())) % (10**8))
-    return f"{CACHE_KEY_PREFIX}:{suffix}", f"{STALE_CACHE_KEY_PREFIX}:{suffix}"
+    suffix = str(abs(hash(_ics_url())) % 10**8)  # at most 8 digits are plenty
+    return f"{CACHE_KEY_PREFIX}:{suffix}", f"{LAST_KNOWN_CACHE_KEY_PREFIX}:{suffix}"
 
 
 def calendar_subscribe_links() -> dict[str, str]:
@@ -210,29 +244,56 @@ def calendar_subscribe_links() -> dict[str, str]:
     }
 
 
+def check_feed_url(url: str) -> None:
+    """The server opens this address itself, so it must not lead into its own network."""
+    parts = urlsplit(url)
+    if parts.scheme != "https" or parts.hostname not in settings.CALENDAR_HOSTS or parts.port not in (None, 443):
+        raise ValueError(f"The calendar feed must be an https address on: {', '.join(settings.CALENDAR_HOSTS)}")
+
+
+class _CheckedRedirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        check_feed_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def _fetch_ics_bytes() -> bytes:
     ics_url = _ics_url()
     if not ics_url:
         raise ValueError("Calendar ICS URL is not configured (set it in Django admin → Calendar settings)")
+    check_feed_url(ics_url)
     request = urllib.request.Request(
         ics_url,
         headers={"User-Agent": "CPMSocWebsite/1.0 (upcoming-events)"},
     )
-    with urllib.request.urlopen(request, timeout=FETCH_TIMEOUT_SECONDS) as response:
-        return response.read()
+    opener = urllib.request.build_opener(_CheckedRedirects)
+    with opener.open(request, timeout=FETCH_TIMEOUT_SECONDS) as response:
+        feed = response.read(MAX_FEED_BYTES + 1)
+    if len(feed) > MAX_FEED_BYTES:
+        raise ValueError("The calendar feed is too large")
+    return feed
 
 
-def parse_upcoming_events(ics_bytes: bytes, *, limit: int = DEFAULT_LIMIT) -> list[dict[str, Any]]:
+def parse_upcoming_events(
+    ics_bytes: bytes, *, limit: int = MAX_EVENTS, now: datetime | None = None
+) -> list[dict[str, Any]]:
     calendar = Calendar.from_ical(ics_bytes)
-    now = datetime.now(timezone.utc)
+    stop_at = clock.monotonic() + MAX_PARSE_SECONDS
+    now = now or datetime.now(timezone.utc)
     events: list[dict[str, Any]] = []
 
-    for component in calendar.walk():
-        if component.name != "VEVENT":
-            continue
-        # Skip exception overrides that are not series masters; they are one-offs
-        # without RRULE and are handled as normal timed events above.
-        event = _event_to_dict(component, now)
+    # One occurrence of a series that was moved, changed or cancelled is an event of its own,
+    # with the UID of the series and the time that it replaces.
+    components = calendar.walk("VEVENT")
+    replaced: dict[str, list[date]] = {}
+    for component in components:
+        if (original := component.get("recurrence-id")) is not None:
+            replaced.setdefault(str(component.get("uid")), []).append(original.dt)
+
+    for component in components:
+        if clock.monotonic() > stop_at:
+            raise ValueError("The calendar feed takes too long to read")
+        event = _event_to_dict(component, now, replaced.get(str(component.get("uid")), ()))
         if event is None:
             continue
         events.append(event)
@@ -241,28 +302,37 @@ def parse_upcoming_events(ics_bytes: bytes, *, limit: int = DEFAULT_LIMIT) -> li
     return events[:limit]
 
 
-def get_upcoming_events(*, limit: int = DEFAULT_LIMIT) -> list[dict[str, Any]]:
-    cache_key, stale_key = _cache_keys()
+def _without_past(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    now = _to_utc_text(datetime.now(timezone.utc).replace(microsecond=0))
+    return [event for event in events if event["end"] > now]
+
+
+def get_upcoming_events() -> list[dict[str, Any]]:
+    cache_key, last_known_key = _cache_keys()
     cached = cache.get(cache_key)
     if cached is not None:
-        return cached
+        return _without_past(cached)
+
+    # Only one request at a time asks Google, and not again right after a failure.
+    # The others get the last known events.
+    retry_key = f"{cache_key}:retry"
+    if not cache.add(retry_key, True, WAIT_AFTER_FAILURE_SECONDS):
+        return _without_past(cache.get(last_known_key) or [])
 
     try:
         ics_bytes = _fetch_ics_bytes()
-        events = parse_upcoming_events(ics_bytes, limit=limit)
+        events = parse_upcoming_events(ics_bytes)
         cache.set(cache_key, events, CACHE_TTL_SECONDS)
-        cache.set(stale_key, events, None)
+        cache.set(last_known_key, events, None)
+        cache.delete(retry_key)
         return events
     except Exception:
         logger.exception("Failed to fetch or parse upcoming calendar events")
-        stale = cache.get(stale_key)
-        if stale is not None:
-            return stale
-        return []
+        return _without_past(cache.get(last_known_key) or [])
 
 
-def get_upcoming_events_payload(*, limit: int = DEFAULT_LIMIT) -> dict[str, Any]:
+def get_upcoming_events_payload() -> dict[str, Any]:
     return {
-        "events": get_upcoming_events(limit=limit),
+        "events": get_upcoming_events(),
         "subscribe": calendar_subscribe_links(),
     }

@@ -1,0 +1,98 @@
+[
+  {
+    "slug": "implementation_tips_for_competitive_programming",
+    "blog_name": "Implementation tips for competitive programming",
+    "date_published": "2021-06-04",
+    "author": "Angus Ritossa and Isaiah Iliffe",
+    "tldr_text": "It’s uncommon for code you write to work properly the first time you run it. And if you’re not careful, you can spend hours debugging and still be left with code that doesn’t work.",
+    "tags": [
+      "Computer Science"
+    ],
+    "tile_image": "https://images.unsplash.com/photo-1515879218367-8466d910aaa4?q=80&w=2070&auto=format&fit=crop",
+    "blog_image": "https://images.unsplash.com/photo-1515879218367-8466d910aaa4?q=80&w=2070&auto=format&fit=crop"
+  },
+  {
+    "slug": "sqrt_linked_lists",
+    "blog_name": "Sqrt linked lists",
+    "date_published": "2022-06-08",
+    "author": "Ryan Ong",
+    "tldr_text": "I present a (novel?) variation of a linked list, which allows for insertion, deletion and querying in worse case O(sqrt(n)).",
+    "tags": [
+      "Computer Science"
+    ],
+    "tile_image": "https://images.unsplash.com/photo-1488272690691-2636704d6000?q=80&w=2070&auto=format&fit=crop",
+    "blog_image": "https://images.unsplash.com/photo-1488272690691-2636704d6000?q=80&w=2070&auto=format&fit=crop"
+  },
+  {
+    "slug": "union_find_disjoint_set",
+    "blog_name": "Union-find Disjoint set",
+    "date_published": "2022-06-22",
+    "author": "David Zhou",
+    "tldr_text": "Union-find Disjoint set (UFDS) is an abstract data structure that simulates a collection of elements belongs to a collection of sets.",
+    "tags": [
+      "Computer Science"
+    ],
+    "tile_image": "https://unswcpmsoc.com/blog-images/union-find-combine.png",
+    "blog_image": "https://unswcpmsoc.com/blog-images/union-find-combine.png"
+  },
+  {
+    "slug": "introduction_to_dynamic_programming",
+    "blog_name": "Introduction to Dynamic Programming",
+    "date_published": "2022-06-26",
+    "author": "Arushi Mittal",
+    "tldr_text": "So you wanna see c some new programming, or some new epic pro-gamer moves to up your competitive programming skills. Well, look no further with this CPMsoc blog on dynamic programming!",
+    "tags": [
+      "Computer Science"
+    ],
+    "tile_image": "https://unswcpmsoc.com/blog-images/dynamic-programming-fibonacci.png",
+    "blog_image": "https://unswcpmsoc.com/blog-images/dynamic-programming-fibonacci.png"
+  },
+  {
+    "slug": "fracturing_search",
+    "blog_name": "Fracturing Search",
+    "date_published": "2022-07-16",
+    "author": "Ryan Ong",
+    "tldr_text": "Have you ever had that insatiable urge to find the kth smallest minimum spanning subtree of a weighted graph? (I know I have.) Well look no further! This post will explore fracturing search and its applications.",
+    "tags": [
+      "Computer Science"
+    ],
+    "tile_image": "https://upload.wikimedia.org/wikipedia/commons/6/62/Latitude_and_Longitude_of_the_Earth.svg",
+    "blog_image": "https://upload.wikimedia.org/wikipedia/commons/6/62/Latitude_and_Longitude_of_the_Earth.svg"
+  },
+  {
+    "slug": "tips_for_competitive_programming",
+    "blog_name": "Tips for Competitive Programming",
+    "date_published": "2022-07-22",
+    "author": "Ryan Ong",
+    "tldr_text": "Competitive programming is by no means easy, I struggled with it for a long time. In this post I want to provide some helpful tips, which will hopefully be helpful to you at any stage in your competitive programming journey.",
+    "tags": [
+      "Computer Science"
+    ],
+    "tile_image": "https://images.unsplash.com/photo-1763568258498-768e67bf818e?q=80&w=2070&auto=format&fit=crop",
+    "blog_image": "https://images.unsplash.com/photo-1763568258498-768e67bf818e?q=80&w=2070&auto=format&fit=crop"
+  },
+  {
+    "slug": "interactive_tasks",
+    "blog_name": "Interactive Tasks",
+    "date_published": "2022-07-28",
+    "author": "Angus Ritossa",
+    "tldr_text": "Interactive tasks are tasks where your code interacts with another program, often called a grader, rather than simply reading input and printing output. Due to this novel format, people are often scared off and avoid attempting these problems. My goal in this blog is to remove your fear towards interactive tasks.",
+    "tags": [
+      "Computer Science"
+    ],
+    "tile_image": "https://images.unsplash.com/photo-1646978567314-32cfd5a8854e?q=80&w=2070&auto=format&fit=crop",
+    "blog_image": "https://images.unsplash.com/photo-1646978567314-32cfd5a8854e?q=80&w=2070&auto=format&fit=crop"
+  },
+  {
+    "slug": "the_art_of_making_programming_problems",
+    "blog_name": "The Art of Making Programming Problems",
+    "date_published": "2022-08-08",
+    "author": "Isaiah Iliffe",
+    "tldr_text": "Hello! Today we’ll explore the wonderful world of creating problems for programming contests. This article could be used as a sort of guide if you’re interested in writing problems yourself, but it’s intended for anyone interested in the process or philosophy behind making problems.",
+    "tags": [
+      "Computer Science"
+    ],
+    "tile_image": "https://unswcpmsoc.com/blog-images/making-problems-contest.webp",
+    "blog_image": "https://unswcpmsoc.com/blog-images/making-problems-contest.webp"
+  }
+]

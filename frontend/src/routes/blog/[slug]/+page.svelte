@@ -1,65 +1,43 @@
 <script lang="ts">
     import { page } from '$app/state';
-    import axios from 'axios';
-    import { Link, EnvelopeSimpleOpen, FacebookLogo } from 'phosphor-svelte';
+    import { Check, Link, EnvelopeSimpleOpen, FacebookLogo } from 'phosphor-svelte';
     import ErrorPage from '../../../routes/+error.svelte';
+    import TopicBar from '$lib/ui/TopicBar.svelte';
+    import PostCard, { formatDate, isDiagram, type BlogPost } from '$lib/ui/PostCard.svelte';
+    import { similarPosts } from '$lib/similarPosts';
+    import { fetchOnce, validPosts } from '$lib/fetchOnce';
     import { Marked } from 'marked';
     import katex from 'katex';
-    import DOMPurify from 'dompurify';
+    import { cleanArticle } from '$lib/cleanHtml';
     import 'katex/dist/katex.min.css';
-    import { env } from '$env/dynamic/public';
+    import { PUBLIC_API_BASE_URL } from '$app/env/public';
 
-    const API_BASE = env.PUBLIC_API_BASE_URL
+    const API_BASE = PUBLIC_API_BASE_URL
+    const SHOW_COPIED_MS = 2000
 
-    interface BlogPostDetail {
-        id: number;
-        slug: string;
-        blog_name: string;
-        date_published: string;
-        author: string;
-        tldr_text: string;
-        tags: string[];
-        tile_image: string;
-        blog_image: string;
+    interface BlogPostDetail extends BlogPost {
         text: string;
     }
 
-    interface NextPost {
-        slug: string;
-        blog_name: string;
-        blog_image: string;
-    }
-
     let post = $state<BlogPostDetail | null>(null);
-    let nextPost = $state<NextPost | null>(null);
+    let similar = $state<BlogPost[]>([]);
     let isLoading = $state(true);
     let error = $state<string | null>(null);
+    let notFound = $state(false); // there is no such article, as opposed to no connection
+    let copied = $state(false);
+    let copiedTimer: ReturnType<typeof setTimeout>;
 
-    // This is a repeat of /blog but will refactor later. For now its alright as not too many different options to keep
-    // track of
-    function getTagColor(tag: string) {
-        if (tag === 'Mathematics') return 'bg-[#ef4444] text-white';
-        if (tag === 'Computer Science') return 'bg-[#5b63f5] text-white';
-        return 'bg-gray-200 text-gray-800';
-    }
+    const articleMarkdown = new Marked();
 
-    function formatDate(dateStr: string) {
-        if (!dateStr) return '';
-        const [y, m, d] = dateStr.split('-');
-        return `${d}/${m}/${y}`;
-    }
-
-    const localMarkedInstance = new Marked();
-
-    localMarkedInstance.use({
+    articleMarkdown.use({
         extensions: [{
             name: 'inlineMath',
             level: 'inline',
             start(src) { return src.indexOf('$'); },
             tokenizer(src) {
-                const match = /^(\$)(?!\$)([^\$]+?)\1/.exec(src);
+                const match = /^\$(?![$\s])([^$]*[^$\s])\$(?!\d)/.exec(src); // "$50 and $20" is money
                 if (match) {
-                    return { type: 'inlineMath', raw: match[0], text: match[2] };
+                    return { type: 'inlineMath', raw: match[0], text: match[1] };
                 }
             },
             renderer(token) {
@@ -75,7 +53,7 @@
                 level: 'block',
                 start(src) { return src.indexOf('$$'); },
                 tokenizer(src) {
-                    const match = /^(\$\$)([^\$]+?)\1/.exec(src);
+                    const match = /^(\$\$)([^$]+?)\1/.exec(src);
                     if (match) {
                         return { type: 'blockMath', raw: match[0], text: match[2] };
                     }
@@ -92,171 +70,112 @@
 
     function renderContent(markdown: string) {
         if (!markdown) return '';
-        const rawHtml = localMarkedInstance.parse(markdown) as string;
+        const rawHtml = articleMarkdown.parse(markdown) as string;
 
-        return DOMPurify.sanitize(rawHtml, {
-            ADD_ATTR: ['style', 'target'],
-            ADD_TAGS: ['iframe', 'math', 'semantics', 'mrow', 'mi', 'mo', 'mn', 'annotation', 'svg', 'path']
-        });
+        return cleanArticle(rawHtml);
     }
 
     $effect(() => {
         const slug = page.params.slug;
-        fetchData(slug);
+        if (slug) fetchData(slug);
     });
 
     async function fetchData(slug: string) {
         isLoading = true;
         error = null;
+        notFound = false;
+        similar = [];
+        // Both start at once, but the article doesn't wait for the list of other posts, or need it
+        const allPosts = fetchOnce(`${API_BASE}/api/blog_items/shortened/`).then(validPosts<BlogPost>).catch(() => []);
         try {
-            // Parallel fetch for speed
-            const [postRes, nextRes] = await Promise.all([
-                axios.get(`${API_BASE}/api/blog_items/by_slug/${slug}/`),
-                axios.get(`${API_BASE}/api/blog_items/get_next_by_slug/${slug}/`)
-            ]);
+            const data = await fetchOnce<BlogPostDetail>(`${API_BASE}/api/blog_items/by_slug/${encodeURIComponent(slug)}/`);
+            if (slug !== page.params.slug) return;
+            post = data;
+            isLoading = false;
 
-            post = postRes.data;
-            nextPost = nextRes.data;
+            const posts = await allPosts;
+            if (slug === page.params.slug && Array.isArray(data.tags)) similar = similarPosts(data, posts);
         } catch (err) {
+            if (slug !== page.params.slug) return;
+            notFound = err instanceof Response && err.status === 404;
             error = "Unable to load article.";
-        } finally {
             isLoading = false;
         }
     }
 
-    function shareLinks(type: 'facebook' | 'copy' | 'email') {
+    function share(type: 'facebook' | 'copy' | 'email') {
         const url = window.location.href;
 
         switch (type) {
             case 'facebook':
-                window.open(`https://www.facebook.com/sharer.php?u=${encodeURIComponent(url)}`, '_blank');
+                window.open(`https://www.facebook.com/sharer.php?u=${encodeURIComponent(url)}`, '_blank', 'noopener,noreferrer');
                 break;
 
             case 'copy':
-                navigator.clipboard.writeText(url);
+                navigator.clipboard?.writeText(url).then(() => {
+                    copied = true;
+                    clearTimeout(copiedTimer);
+                    copiedTimer = setTimeout(() => (copied = false), SHOW_COPIED_MS);
+                }, () => {});
                 break;
 
-            case 'email':
+            case 'email': {
                 const subject = encodeURIComponent(post?.blog_name || "Error no subject title");
                 const body = encodeURIComponent(
                     `See this blog post by CPMSoc. ${url}\n\nAbstract of the article:\n ${post?.tldr_text || "No snippet text"}`
                 );
                 window.open(`mailto:?subject=${subject}&body=${body}`, '_blank');
                 break;
+            }
         }
     }
 </script>
 
-<div class="w-full min-h-screen font-instrument-sans text-black">
+<svelte:head><title>{notFound ? '404 | ' : post && !isLoading ? `${post.blog_name} | ` : ''}UNSW CPMSoc</title></svelte:head>
 
-    {#if isLoading}
-<!--        <div class="h-screen flex items-center justify-center font-mono text-gray-400">Loading...</div>-->
-    {:else if error || !post}
-        <div class="min-h-[70vh] flex items-center justify-center py-20">
-            <ErrorPage />
-        </div>
-    {:else}
-
-        <div class="max-w-[1200px] mx-auto px-10 pt-12">
-
-            <div class="flex gap-4 mb-6">
-                {#each post.tags as tag}
-                    <span class={`flex items-center justify-center px-4 py-1 text-sm font-mono tracking-wider ${getTagColor(tag)}`}>
-                        {tag}
-                    </span>
-                {/each}
-            </div>
-
-            <h1 class="text-4xl md:text-6xl font-extrabold text-black mb-5 leading-tight">
-                {post.blog_name}
-            </h1>
-
-            <div class="flex flex-col md:flex-row gap-8 items-start mb-8">
-
-                <div class="flex gap-4 items-center shrink-0">
-
-                    <button
-                            onclick={() => shareLinks('facebook')}
-                            class="p-2 border border-black hover:bg-black hover:cursor-pointer hover:text-white transition-colors"
-                            aria-label="Share on Facebook"
-                    >
-                        <FacebookLogo size={20} weight="fill" />
-                    </button>
-
-                    <button
-                            onclick={() => shareLinks('copy')}
-                            class="p-2 border border-black hover:bg-black hover:cursor-pointer hover:text-white transition-colors"
-                            aria-label="Copy Link"
-                    >
-                        <Link size={20} />
-                    </button>
-
-                    <button
-                            onclick={() => shareLinks('email')}
-                            class="p-2 border border-black hover:bg-black hover:cursor-pointer hover:text-white transition-colors"
-                            aria-label="Share via Email"
-                    >
-                        <EnvelopeSimpleOpen size={20} />
-                    </button>
-
-                </div>
-                <div class="font-mono text-gray-600 text-sm leading-relaxed italic border-l-4 border-gray-100 pl-4">
-                    {post.tldr_text}
+{#if isLoading}
+    <div class="min-h-[80svh]"></div>
+{:else if notFound}
+    <ErrorPage />
+{:else if error || !post}
+    <div class="wrap min-h-[60svh] pt-26"><p class="lede" role="alert">{error}</p></div>
+{:else}
+    <article class="wrap">
+        <header class="mx-auto max-w-[704px] pb-10 pt-16 md:pt-26">
+            <h1 class="title">{post.blog_name}</h1>
+            <p class="lede mt-5">{post.tldr_text}</p>
+            <div class="mt-6 flex flex-wrap items-center justify-between gap-4 text-[.9375rem] text-ink-3">
+                <p class="flex flex-wrap gap-x-4 gap-y-1"><span>{post.author}</span><span>{formatDate(post.date_published)}</span>{#each new Set(post.tags) as tag (tag)}<span class="inline-flex items-center gap-2"><TopicBar topic={tag} class="w-4" />{tag}</span>{/each}</p>
+                <div class="-mr-2 flex">
+                    <button type="button" class="icon" onclick={() => share('facebook')} aria-label="Share on Facebook"><FacebookLogo size={18} /></button>
+                    <button type="button" class="icon" onclick={() => share('copy')} aria-label="Copy Link">{#if copied}<Check size={18} />{:else}<Link size={18} />{/if}</button>
+                    <span class="sr-only" role="status">{copied ? 'Link copied' : ''}</span>
+                    <button type="button" class="icon" onclick={() => share('email')} aria-label="Share via Email"><EnvelopeSimpleOpen size={18} /></button>
                 </div>
             </div>
-        </div>
+        </header>
+        <img src={post.blog_image} alt="" class="mx-auto rounded-2xl {isDiagram(post.blog_image) ? 'max-h-[640px] max-w-[min(100%,960px)] bg-white p-4' : 'max-h-[560px] w-full max-w-[960px] object-cover'}" />
+        <div class="prose prose-lg article mx-auto mt-14 max-w-[704px]">{@html renderContent(post.text)}</div>
+    </article>
 
-        <div class="w-[85%] h-[400px] md:h-[600px] overflow-hidden mb-8 mx-auto">
-            <img
-                    src={post.blog_image}
-                    alt={post.blog_name}
-                    class="w-full h-full object-cover"
-            />
-        </div>
-
-        <div class="max-w-[1200px] mx-auto px-4 md:px-8 flex flex-col md:flex-row gap-12">
-
-            <div class="md:w-1/4 shrink-0">
-                <div class="flex flex-col justify-center">
-
-                    <p class="text-2xl font-bold leading-tight pb-4 text-center">
-                        {post.author}
-                    </p>
-
-                    <div class="border-y-1 border-black py-2 font-mono italic text-m text-center">
-                        {formatDate(post.date_published)}
-                    </div>
-
+    {#if similar.length}
+        <section class="wrap pt-24" aria-labelledby="another">
+            <div class="border-t border-(--hairline) pt-12">
+                <h2 id="another" class="text-[1.75rem] leading-tight tracking-[-.015em]">Read another article</h2>
+                <div class="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-3">
+                    {#each similar as other (other.id)}
+                        <PostCard post={other} heading="h3" small />
+                    {/each}
                 </div>
             </div>
-
-            <div class="md:w-3/4">
-                <article class="prose prose-lg prose-slate max-w-none prose-headings:font-bold prose-p:font-['Instrument_Sans'] prose-p:leading-loose">
-                    {@html renderContent(post.text)}
-                </article>
-            </div>
-        </div>
-
+        </section>
     {/if}
+{/if}
 
-    {#if nextPost}
-        <a href={`/blog/${nextPost.slug}`} class="group block relative w-full h-[275px] md:h-[350px] mt-12 overflow-hidden cursor-pointer">
-            <div class="absolute inset-0">
-                <img
-                        src={nextPost.blog_image}
-                        alt="Next Article"
-                        class="w-full h-full object-cover filter brightness-65 blur-sm group-hover:scale-108 scale-105 transition-all duration-400"
-                />
-            </div>
-
-            <div class="absolute inset-0 flex flex-col items-center justify-center text-white z-10 text-center px-4">
-                <p class="font-mono text-sm md:text-base mb-4 tracking-widest opacity-90">
-                    Read another article
-                </p>
-                <h2 class="text-4xl md:text-6xl font-bold">
-                    {nextPost.blog_name}
-                </h2>
-            </div>
-        </a>
-    {/if}
-</div>
+<style>
+    .article { --tw-prose-body: var(--ink-2); --tw-prose-headings: var(--ink); --tw-prose-links: var(--accent); --tw-prose-bold: var(--ink); --tw-prose-bullets: var(--ink-3); --tw-prose-counters: var(--ink-3); --tw-prose-code: var(--ink); --tw-prose-quotes: var(--ink); --tw-prose-captions: var(--ink-3); --tw-prose-hr: var(--hairline); --tw-prose-quote-borders: var(--hairline); --tw-prose-th-borders: var(--hairline); --tw-prose-td-borders: var(--hairline); --tw-prose-pre-bg: var(--raised); --tw-prose-pre-code: var(--ink); overflow-wrap: anywhere; contain: paint; /* nothing in a post can cover the rest of the page */ }
+    .article :global(:is(h1, h2, h3, h4)) { font-weight: 500; letter-spacing: -.015em; }
+    .article :global([id]) { scroll-margin-top: 112px; } /* a footnote stops below the bar at the top */
+    .article :global(.katex-display) { overflow-x: auto; overflow-y: hidden; }
+    :global([data-theme='dark']) .article :global(img) { background: #fff; border-radius: 12px; }
+</style>

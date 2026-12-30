@@ -17,7 +17,7 @@ Prize Winners:
 - Top Seven: Muhammad Afifurrahman (Furra)
 - Top Seven: Isaac Frankling (lhooded)
 - Top Seven: Ryan Shi (ranshi)
-- Random Prize: Raksha Narayan Rao (z5501370)
+- Random Prize: Raksha Narayan Rao
 - Random Prize: Yuexi Whatever (TiniMeow)
 - Random Prize: Zan Sormaz (BulgingBoris)
 

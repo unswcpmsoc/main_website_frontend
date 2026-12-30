@@ -12,6 +12,8 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 
 from pathlib import Path
 import os
+import secrets
+import warnings
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -20,13 +22,22 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
-SECRET_KEY = os.environ.get('SECRET_KEY', 'fallback_key')
+SECRET_KEY = os.environ.get('SECRET_KEY', '')
+
+# These have been in the public repository, so anybody could sign with them
+if SECRET_KEY in ('', 'fallback_key', 'this-is-a-super-duper-secret-key-wow'):
+    warnings.warn('SECRET_KEY is missing or public: using a random one, so logins end at every restart. Set your own in .env')
+    SECRET_KEY = secrets.token_urlsafe(50)
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DEBUG') == 'True'
 
 # Don't question it
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '*').split(',')
+
+# Outside of development the login cookies only travel over HTTPS
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
 
 # Application definition
 
@@ -96,7 +107,9 @@ DATABASES = {
 }
 
 
-# Password validation
+# Password validation, and a limit on wrong passwords
+AUTHENTICATION_BACKENDS = ['api.logins.LimitedModelBackend']
+
 # https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -127,13 +140,31 @@ USE_I18N = True
 USE_TZ = True
 
 # Local-memory cache is enough for a single-process Docker deploy;
-# upcoming events refresh lazily every 6 hours.
+# upcoming events refresh every 10 minutes.
 CACHES = {
     'default': {
         'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
         'LOCATION': 'cpmsoc-default',
-    }
+    },
+    # counts wrong passwords, see api/logins.py
+    'logins': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'cpmsoc-logins',
+        'OPTIONS': {'MAX_ENTRIES': 20000},
+    },
 }
+
+# Without this, errors are only shown while DEBUG is on
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {'console': {'class': 'logging.StreamHandler'}},
+    'root': {'handlers': ['console'], 'level': 'WARNING'},
+    'loggers': {'django': {'handlers': ['console'], 'level': 'INFO' if DEBUG else 'WARNING', 'propagate': False}},
+}
+
+# Where the calendar feed may come from, comma separated
+CALENDAR_HOSTS = os.environ.get('CALENDAR_HOSTS', 'calendar.google.com').split(',')
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.0/howto/static-files/

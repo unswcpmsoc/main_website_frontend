@@ -1,122 +1,168 @@
 @import '@fontsource/instrument-sans/400.css';
+@import '@fontsource/instrument-sans/400-italic.css';
 @import '@fontsource/instrument-sans/500.css';
 @import '@fontsource/instrument-sans/600.css';
-@import '@fontsource/instrument-sans/700.css';
 @import '@fontsource/space-mono/400.css';
-@import '@fontsource/space-mono/700.css';
 
-@import "tailwindcss";
-@plugin "tailwindcss-animate";
-@plugin "@tailwindcss/typography";
-@plugin "@tailwindcss/forms";
-@plugin "@tailwindcss/typography";
+@import 'tailwindcss';
+@plugin '@tailwindcss/typography';
 
-/* These are all from here: https://bits-ui.com/docs/components/navigation-menu */
-
+/* White and the blue of the society's logo, #2079a1. Everything else is a shade between them. */
 :root {
-    --background: hsl(0 0% 100%);
-    --foreground: hsl(0 0% 9%);
+    color-scheme: light;
+    --bg: #fbfdfe;
+    --surface: #ffffff;
+    --raised: #e8f1f5;
+    --ink: #0a1d27;
+    --ink-2: #3d535f;
+    --ink-3: #5a707c;
+    --hairline: rgb(10 29 39 / .12);
+    --accent: #1a6b90;
+    --floating-shadow: 0 1px 2px rgb(10 29 39 / .06), 0 12px 32px rgb(10 29 39 / .1);
+    --ease: cubic-bezier(.22, 1, .36, 1);
+}
+:root[data-theme='dark'] {
+    color-scheme: dark;
+    --bg: #071118;
+    --surface: #101e27;
+    --raised: #172a35;
+    --ink: #f4fafc;
+    --ink-2: #adbfc9;
+    --ink-3: #8398a4;
+    --hairline: rgb(244 250 252 / .12);
+    --accent: #7cc4e3;
+    --floating-shadow: 0 0 0 1px rgb(244 250 252 / .08), 0 16px 40px rgb(0 0 0 / .5);
+}
 
-    --muted: hsl(240 5% 96%);
-    --muted-foreground: hsla(0 0% 9% / 0.4);
-
-    --border: hsl(240 6% 10%);
-    --border-card: hsla(240 6% 10% / 0.1);
-    --border-input: hsla(240 6% 10% / 0.17);
-
-    --accent: hsl(204 94% 94%);
-    --accent-foreground: hsl(0, 0%, 0%);
-
-    --popover: hsl(0 0% 100%);
-    --popover-foreground: hsl(0 0% 9%);
-
-    --shadow-mini: 0px 1px 0px 1px rgba(0, 0, 0, 0.04);
-    --shadow-popover: 0px 7px 12px 3px rgba(0, 0, 0, 0.1);
+@media (prefers-contrast: more) {
+    :root { --hairline: rgb(10 29 39 / .45); --ink-2: #1f3440; --ink-3: #33474f; }
+    :root[data-theme='dark'] { --hairline: rgb(244 250 252 / .5); --ink-2: #dbe6eb; --ink-3: #c3d1d9; }
 }
 
 @theme inline {
-    --color-background: var(--background);
-    --color-foreground: var(--foreground);
-    --color-muted: var(--muted);
-    --color-muted-foreground: var(--muted-foreground);
-    --color-border: var(--border);
-    --color-border-card: var(--border-card);
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'Space Mono', ui-monospace, monospace;
+    --color-bg: var(--bg);
+    --color-surface: var(--surface);
+    --color-raised: var(--raised);
+    --color-ink: var(--ink);
+    --color-ink-2: var(--ink-2);
+    --color-ink-3: var(--ink-3);
     --color-accent: var(--accent);
-    --color-accent-foreground: var(--accent-foreground);
-    --color-popover: var(--popover);
-    --color-popover-foreground: var(--popover-foreground);
-
-    --shadow-mini: var(--shadow-mini);
-    --shadow-popover: var(--shadow-popover);
-
-    --animate-scale-in: scale-in 0.2s ease;
-    --animate-scale-out: scale-out 0.15s ease;
-    --animate-enter-from-left: enter-from-left 0.2s ease;
-    --animate-enter-from-right: enter-from-right 0.2s ease;
-    --animate-exit-to-left: exit-to-left 0.2s ease;
-    --animate-exit-to-right: exit-to-right 0.2s ease;
-    --animate-fade-in: fade-in 0.2s ease;
-    --animate-fade-out: fade-out 0.15s ease;
-
-    @keyframes scale-in {
-        from { opacity: 0; transform: rotateX(-10deg) scale(0.9); }
-        to { opacity: 1; transform: rotateX(0deg) scale(1); }
-    }
-    @keyframes scale-out {
-        from { opacity: 1; transform: rotateX(0deg) scale(1); }
-        to { opacity: 0; transform: rotateX(-10deg) scale(0.95); }
-    }
-    @keyframes enter-from-right {
-        from { opacity: 0; transform: translateX(200px); }
-        to { opacity: 1; transform: translateX(0); }
-    }
-    @keyframes enter-from-left {
-        from { opacity: 0; transform: translateX(-200px); }
-        to { opacity: 1; transform: translateX(0); }
-    }
-    @keyframes exit-to-right {
-        from { opacity: 1; transform: translateX(0); }
-        to { opacity: 0; transform: translateX(200px); }
-    }
-    @keyframes exit-to-left {
-        from { opacity: 1; transform: translateX(0); }
-        to { opacity: 0; transform: translateX(-200px); }
-    }
-    @keyframes fade-in {
-        from { opacity: 0; }
-        to { opacity: 1; }
-    }
-    @keyframes fade-out {
-        from { opacity: 1; }
-        to { opacity: 0; }
-    }
 }
 
 @layer base {
-    body {
-        font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
-        background-color: var(--background);
-        color: var(--foreground);
-    }
-
-    *, ::after, ::before {
-        border-color: var(--border-card);
-    }
+    html { background: var(--bg); scrollbar-gutter: stable; }
+    body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 1rem; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    h1, h2, h3 { font-weight: 500; text-wrap: balance; }
+    p, li { text-wrap: pretty; }
+    ::selection { background: var(--accent); color: var(--bg); }
+    /* no outlines: what the keyboard has reached looks as it does under the mouse */
+    :focus-visible { outline: none; }
 }
 
-/* These are the custom fonts used in the project, mainly Instrument Sans and Space Mono */
-@layer utilities {
-    .font-mono {
-        font-family: 'Space Mono', ui-monospace, monospace;
-    }
-    .font-instrument-sans {
-        font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
-    }
+@layer components {
+    .wrap { width: min(100%, 1280px); margin-inline: auto; padding-inline: 24px; }
+    @media (min-width: 768px) { .wrap { padding-inline: 48px; } }
+
+    .display { font-size: clamp(2.5rem, 5.6vw, 4.75rem); line-height: 1.04; letter-spacing: -.02em; }
+    @media (min-width: 1000px) { .display { letter-spacing: -.03em; } }
+    .title { font-size: clamp(2rem, 3.8vw, 3rem); line-height: 1.1; letter-spacing: -.02em; }
+    .lede { font-size: 1.125rem; line-height: 1.6; color: var(--ink-2); max-width: 36rem; }
+
+    .button { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding-inline: 20px; border-radius: 10px; background: var(--accent); color: var(--bg); font-weight: 500; transition: background-color .16s var(--ease), color .16s var(--ease), transform .12s ease-out; }
+    .button:focus-visible, .button.quiet:focus-visible { background: var(--ink); color: var(--bg); }
+    @media (hover: hover) { .button:hover { background: var(--ink); } .button.quiet:hover { background: var(--ink); color: var(--bg); } }
+    .button:active { transform: scale(.97); }
+    .button.small { height: 36px; padding-inline: 14px; border-radius: 8px; font-size: .9375rem; }
+    .button.quiet { background: var(--raised); color: var(--ink); }
+
+    /* a button that is only an icon; a finger gets a little more room than the plate shows */
+    .icon { position: relative; display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 8px; color: var(--ink-2); cursor: pointer; transition: background-color .16s var(--ease), color .16s var(--ease), transform .12s ease-out; }
+    .icon::after { content: ''; position: absolute; inset: -2px; }
+    .icon.small { width: 32px; height: 32px; }
+    .icon.small::after { inset: -6px; }
+    .icon:focus-visible { background: var(--raised); color: var(--ink); }
+    @media (hover: hover) { .icon:hover { background: var(--raised); color: var(--ink); } }
+    .icon:active { transform: scale(.92); }
+
+    .link { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentcolor 35%, transparent); text-decoration-thickness: 1px; text-underline-offset: 4px; transition: text-decoration-color .16s var(--ease); }
+    .link:is(:hover, :focus-visible) { text-decoration-color: currentcolor; }
+}
+
+/* Reading pages: plain elements, styled here once */
+.text { font-size: 1.0625rem; line-height: 1.65; color: var(--ink-2); }
+.text > * + *, .text :is(h2, h3, p, ul, ol, pre, div) + :is(p, ul, ol, pre, div) { margin-top: 16px; }
+.text h2 { font-size: 1.75rem; line-height: 1.2; letter-spacing: -.015em; color: var(--ink); margin-top: 64px; scroll-margin-top: 112px; }
+.text h3 { font-size: 1.25rem; line-height: 1.4; color: var(--ink); margin-top: 32px; scroll-margin-top: 112px; }
+.text > :first-child, .text > .sessions:first-child > :first-child { margin-top: 0; }
+.text :is(b, strong) { font-weight: 500; color: var(--ink); }
+.text :is(ul, ol) { padding-left: 24px; }
+.text ul { list-style: disc; }
+.text ol { list-style: decimal; }
+.text li { padding-left: 4px; }
+.text li + li { margin-top: 8px; }
+.text li::marker { color: var(--ink-3); }
+.text a[href]:not(.button) { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentcolor 35%, transparent); text-decoration-thickness: 1px; text-underline-offset: 4px; transition: text-decoration-color .16s var(--ease); }
+.text a[href]:not(.button):is(:hover, :focus-visible) { text-decoration-color: currentcolor; }
+.text img { border-radius: 12px; }
+
+/* Code named within a sentence, on every page */
+:is(.text, .prose) :not(pre) > code { padding: .125em .375em; border-radius: 6px; background: var(--raised); color: var(--ink); font-family: var(--font-mono); font-size: .84em; font-weight: 400; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+:is(.text, .prose) code::before, :is(.text, .prose) code::after { content: none; }
+
+/* Parts that fold open, such as hints: those in a row share one tinted panel, and what opens stays inside it */
+:is(.text, .prose) details { margin-block: 1.5em; border-radius: 12px; background: color-mix(in srgb, var(--raised) 60%, var(--bg)); }
+:is(.text, .prose) details:has(+ details) { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+:is(.text, .prose) details + details { margin-top: 0; border-top: 1px solid var(--hairline); border-top-left-radius: 0; border-top-right-radius: 0; }
+:is(.text, .prose) summary { padding: .7em 20px; border-radius: inherit; color: var(--ink); font-weight: 500; cursor: pointer; transition: background-color .16s var(--ease); }
+:is(.text, .prose) details[open] > summary { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+:is(.text, .prose) summary:is(:focus-visible, :active) { background: var(--raised); }
+@media (hover: hover) { :is(.text, .prose) summary:hover { background: var(--raised); } }
+@media (prefers-contrast: more) {
+    :is(.text, .prose) details { border: 1px solid var(--hairline); }
+    :is(.text, .prose) details:has(+ details) { border-bottom: 0; }
+}
+:is(.text, .prose) details > :not(summary) { margin: 0; padding: .25em 20px 1em 38px; }
+:is(.text, .prose) details :not(pre) > code { background: var(--surface); }
+[data-theme='dark'] :is(.text, .prose) details :not(pre) > code { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+
+/* Workshop and competition lists */
+.sessions ul { list-style: none; padding: 0; margin-top: 16px; }
+.sessions li { padding: 10px 0; border-top: 1px solid var(--hairline); }
+.sessions li + li { margin-top: 0; }
+.sessions .session { display: grid; gap: 0 24px; }
+.sessions .when { font-size: .9375rem; line-height: 1.75rem; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sessions .what { color: var(--ink); line-height: 1.75rem; }
+.sessions .links { font-size: .9375rem; }
+@media (min-width: 640px) {
+    .sessions .session:has(.when) { grid-template-columns: 136px 1fr; }
+    .sessions .session:has(.when) > * { grid-column: 2; }
+    .sessions .session > .when { grid-column: 1; }
+}
+
+/* Pages dissolve into one another, and a press in the meantime still counts */
+::view-transition { pointer-events: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .24s; animation-timing-function: var(--ease); }
+/* the other theme spreads from its button instead */
+[data-turning]::view-transition-old(root), [data-turning]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 
 /* Leaderboard formatting since I can't change the underlying HTML */
+/* nothing in it can cover the rest of the page */
+.leaderboard-page {
+    contain: paint;
+}
+
 .leaderboard-page .d-none {
     display: none;
+}
+
+.leaderboard-page .table-responsive,
+.leaderboard-page .table-responsive > table {
+    transform: none !important; /* the files turn the table upside down twice */
 }
 
 .leaderboard-page .table-responsive {
@@ -125,6 +171,7 @@
 }
 
 .leaderboard-page table {
+    font-variant-numeric: tabular-nums;
     width: 100%;
     border-collapse: collapse;
     white-space: normal;
@@ -134,12 +181,20 @@
 .leaderboard-page td {
     padding: 6px 6px;
     text-align: left;
-    border-bottom: 1px solid #eee;
+    border-bottom: 1px solid var(--hairline);
     vertical-align: bottom;
 }
 
+.leaderboard-page td {
+    color: var(--ink);
+}
+
+[data-theme='dark'] .leaderboard-page td {
+    color: #fff; /* the points stand on a bright green */
+}
+
 .leaderboard-page th {
-    font-weight: 600;
+    font-weight: 500;
 }
 
 .leaderboard-page th a {
@@ -149,23 +204,85 @@
 
 .leaderboard-page h3 {
     font-size: 2em;
-    font-weight: 600;
-    color: #5b8ddb;
+    font-weight: 500;
+    color: var(--ink);
     margin-top: 24px;
     margin-bottom: 8px;
 }
 
 .leaderboard-page > div > button {
-    padding: 8px 16px;
-    margin-bottom: 16px;
-    border: 1px solid #000000;
-    background: #fff;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    height: 44px;
+    padding-inline: 12px 16px;
+    margin-bottom: 24px;
+    border-radius: 8px;
+    background: var(--raised);
+    font-weight: 500;
     cursor: pointer;
-    font-size: 14px;
+    font-size: .9375rem;
+    transition: background-color .16s var(--ease), color .16s var(--ease), transform .12s ease-out;
 }
 
-.leaderboard-page > div > button:hover {
-    background: #f0f0f0;
+.leaderboard-page > div > button:active {
+    transform: scale(.97);
+}
+
+.leaderboard-page > div > button[hidden] {
+    display: none;
+}
+
+.leaderboard-page > div > button:focus-visible { color: var(--ink); }
+
+@media (hover: hover) {
+    .leaderboard-page > div > button:hover { color: var(--ink); }
+}
+
+/* the switch: grey with its knob at the left when off, blue with the knob at the right when on */
+.leaderboard-page > div > button::before {
+    content: '';
+    width: 36px;
+    height: 20px;
+    border-radius: 10px;
+    background: radial-gradient(circle at center, #fff 7.5px, transparent 8px) -8px 0 / 36px 20px no-repeat var(--ink-3);
+    transition: background-color .18s var(--ease), background-position .18s var(--ease);
+}
+
+.leaderboard-page > div > button[aria-checked='true'] {
+    color: var(--ink);
+}
+
+.leaderboard-page > div > button[aria-checked='true']::before {
+    background-color: #2079a1;
+    background-position: 8px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .leaderboard-page > div > button::before { transition: none; }
+}
+
+/* the points, in the files that name their colour by a class */
+.leaderboard-page .score {
+    border-radius: 10px;
+    padding: 5px;
+}
+
+.leaderboard-page .score-0-1 { background-color: rgba(0, 255, 0, 0.04); }
+.leaderboard-page .score-1-2 { background-color: rgba(0, 255, 0, 0.08); }
+.leaderboard-page .score-2-3 { background-color: rgba(0, 255, 0, 0.12); }
+.leaderboard-page .score-3-4 { background-color: rgba(0, 255, 0, 0.16); }
+.leaderboard-page .score-4-5 { background-color: rgba(0, 255, 0, 0.2); }
+.leaderboard-page .score-5-6 { background-color: rgba(0, 255, 0, 0.24); }
+.leaderboard-page .score-6-7 { background-color: rgba(0, 255, 0, 0.28); }
+.leaderboard-page .score-7-8 { background-color: rgba(0, 255, 0, 0.32); }
+.leaderboard-page .score-8-9 { background-color: rgba(0, 255, 0, 0.36); }
+.leaderboard-page .score-9-10 { background-color: rgba(0, 255, 0, 0.4); }
+.leaderboard-page .score-10 { background-color: rgba(0, 255, 0, 0.5); }
+
+/* the ineligible participants, when they are listed */
+.leaderboard-page tr.ineligible > * {
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
 .leaderboard-page p {

@@ -143,7 +143,7 @@
     [questions](mathematics/2025/workshop_2_problems.pdf)
 -   Term 2 - Intro Geometry:
     [slides](mathematics/2025/CPMSOC_2025___Intro_Geometry.pdf),
-    [questions](mathematics/2025/CPMSOC_2025___Geometry_Questions/pdf)
+    [questions](mathematics/2025/CPMSOC_2025___Geometry_Questions.pdf)
 -   Term 2 - Combinatorical Game Theory:
     [slides](mathematics/2025/CPMSOC_2025___Combinatorial_Game_Theory.pdf),
     [questions](mathematics/2025/CPMSOC_2025___Combinatorial_Game_Theory_Questions.pdf)

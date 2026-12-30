@@ -1,35 +1,40 @@
-<script>
+<script lang="ts">
+    import PageHead from '$lib/ui/PageHead.svelte'
+    import Reading from '$lib/ui/Reading.svelte'
+    import CPMSocGroupPhoto from '$lib/assets/events/CPMSocGroupPhotoSmall.webp'
 </script>
 
-<div class="max-w-[1000px] mx-auto gap-4 flex flex-col py-6 px-10">
+<PageHead title="Contact" figure="mobius" />
 
-    <h1 class="text-5xl font-bold text-[#5b8ddb]">
-        Contact
-    </h1>
+<Reading wide>
+    <!-- the photo stands beside the words where there is room, and below them on a phone -->
+    <div class="grid items-start gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div>
+            <p>
+                The best ways to contact us are the following.
+            </p>
 
-    <p class="text-xl leading-relaxed">
-        The best ways to contact us are the following.
-    </p>
+            <ul>
+                <li>Email us at <a href="https://outlook.office.com/mail/deeplink/compose?mailtouri=mailto%3Acpmsoc%40unswcpmsoc.com" target="_blank" rel="noreferrer">cpmsoc@unswcpmsoc.com</a>.</li>
+                <li>Send a message on our <a href="https://discord.com/invite/9uxgxHY3pP" target="_blank" rel="noreferrer">Discord server</a>.</li>
+                <li>Message our <a href="https://www.facebook.com/CPMSoc" target="_blank" rel="noreferrer">Facebook page</a>.</li>
+            </ul>
 
-    <ul class="list-disc list-outside pl-5 text-xl leading-relaxed ml-5 mb-5">
-        <li>Email us at <a href="https://outlook.office.com/mail/deeplink/compose?mailtouri=mailto%3Acpmsoc%40unswcpmsoc.com" target="_blank" rel="noreferrer" class="text-[#7862e2] hover:underline">cpmsoc@unswcpmsoc.com</a>.</li>
-        <li>Send a message on our <a href="https://discord.com/invite/9uxgxHY3pP" target="_blank" rel="noreferrer" class="text-[#7862e2] hover:underline">Discord server</a>.</li>
-        <li>Message our <a href="https://www.facebook.com/CPMSoc" target="_blank" rel="noreferrer" class="text-[#7862e2] hover:underline">Facebook page</a>.</li>
-    </ul>
+            <h2>
+                Socials
+            </h2>
 
-    <h1 class="text-5xl font-bold text-[#5b8ddb]">
-        Socials
-    </h1>
+            <p>
+                Here are some other places you can find us.
+            </p>
 
-    <p class="text-xl leading-relaxed mb-2">
-        Here are some other places you can find us.
-    </p>
-
-    <ul class="list-disc list-outside pl-5 text-xl leading-relaxed ml-5 mb-5">
-        <li><a href="https://www.instagram.com/cpmsoc_unsw/" target="_blank" rel="noreferrer" class="text-[#7862e2] hover:underline">Instagram</a></li>
-        <li><a href="https://campus.hellorubric.com/?s=12497" target="_blank" rel="noreferrer" class="text-[#7862e2] hover:underline">Rubric</a></li>
-        <li><a href="https://www.linkedin.com/company/cpmsoc/" target="_blank" rel="noreferrer" class="text-[#7862e2] hover:underline">LinkedIn</a></li>
-        <li><a href="https://www.facebook.com/groups/cpmsoc" target="_blank" rel="noreferrer" class="text-[#7862e2] hover:underline">Facebook group</a></li>
-    </ul>
-
-</div>
+            <ul>
+                <li><a href="https://www.instagram.com/cpmsoc_unsw/" target="_blank" rel="noreferrer">Instagram</a></li>
+                <li><a href="https://campus.hellorubric.com/?s=12497" target="_blank" rel="noreferrer">Rubric</a></li>
+                <li><a href="https://www.linkedin.com/company/cpmsoc/" target="_blank" rel="noreferrer">LinkedIn</a></li>
+                <li><a href="https://www.facebook.com/groups/cpmsoc" target="_blank" rel="noreferrer">Facebook group</a></li>
+            </ul>
+        </div>
+        <img src={CPMSocGroupPhoto} alt="CPMSoc members on a lawn with the society banner" width="1600" height="907" class="h-auto w-full" />
+    </div>
+</Reading>

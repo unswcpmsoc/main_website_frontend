@@ -1,4 +1,5 @@
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
 from django.db import models
 
 # Seed / fallback values used only until Calendar settings are saved in admin.
@@ -15,20 +16,36 @@ DEFAULT_CALENDAR_GOOGLE_SUBSCRIBE_URL = (
 
 # Create your models here.
 
+
+def check_tags(tags):
+    """The website looks for topics in this list, and one post with something else would break the page for all."""
+    if not isinstance(tags, list) or not all(isinstance(tag, str) and len(tag) <= 100 for tag in tags):
+        raise ValidationError('Tags must be a list of words, for example ["Mathematics"]')
+    if len(set(tags)) != len(tags):
+        raise ValidationError("Every tag only once")
+
+
 # This is for all the blog items
 class BlogItem(models.Model):
     slug = models.SlugField(max_length=200, unique=True)
     blog_name = models.CharField(max_length=200, unique=True)
     date_published = models.DateField()
     author = models.CharField(max_length=100)
-    tldr_text = models.TextField()
-    tags = models.JSONField(default=list)
+    tldr_text = models.TextField(max_length=5000)
+    tags = models.JSONField(default=list, validators=[check_tags])
     tile_image = models.URLField()
     blog_image = models.URLField()
     text = models.TextField()
 
     def __str__(self):
         return self.blog_name
+
+
+class KnownLogin(models.Model):
+    """Somebody has logged in to an account from an address, see logins.py. It holds neither of them, only a hash."""
+
+    key = models.CharField(max_length=64, primary_key=True)
+    seen = models.DateTimeField()
 
 
 class CalendarSettings(models.Model):
@@ -51,6 +68,14 @@ class CalendarSettings(models.Model):
 
     def __str__(self):
         return "Calendar settings"
+
+    def clean(self):
+        from .calendar_events import check_feed_url
+
+        try:
+            check_feed_url(self.ics_url)
+        except ValueError as problem:
+            raise ValidationError({"ics_url": str(problem)}) from problem
 
     def save(self, *args, **kwargs):
         self.pk = 1
