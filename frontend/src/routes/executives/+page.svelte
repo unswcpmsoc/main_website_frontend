@@ -1,6 +1,5 @@
 <script lang="ts">
-    import { onMount } from 'svelte'
-    import { replaceState } from '$app/navigation'
+    import { afterNavigate, replaceState } from '$app/navigation'
     import PageHead from '$lib/ui/PageHead.svelte'
     import Reading from '$lib/ui/Reading.svelte'
     import Timeline from '$lib/ui/Timeline.svelte'
@@ -14,7 +13,7 @@
         shown = year
         replaceState(`#${year}`, {})
     }
-    onMount(() => {
+    afterNavigate(() => {
         const asked = Number(location.hash.slice(1))
         if (years.includes(asked)) shown = asked
     })

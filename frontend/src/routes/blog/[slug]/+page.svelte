@@ -6,6 +6,7 @@
     import TopicBar from '$lib/ui/TopicBar.svelte';
     import PostCard, { formatDate, isDiagram, type BlogPost } from '$lib/ui/PostCard.svelte';
     import { similarPosts } from '$lib/similar';
+    import { fetchOnce } from '$lib/once';
     import { Marked } from 'marked';
     import katex from 'katex';
     import { cleanArticle } from '$lib/clean';
@@ -84,14 +85,14 @@
         error = null;
         similar = [];
         // Both start at once, but the article doesn't wait for the list of other posts, or need it
-        const list = axios.get<BlogPost[]>(`${API_BASE}/api/blog_items/shortened/`).catch(() => null);
+        const list = fetchOnce<BlogPost[]>(`${API_BASE}/api/blog_items/shortened/`).catch(() => null);
         try {
-            const { data } = await axios.get<BlogPostDetail>(`${API_BASE}/api/blog_items/by_slug/${encodeURIComponent(slug)}/`);
+            const data = await fetchOnce<BlogPostDetail>(`${API_BASE}/api/blog_items/by_slug/${encodeURIComponent(slug)}/`);
             if (slug !== page.params.slug) return;
             post = data;
             isLoading = false;
 
-            const posts = (await list)?.data;
+            const posts = await list;
             if (slug === page.params.slug && Array.isArray(posts)) similar = similarPosts(data, posts);
         } catch (err) {
             if (slug !== page.params.slug) return;

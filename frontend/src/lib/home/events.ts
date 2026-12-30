@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { fetchOnce } from '$lib/once';
 import { env } from '$env/dynamic/public';
 
 export interface UpcomingEvent {
@@ -24,7 +24,7 @@ export async function fetchUpcoming(): Promise<Upcoming> {
 	const none = { events: [], google: '', ics: '', failed: true };
 	if (!env.PUBLIC_API_BASE_URL) return none;
 	try {
-		const { data } = await axios.get(`${env.PUBLIC_API_BASE_URL}/api/events/upcoming/`);
+		const data = await fetchOnce<any>(`${env.PUBLIC_API_BASE_URL}/api/events/upcoming/`);
 		return {
 			events: Array.isArray(data?.events) ? data.events : [],
 			google: data?.subscribe?.google ?? '',

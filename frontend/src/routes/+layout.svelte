@@ -5,9 +5,27 @@
     import Navigation from '$lib/ui/Navigation.svelte'
     import Footer from "$lib/ui/Footer.svelte";
 
-	import { onNavigate } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, onNavigate } from '$app/navigation';
+	import { goTo, here, leave, type Place } from '$lib/place';
+	import type { Snapshot } from './$types';
 
 	let { children } = $props();
+
+	// Back, forward and reload return to the place on the page
+	export const snapshot: Snapshot<Place> = { capture: here, restore: goTo };
+
+	// So does a link from a page to the list it belongs to, as from a blog post to the blog
+	const places = new Map<string, Place>();
+	beforeNavigate(({ from }) => {
+		leave();
+		if (from) places.set(from.url.pathname, here());
+	});
+	afterNavigate(({ type, from, to }) => {
+		if (type !== 'link' || !from || !to || to.url.hash) return;
+		const list = to.url.pathname;
+		const place = places.get(list);
+		if (place && list !== '/' && list !== from.url.pathname && from.url.pathname.startsWith(list)) goTo(place);
+	});
 
 	// one page dissolves into the next
 	onNavigate((navigation) => {

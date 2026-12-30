@@ -1,9 +1,15 @@
+<script lang="ts" module>
+    let lastTags: string[] = [] // the topics chosen when the page was left
+</script>
+
 <script lang="ts">
     import PageHead from '$lib/ui/PageHead.svelte'
     import TopicBar from '$lib/ui/TopicBar.svelte'
     import PostCard, { TOPICS as availableTags, type BlogPost } from '$lib/ui/PostCard.svelte'
     import { onMount } from 'svelte'
-    import axios from 'axios'
+    import { afterNavigate, beforeNavigate } from '$app/navigation'
+    import { fetchOnce } from '$lib/once'
+    import type { Snapshot } from './$types'
     import { env } from '$env/dynamic/public';
 
     const API_BASE = env.PUBLIC_API_BASE_URL
@@ -20,7 +26,7 @@
 
     async function fetchPosts() {
         try {
-            const { data } = await axios.get<BlogPost[]>(`${API_BASE}/api/blog_items/shortened/`)
+            const data = await fetchOnce<BlogPost[]>(`${API_BASE}/api/blog_items/shortened/`)
             if (!Array.isArray(data)) throw new Error('not a list of posts')
             blogPosts = data
         } catch {
@@ -37,6 +43,15 @@
     onMount(() => {
         fetchPosts()
     });
+
+    // Going back to the list brings the chosen topics back too, whichever way
+    export const snapshot: Snapshot<string[]> = { capture: () => $state.snapshot(selectedTags), restore: (tags) => (selectedTags = tags) }
+    beforeNavigate(() => {
+        lastTags = $state.snapshot(selectedTags)
+    })
+    afterNavigate(({ type, from }) => {
+        if (type === 'link' && from?.route.id === '/blog/[slug]') selectedTags = lastTags
+    })
 </script>
 
 <PageHead title="BLOG" tab="Blog" figure="attractor" />

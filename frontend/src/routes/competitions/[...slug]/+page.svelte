@@ -3,6 +3,7 @@
     import Reading from '$lib/ui/Reading.svelte'
     import { marked } from 'marked'
     import { onMount } from 'svelte';
+    import type { Snapshot } from './$types';
     import DOMPurify from 'dompurify';
     import { cleanLeaderboard } from '$lib/clean';
 
@@ -39,6 +40,11 @@
         return marked.parse(markdown) as string;
     }
 
+    // The switch for ineligible participants stays as it was for whoever comes back
+    let listed = false;
+    let list: ((shown: boolean) => void) | undefined;
+    export const snapshot: Snapshot<boolean> = { capture: () => listed, restore: (shown) => list?.(shown) };
+
     onMount(() => {
         if (data.type === 'markdown' && data.markdown) {
             const basePath = `/competitions/${data.slug}`.replace(/\/+$/, '');
@@ -56,8 +62,8 @@
             const notes = leaderboardContainer.querySelectorAll<HTMLElement>('p.ineligible'); // what the asterisk means
             if (toggleBtn && !rows.length) toggleBtn.hidden = true; // nobody to show or hide
             else if (toggleBtn) {
-                let shown = rows.some((row) => !row.classList.contains('d-none') && row.style.display !== 'none');
-                const show = () => {
+                list = (shown) => {
+                    listed = shown;
                     toggleBtn.setAttribute('aria-checked', String(shown));
                     for (const row of [...rows, ...notes]) {
                         row.style.display = ''; // some files hide their rows this way
@@ -66,11 +72,8 @@
                 };
                 toggleBtn.type = 'button';
                 toggleBtn.setAttribute('role', 'switch');
-                toggleBtn.addEventListener('click', () => {
-                    shown = !shown;
-                    show();
-                });
-                show();
+                toggleBtn.addEventListener('click', () => list?.(!listed));
+                list(rows.some((row) => !row.classList.contains('d-none') && row.style.display !== 'none'));
             }
         }
     });
