@@ -1,4 +1,4 @@
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 
 // Light or dark. The first choice comes from the system; app.html sets it before anything is
 // painted, so the page never flashes. The button in the header changes and remembers it.

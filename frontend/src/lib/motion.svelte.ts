@@ -1,4 +1,4 @@
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 
 // Whether things may move. Follows the system's setting.
 class Motion {

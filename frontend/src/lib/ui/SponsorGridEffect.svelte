@@ -7,7 +7,7 @@
         href: string;
     }
 
-    let { sponsors } = $props<{ sponsors: Sponsor[] }>();
+    let { sponsors }: { sponsors: Sponsor[] } = $props();
 </script>
 
 {#snippet logo(sponsor: Sponsor)}
