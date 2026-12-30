@@ -129,9 +129,9 @@
 
 /* Workshop and competition lists */
 .sessions ul { list-style: none; padding: 0; margin-top: 16px; }
-.sessions li { padding: 16px 0; border-top: 1px solid var(--hair); }
+.sessions li { padding: 10px 0; border-top: 1px solid var(--hair); }
 .sessions li + li { margin-top: 0; }
-.sessions .session { display: grid; gap: 4px 24px; }
+.sessions .session { display: grid; gap: 0 24px; }
 .sessions .when { font-size: .9375rem; line-height: 1.75rem; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .sessions .what { color: var(--ink); line-height: 1.75rem; }
 .sessions .links { font-size: .9375rem; }
