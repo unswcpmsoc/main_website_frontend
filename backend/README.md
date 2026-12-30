@@ -56,6 +56,8 @@ For CORS, you'll need to want to allow the actual URL the website is hosted on. 
 There is a CI/CD pipeline if you go `github > workflows > deploy.yml`, setup for Amazon EC2. Though if you use a different cloud provider
 feel free to change this. You'll need to place the relevant secrets in the github repository.
 
+The posts of 2021 and 2022, from the old Blogger blog, are in `api/old_posts` (one Markdown file each, the rest in `posts.json`). `migrate` adds them once, and leaves alone any post that is already there. Their pictures are in `frontend/static/blog-images`.
+
 As for adding infromation to a blog, its all in markdown, with support for Latex. I used an editor called Obsidian to convert the blogs but any
 markdown based editor should work fine. When adding images to the blog, they must be on a publicly available URL. I usually use a public S3 bucket,
 but any other alternative (e.g. just copy pasting from the relevant online website the image URL is from will work as well).

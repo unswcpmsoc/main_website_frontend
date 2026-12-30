@@ -1,8 +1,10 @@
 import base64
 import time
 from datetime import date, datetime, timedelta, timezone
+from importlib import import_module
 from unittest.mock import patch
 
+from django.apps import apps
 from django.contrib.auth.models import Permission, User
 from django.core.cache import cache, caches
 from django.core.exceptions import ValidationError
@@ -130,3 +132,21 @@ class CalendarFeed(Clean):
             for _ in range(3):
                 self.assertEqual(len(self.client.get("/api/events/upcoming/").json()["events"]), 1)
         self.assertEqual(fetch.call_count, 1)
+
+
+class OldPosts(Clean):
+    """The posts of the old Blogger blog arrive with the migrations."""
+
+    def test_they_are_there(self):
+        posts = BlogItem.objects.filter(date_published__lt=date(2023, 1, 1))
+        self.assertEqual(posts.count(), 8)
+        for post in posts:
+            post.full_clean()  # so that they can be saved in the admin too
+            self.assertNotIn("blogger.googleusercontent.com", post.text)
+
+    def test_a_post_moved_by_hand_stays(self):
+        BlogItem.objects.filter(slug="fracturing_search").update(text="Edited")
+        BlogItem.objects.filter(slug="interactive_tasks").delete()
+        import_module("api.migrations.0008_old_blog_posts").add_old_posts(apps, None)
+        self.assertEqual(BlogItem.objects.get(slug="fracturing_search").text, "Edited")
+        self.assertEqual(BlogItem.objects.filter(date_published__lt=date(2023, 1, 1)).count(), 8)
