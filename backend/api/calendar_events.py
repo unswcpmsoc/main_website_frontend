@@ -6,7 +6,8 @@ import logging
 import re
 import time as clock
 import urllib.request
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone, tzinfo
+from collections.abc import Iterable
 from html import unescape
 from typing import Any
 from urllib.parse import urlsplit
@@ -69,6 +70,19 @@ def _as_aware_datetime(value: Any, is_end: bool = False) -> datetime | None:
     return None
 
 
+def _wall_clock(value: date, tz: tzinfo) -> datetime:
+    """What a clock on the wall in tz shows at that moment, without a timezone."""
+    if not isinstance(value, datetime):
+        return datetime.combine(value, time.min)
+    return value.astimezone(tz).replace(tzinfo=None) if value.tzinfo else value
+
+
+def _excluded_dates(component) -> list[date]:
+    """The occurrences that were deleted from a series."""
+    exdate = component.get("exdate") or []
+    return [d.dt for dates in (exdate if isinstance(exdate, list) else [exdate]) for d in dates.dts]
+
+
 def _to_iso_z(dt: datetime) -> str:
     return dt.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
@@ -93,12 +107,13 @@ def _recurrence_label(component) -> str | None:
 
 
 def _instance_bounds(
-    component, now: datetime
+    component, now: datetime, replaced: Iterable[date] = ()
 ) -> tuple[datetime, datetime, str | None] | None:
     """
     Return (start, end, recurrence_label) for the next relevant occurrence.
 
-    For RRULE series: first occurrence that has not yet ended.
+    For RRULE series: first occurrence that has not yet ended and was not deleted.
+    ``replaced`` are the occurrences that the feed describes in an event of their own.
     For one-off events: the DTSTART/DTEND window if still upcoming/in progress.
     """
     start_raw = component.get("dtstart")
@@ -122,7 +137,6 @@ def _instance_bounds(
     if end is None:
         return None
 
-    duration = end - start
     recurrence = _recurrence_label(component)
     rrule = component.get("rrule")
 
@@ -134,20 +148,21 @@ def _instance_bounds(
             ) or any(int(n) < 1 for n in rrule.get("INTERVAL", [1])):
                 logger.warning("Skipped an event with an unusual RRULE")
                 return None
-            rrule_str = rrule.to_ical().decode()
-            # Keep dtstart timezone; dateutil preserves it on generated occurrences.
-            rule = rrulestr(rrule_str, dtstart=start)
-            # Include an occurrence that is currently in progress.
-            next_start = rule.after(now - duration, inc=False)
-            if next_start is None:
-                return None
-            if next_start.tzinfo is None:
-                next_start = next_start.replace(tzinfo=start.tzinfo or DEFAULT_TZ)
-            next_start = next_start.astimezone(timezone.utc)
-            next_end = next_start + duration
-            if next_end < now:
-                return None
-            return next_start, next_end, recurrence
+            # Repeat by the clock on the wall, so that 6 pm stays 6 pm when daylight saving starts or ends.
+            tz = getattr(start_raw.dt, "tzinfo", None) or DEFAULT_TZ
+            rrule = rrule.copy()
+            until = rrule.pop("UNTIL", None)
+            rule = rrulestr(rrule.to_ical().decode(), dtstart=_wall_clock(start_raw.dt, tz))
+            if until:
+                rule = rule.replace(until=_wall_clock(until[0] if isinstance(until, list) else until, tz))
+            skipped = {_wall_clock(d, tz) for d in (*_excluded_dates(component), *replaced)}
+            length = _wall_clock(end, tz) - _wall_clock(start, tz)
+            # A day earlier than needed, as the clock may have changed. An occurrence in progress counts.
+            for wall in rule.xafter(_wall_clock(now, tz) - length - timedelta(days=1)):
+                next_end = (wall + length).replace(tzinfo=tz).astimezone(timezone.utc)
+                if wall not in skipped and next_end > now:
+                    return wall.replace(tzinfo=tz).astimezone(timezone.utc), next_end, recurrence
+            return None
         except Exception:
             logger.exception("Failed to expand RRULE for %r", str(component.get("summary")))
             return None
@@ -157,8 +172,10 @@ def _instance_bounds(
     return start, end, None
 
 
-def _event_to_dict(component, now: datetime) -> dict[str, Any] | None:
-    bounds = _instance_bounds(component, now)
+def _event_to_dict(component, now: datetime, replaced: Iterable[date] = ()) -> dict[str, Any] | None:
+    if str(component.get("status", "")).upper() == "CANCELLED":
+        return None
+    bounds = _instance_bounds(component, now, replaced)
     if bounds is None:
         return None
 
@@ -253,20 +270,26 @@ def _fetch_ics_bytes() -> bytes:
     return feed
 
 
-def parse_upcoming_events(ics_bytes: bytes, *, limit: int = DEFAULT_LIMIT) -> list[dict[str, Any]]:
+def parse_upcoming_events(
+    ics_bytes: bytes, *, limit: int = DEFAULT_LIMIT, now: datetime | None = None
+) -> list[dict[str, Any]]:
     calendar = Calendar.from_ical(ics_bytes)
     stop_at = clock.monotonic() + MAX_PARSE_SECONDS
-    now = datetime.now(timezone.utc)
+    now = now or datetime.now(timezone.utc)
     events: list[dict[str, Any]] = []
 
-    for component in calendar.walk():
+    # One occurrence of a series that was moved, changed or cancelled is an event of its own,
+    # with the UID of the series and the time that it replaces.
+    components = calendar.walk("VEVENT")
+    replaced: dict[str, list[date]] = {}
+    for component in components:
+        if (original := component.get("recurrence-id")) is not None:
+            replaced.setdefault(str(component.get("uid")), []).append(original.dt)
+
+    for component in components:
         if clock.monotonic() > stop_at:
             raise ValueError("The calendar feed takes too long to read")
-        if component.name != "VEVENT":
-            continue
-        # Skip exception overrides that are not series masters; they are one-offs
-        # without RRULE and are handled as normal timed events above.
-        event = _event_to_dict(component, now)
+        event = _event_to_dict(component, now, replaced.get(str(component.get("uid")), ()))
         if event is None:
             continue
         events.append(event)

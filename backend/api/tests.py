@@ -3,6 +3,7 @@ import time
 from datetime import date, datetime, timedelta, timezone
 from importlib import import_module
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 from django.apps import apps
 from django.contrib.auth.models import Permission, User
@@ -25,6 +26,10 @@ POST = {
     "blog_image": "https://example.com/a.png",
     "text": "Long",
 }
+
+
+SYDNEY = ZoneInfo("Australia/Sydney")
+MONDAYS = "DTSTART;TZID=Australia/Sydney:20260907T180000\nDTEND;TZID=Australia/Sydney:20260907T190000\nRRULE:FREQ=WEEKLY"
 
 
 def feed(*rules: str) -> bytes:
@@ -193,6 +198,43 @@ class CalendarFeed(Clean):
         rules = ("FREQ=SECONDLY", "FREQ=MINUTELY", "FREQ=HOURLY", "FREQ=DAILY;BYSECOND=1,2,3", "FREQ=DAILY;BYHOUR=1;BYMINUTE=1,2", "FREQ=DAILY;INTERVAL=0")
         self.assertEqual(calendar_events.parse_upcoming_events(feed(*(f"RRULE:{r}\r\n" for r in rules))), [])
         self.assertLess(time.monotonic() - started, 1)
+
+    def upcoming(self, now: str, *events: str) -> list[tuple[str, str]]:
+        """Title and start in Sydney of what is listed at that time."""
+        text = "".join(f"BEGIN:VEVENT\nUID:series\nSUMMARY:Workshop\n{event}\nEND:VEVENT\n" for event in events)
+        ics = f"BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:x\n{text}END:VCALENDAR\n".replace("\n", "\r\n").encode()
+        found = calendar_events.parse_upcoming_events(ics, now=datetime.fromisoformat(now).replace(tzinfo=SYDNEY))
+        return [(e["title"], datetime.fromisoformat(e["start"]).astimezone(SYDNEY).strftime("%d %b %H:%M")) for e in found]
+
+    def test_a_series_keeps_its_time_through_daylight_saving(self):
+        # The clocks go forward on 4 October 2026 and back on 4 April 2027.
+        for now, start in (("2026-09-30", "05 Oct 18:00"), ("2027-03-31", "05 Apr 18:00"), ("2026-10-05T18:30", "05 Oct 18:00"), ("2026-10-05T19:30", "12 Oct 18:00")):
+            self.assertEqual(self.upcoming(now, MONDAYS), [("Workshop", start)])
+
+    def test_a_series_ends(self):
+        # 18:00 on 5 October is 07:00 UTC
+        self.assertEqual(self.upcoming("2026-10-01", f"{MONDAYS};UNTIL=20261005T070000Z"), [("Workshop", "05 Oct 18:00")])
+        self.assertEqual(self.upcoming("2026-10-06", f"{MONDAYS};UNTIL=20261005T070000Z"), [])
+        self.assertEqual(self.upcoming("2026-10-06", f"{MONDAYS};COUNT=5"), [])
+
+    def test_all_day_series(self):
+        days = "DTSTART;VALUE=DATE:20260907\nDTEND;VALUE=DATE:20260908\nRRULE:FREQ=WEEKLY;UNTIL=20261012\nEXDATE;VALUE=DATE:20261005"
+        self.assertEqual(self.upcoming("2026-10-01", days), [("Workshop", "12 Oct 00:00")])
+        self.assertEqual(self.upcoming("2026-10-12T20:00", days), [("Workshop", "12 Oct 00:00")])
+        self.assertEqual(self.upcoming("2026-10-13", days), [])
+
+    def test_deleted_weeks_are_left_out(self):
+        for deleted in (
+            "EXDATE;TZID=Australia/Sydney:20261005T180000\nEXDATE;TZID=Australia/Sydney:20261012T180000",
+            "EXDATE;TZID=Australia/Sydney:20261005T180000,20261012T180000",
+            "EXDATE:20261005T070000Z,20261012T070000Z",
+        ):
+            self.assertEqual(self.upcoming("2026-10-01", f"{MONDAYS}\n{deleted}"), [("Workshop", "19 Oct 18:00")])
+
+    def test_changed_weeks_replace_the_usual_one(self):
+        week = "RECURRENCE-ID;TZID=Australia/Sydney:20261005T180000\nDTSTART;TZID=Australia/Sydney:20261006T170000"
+        self.assertEqual(self.upcoming("2026-10-01", MONDAYS, week), [("Workshop", "06 Oct 17:00"), ("Workshop", "12 Oct 18:00")])
+        self.assertEqual(self.upcoming("2026-10-01", MONDAYS, f"{week}\nSTATUS:CANCELLED"), [("Workshop", "12 Oct 18:00")])
 
     def test_a_failure_is_not_repeated_at_once(self):
         with patch.object(calendar_events, "_fetch_ics_bytes", side_effect=OSError) as fetch, self.assertLogs("api"):
