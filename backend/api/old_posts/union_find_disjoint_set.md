@@ -138,7 +138,7 @@ Idea of path compression is when we inspect the path denote P, from some node to
 
 _Path Compression_
 
-To achieve the above idea, we change our findSet function slightly. As it recurses, it makes a path between node and it's root, and as it rewinds back, it will update node's parent directly to the root.
+To achieve the above idea, we change our `findSet` function slightly. As it recurses, it makes a path between node and it's root, and as it rewinds back, it will update node's parent directly to the root.
 
 ```cpp
 int findSet(int i) {

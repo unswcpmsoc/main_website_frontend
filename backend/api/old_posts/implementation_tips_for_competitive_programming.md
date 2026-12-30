@@ -34,7 +34,7 @@ Once you have a breaking case, you can add print statements to your code (or use
 
 #### Python script
 
-This script runs two executables in the same directory, broken and correct, on random inputs. If it finds a case where the outputs are different, it halts and the test case will be in test.in.
+This script runs two executables in the same directory, `broken` and `correct`, on random inputs. If it finds a case where the outputs are different, it halts and the test case will be in `test.in`.
 
 ```python
 import random
@@ -61,7 +61,7 @@ while tries < 1000000:
 
 #### Bash script
 
-This script runs three executables in the same directory, broken, correct and generator, and keeps going until they output different results. Make sure that the generator uses a different random seed each time it runs. If using the rand() function in C++, you can use srand(chrono::steady\_clock::now().time\_since\_epoch().count()).
+This script runs three executables in the same directory, `broken`, `correct` and `generator`, and keeps going until they output different results. Make sure that the generator uses a different random seed each time it runs. If using the `rand()` function in C++, you can use `srand(chrono::steady_clock::now().time_since_epoch().count())`.
 
 ```bash
 while true; do
@@ -82,7 +82,7 @@ done
 * Try to generate with small bounds (usually much smaller than the problem bounds) so the breaking case can be worked out by hand so you can find your bug quicker.
 * But if this fails to find a breaking case, test with large bounds.
 * If the generator still doesn’t find a breaking case:
-    * Ensure your answer to some minimum cases (e.g. N=0 and N=1 if allowed) and some maximum cases (N=MAX, array values all MAX) is correct. Your random generator might not test these.
+    * Ensure your answer to some minimum cases (e.g. `N=0` and `N=1` if allowed) and some maximum cases (`N=MAX`, array values all `MAX`) is correct. Your random generator might not test these.
     * Make your generator design better cases (e.g. for a graph problem, make it generate some interesting graphs). This is a last resort, as it is quite a time investment, and hopefully your random generator comes up with interesting cases occasionally anyway.
 
 ### Useful compile flags
@@ -93,23 +93,23 @@ Compiler flags can be your friend when it comes to debugging. A sample makefile 
 
 Warning flags let you know if your code is doing things that are generally considered bad practice, such as declaring a variable and never using it. Often, having warnings is a sign you have made a mistake, and these flags can help you detect errors before you even run your code. Three warning flags are below:
 
-1. -Wall – short for “all warnings”. This name is misleading, but it does enable a lot of warnings.
+1. `-Wall` – short for “all warnings”. This name is misleading, but it does enable a lot of warnings.
 
-2. -Wextra – short for “extra warnings”. This supplements the warnings given by Wall and can help detect even more issues.
+2. `-Wextra` – short for “extra warnings”. This supplements the warnings given by `Wall` and can help detect even more issues.
 
-3. -Wshadow – warns about [variable shadowing](https://en.wikipedia.org/wiki/Variable_shadowing). Shadowing can lead to bugs that are hard to find, so this flag can save a lot of time.
+3. `-Wshadow` – warns about [variable shadowing](https://en.wikipedia.org/wiki/Variable_shadowing). Shadowing can lead to bugs that are hard to find, so this flag can save a lot of time.
 
 I recommend using all these flags when compiling your code.
 
 #### Sanity checkers
 
-The flags -fsanitize=address and -fsanitize=undefined will stop your code if it attempts to do illegal things, such as accessing an invalid index in an array. This can help detect issues that will sometimes cause your code to crash or produce strange output. These will slow down your code, so remove them if you have finished debugging and need your code to run quickly.
+The flags `-fsanitize=address` and `-fsanitize=undefined` will stop your code if it attempts to do illegal things, such as accessing an invalid index in an array. This can help detect issues that will sometimes cause your code to crash or produce strange output. These will slow down your code, so remove them if you have finished debugging and need your code to run quickly.
 
 ### Common Issues
 
 #### Integer overflow
 
-This is a common issue and is usually the first thing I consider if my code gets the wrong answer. Recall that a 32-bit signed integer can only store values from -2,147,483,648 to 2,147,483,647. Have a think about the biggest values which may be required in your code, and if they are too big to be stored in a 32-bit integer, you should use a 64-bit integer (such as a long long in C/C++). A signed 64-bit integer can store values from -9,223,372,036,854,775,808 to 9,223,372,036,854,775,807, which is sufficient for almost all problems in competitive programming.
+This is a common issue and is usually the first thing I consider if my code gets the wrong answer. Recall that a 32-bit signed integer can only store values from -2,147,483,648 to 2,147,483,647. Have a think about the biggest values which may be required in your code, and if they are too big to be stored in a 32-bit integer, you should use a 64-bit integer (such as a `long long` in C/C++). A signed 64-bit integer can store values from -9,223,372,036,854,775,808 to 9,223,372,036,854,775,807, which is sufficient for almost all problems in competitive programming.
 
 #### Array bounds too small
 
@@ -119,13 +119,13 @@ If your array bounds are too small, your code will almost certainly crash on big
 
 The speed of your input and output can be a bottleneck in problems with a lot of input or output. If your code is getting TLE when you think it should be passing and you are using C++, consider the following:
 
-* If you are using scanf/printf for your input/output, then your IO speed is generally fine.
-* If you are using cin/cout, you need to be careful. You can achieve similar speeds to scanf/printf by adding the following two lines to the beginning of your main function:
-    * ios\_base::sync\_with\_stdio(false);
-        * This disables the synchronisation between scanf/printf and cin/cout, which allows cin/cout to work independently of scanf/printf and speeds them up. However, a consequence of this is that if you mix cin/cout and scanf/printf, you could get strange results.
-    * cin.tie(NULL);
-        * By default, cin is tied to cout. This means that cout will flush before cin is called, which is useful in situations where you are prompting users for input. However, if this behaviour is not necessary, it may slow down your code. This line removes this behaviour.
-* When using cout, do not use std::endl to print newlines, use \\n instead. This is because endl flushes the output, which can slow down your code if you are printing many lines. The exception to this is if you want to flush the output after every line.
+* If you are using `scanf`/`printf` for your input/output, then your IO speed is generally fine.
+* If you are using `cin`/`cout`, you need to be careful. You can achieve similar speeds to `scanf`/`printf` by adding the following two lines to the beginning of your `main` function:
+    * `ios_base::sync_with_stdio(false);`
+        * This disables the synchronisation between `scanf`/`printf` and `cin`/`cout`, which allows `cin`/`cout` to work independently of `scanf`/`printf` and speeds them up. However, a consequence of this is that if you mix `cin`/`cout` and `scanf`/`printf`, you could get strange results.
+    * `cin.tie(NULL);`
+        * By default, `cin` is tied to `cout`. This means that `cout` will flush before `cin` is called, which is useful in situations where you are prompting users for input. However, if this behaviour is not necessary, it may slow down your code. This line removes this behaviour.
+* When using `cout`, do not use `std::endl` to print newlines, use `\n` instead. This is because `endl` flushes the output, which can slow down your code if you are printing many lines. The exception to this is if you want to flush the output after every line.
 
 #### Initialising and resetting variables
 

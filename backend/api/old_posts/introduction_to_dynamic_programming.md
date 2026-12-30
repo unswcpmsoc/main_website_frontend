@@ -95,9 +95,9 @@ NOTE: As an exercise, after reading the explanation below, try yourself writing 
 
 ![](/blog-images/dynamic-programming-fibonacci.png)
 
-It is calculated, recursively, where the sub-problem is established by calculating incrementally smaller numbers. From the diagram above, it evidences how it "bottoms-out", until it reaches base cases of fib(1) and fib(0).
+It is calculated, recursively, where the sub-problem is established by calculating incrementally smaller numbers. From the diagram above, it evidences how it "bottoms-out", until it reaches base cases of `fib(1)` and `fib(0)`.
 
-Next, memoization is implemented to, save the values of fib(1) and fib(0), so when recursively called upon, the results are already stored. The specific, type of dynamic programming we talked about this week is top-down which utilises memoization and recursion. If you are curious, into the implementations of various programmes to solve the Fibonacci sequence and the difference in implementations, a good exercise would be to peruse [this](https://www.geeksforgeeks.org/program-for-nth-fibonacci-number/),
+Next, memoization is implemented to, save the values of `fib(1)` and `fib(0)`, so when recursively called upon, the results are already stored. The specific, type of dynamic programming we talked about this week is top-down which utilises memoization and recursion. If you are curious, into the implementations of various programmes to solve the Fibonacci sequence and the difference in implementations, a good exercise would be to peruse [this](https://www.geeksforgeeks.org/program-for-nth-fibonacci-number/),
 
 The next blog on Dynamic Programming will answer your remaining the burning questions: is bottom up dynamic programming or top down dynamic programming the most elite, which has better time complexity.
 

@@ -158,7 +158,7 @@ You can view the files used to generate cases for this problem [here](https://dr
 
 * The vertex labels and edge order is shuffled at the end just before printing the case, to avoid any biases in how the graph was generated.
 * A “tallness” argument is passed into the generator program, which allows the general shape of the graph to be modified, in order to increase the coverage of test cases.
-* The testlib.h library is handy when writing C++ generators, mainly because it implements RNG in a way that is consistent across machines and compilers.
+* The `testlib.h` library is handy when writing C++ generators, mainly because it implements RNG in a way that is consistent across machines and compilers.
 
 Always remember to test each potential edge case, whether with a handmade or generated case. To give you a rough idea of what to keep in mind, consider creating:
 

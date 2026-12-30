@@ -50,7 +50,7 @@ Competitive programming is by no means easy, I struggled with it for a long time
         * Coherent variable names. Don’t give everything one letter names. The more places it gets used, the more descriptive the name should be.
         * Invariants! Put them in a comment to remind yourself.
         * Don’t repeat code! If you find yourself copy-pasting code, you’re gonna have a bad time. Instead, use functions.
-        * Separate each algorithm into a function, don't write everything in main, this helps when debugging. I also find it is more readable and less overwhelming.
+        * Separate each algorithm into a function, don't write everything in `main`, this helps when debugging. I also find it is more readable and less overwhelming.
 * Muscle memory & Conventions
     * Once you’ve done enough problems, you get kind of a feel for how your code should be. Your first few dynamic programming implementations are likely to be a bit all over the place, hopefully by your 10th, you’ll have worked out a consistent structure that makes sense to you. Same applies for basically every other area.
     * Be consistent in how you write your code. If you do, then mistakes and typos will stick out like a sore thumb - If you always write loops from 1 to N, then always do it that way. If your intervals are always inclusive exclusive, keep it that way. If your arrays always start at 1, keep it that way.
@@ -68,7 +68,7 @@ Competitive programming is by no means easy, I struggled with it for a long time
     * Try to make different cases that test out all the parts of your program (test coverage) Try to ask yourself questions like:
         * Can I create a test case that will make this loop never run?
         * Can I create a test case that makes this branch of the if-statement run?
-        * A test case where the start is the end? Where left = right in this part of the code? Where size = 0 in this part of the code?
+        * A test case where the start is the end? Where `left = right` in this part of the code? Where `size = 0` in this part of the code?
         * A test case where the answer is 0? Where the answer is negative?
         * What are the bounds? Can $N=0$, or $N=1$, or something along those lines? It is true that $\text{INT\_MIN}\le value\le \text{INT\_MAX}$ for every value?
         * Are you printing floating point numbers with enough precision?
@@ -98,7 +98,7 @@ Competitive programming is by no means easy, I struggled with it for a long time
     * Do not use `endl`, instead use `'\n'`
 * Remove debugging print statements
 * Micro Optimisations (only try this after you have tried everything else, because this should often be unnecessary)
-    * Avoid using new & malloc, avoid declaring arrays and vectors inside functions, declare them globally.
+    * Avoid using `new` & `malloc`, avoid declaring arrays and vectors inside functions, declare them globally.
     * Change the order of indices in a 2D array to decrease cache misses. For example, using `grid[col][row]` instead of `grid[row][col]`.
     * Early exit may help
 
@@ -115,7 +115,7 @@ Competitive programming is by no means easy, I struggled with it for a long time
 
 * Get a handle on the basics first. As a quick checklist:
     * Graph theory: (DFS, BFS, Dijkstra, Kruskal's)
-    * Data Structures: Do you understand the purpose and time complexities of std data structures? (e.g. vectors, sets, map, queues, priority\_queues) Optionally, are you able able to implement range trees? (point update range query, range update point query, range update range query, lazy propagation)
+    * Data Structures: Do you understand the purpose and time complexities of std data structures? (e.g. vectors, sets, map, queues, `priority_queues`) Optionally, are you able able to implement range trees? (point update range query, range update point query, range update range query, lazy propagation)
     * Dynamic Programming: Can you implement Knapsack and longest increasing subsequence?
 * Do more problems. I use [ORAC](https://orac2.info/hub/)
     * Have a look at the public sets, there are lots good problems there. Ask me for recommendations if you’re feeling lost :D
