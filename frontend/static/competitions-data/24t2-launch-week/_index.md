@@ -22,7 +22,7 @@ Prize winners:
 1. Yuexi He (TiniMeow)
 1. Ainslie Wong (GoldLatias)
 1. Weihao Zhou (Harry)
-1. Michael Wang (z5358697)
+1. Michael Wang
 1. Juan Callo (z)
 1. Asif Bhuiyan (asi2.0)
 1. Max Hu (Thaliana)

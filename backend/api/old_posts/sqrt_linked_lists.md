@@ -7,7 +7,7 @@ If these things interest you, you may like to look at:
 * B-trees, which although are not linked lists, are faster than mine in all cases. Not to be confused with binary trees. [https://en.wikipedia.org/wiki/B-tree](https://en.wikipedia.org/wiki/B-tree)
 
 ```c
-// Written by Ryan Ong (z5419383)
+// Written by Ryan Ong
 // on 14/04/2022
 
 /**
