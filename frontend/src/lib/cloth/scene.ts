@@ -60,6 +60,9 @@ export class ClothScene {
 	#look = [0, 0];
 	#turn = [0, 0];
 	#lean = [0, 0];
+	// how much the ring was stirred, and how much it wobbles for it; both 0..1
+	#stirred = 0;
+	#wobble = 0;
 	#day = 0;
 	#dayGoal = 0;
 	#moving = true;
@@ -148,8 +151,13 @@ export class ClothScene {
 	#point(x: number, y: number) {
 		if (this.#pose === 'ring') {
 			const b = this.#at()?.getBoundingClientRect();
+			if (!b) return;
 			// the further away the pointer, the less another step of it matters
-			if (b) this.#look = [(x - b.left) / b.width - 0.5, (y - b.top) / b.height - 0.5].map((d) => d / Math.hypot(1, d * 1.4));
+			this.#look = [(x - b.left) / b.width - 0.5, (y - b.top) / b.height - 0.5].map((d) => d / Math.hypot(1, d * 1.4));
+			const step = Math.hypot(x - this.#from.x, y - this.#from.y);
+			this.#from = { x, y };
+			const over = Math.hypot(x - b.left - b.width / 2, y - b.top - b.height / 2) < b.width * 0.52;
+			if (over && step < 500) this.#stirred = Math.min(1, this.#stirred + step / 420);
 			return;
 		}
 		const far = Math.hypot(x - this.#from.x, y - this.#from.y);
@@ -195,6 +203,8 @@ export class ClothScene {
 			this.#turn[k] = mix(this.#turn[k], this.#moving ? this.#look[k] : 0, near(4));
 			this.#lean[k] = mix(this.#lean[k], this.#turn[k], near(4));
 		}
+		this.#stirred *= Math.exp(-dt * 1.5);
+		this.#wobble = mix(this.#wobble, this.#moving ? this.#stirred : 0, near(4));
 		if (this.#pose === 'hills') this.#raise(near(5));
 		this.#draw();
 		if (this.#moving && (this.#pose !== 'air' || this.#age < 1.5 || Math.abs(this.#day - this.#dayGoal) > 0.002)) this.#request = requestAnimationFrame(this.#frame);
@@ -278,7 +288,7 @@ export class ClothScene {
 		gl.enable(gl.DEPTH_TEST);
 		gl.bindVertexArray(this.#mesh);
 		this.#cloth.set({
-			...all, uPose: [POSES[pose]], uBox: [box.x, box.y, box.w, box.h], uTime: this.#time, uLean: [this.#lean[0] * 0.5, this.#lean[1] * 0.36],
+			...all, uPose: [POSES[pose]], uBox: [box.x, box.y, box.w, box.h], uTime: this.#time, uLean: [this.#lean[0] * 0.5, this.#lean[1] * 0.36], uWobble: this.#wobble * 0.04,
 			'uHills[0]': this.#hills, 'uDrops[0]': this.#drops, uAlpha: entered
 		});
 		gl.drawElements(gl.TRIANGLES, this.#count, gl.UNSIGNED_SHORT, 0);

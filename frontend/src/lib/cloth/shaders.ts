@@ -47,7 +47,7 @@ export const POSES = { cloth: 0, wave: 1, hills: 2, ring: 3 } as const;
 export const CLOTH_VERTEX = `#version 300 es
 precision highp float;
 in vec2 aUv;
-uniform int uPose; uniform vec4 uBox; uniform float uTime; uniform vec2 uLean; uniform vec4 uHills[6]; // where each hill stands, how high and how wide
+uniform int uPose; uniform vec4 uBox; uniform float uTime, uWobble; uniform vec2 uLean; uniform vec4 uHills[6]; // where each hill stands, how high and how wide
 out vec3 vN; out vec2 vUv; out float vHigh;
 ${PROJECT}
 vec3 view(vec3 w, float yaw, float pitch){
@@ -78,7 +78,11 @@ vec4 shape(vec2 p){
 		return vec4(vec3(box.xy + vec2(0., box.z * .055), 0.) + view(vec3(p.x * 1.05, h, p.y * .86), .30, .50) * box.z * .74, h * 2.6 + .12);
 	}
 	if (uPose == ${POSES.ring}){
-		vec3 w = ring(p); float c = cos(t * .14), s = sin(t * .14);
+		vec3 w = ring(p); float a = p.x * 6.2831853;
+		// two slow waves that run round it in opposite directions, as in jelly
+		w.y += uWobble * (sin(2. * a - t * 2.7) + .5 * sin(3. * a + t * 2.1));
+		w.xz *= 1. + uWobble * .6 * sin(2. * a - t * 2.7 + 1.3);
+		float c = cos(t * .14), s = sin(t * .14);
 		w = view(vec3(w.x * c - w.z * s, w.y, w.x * s + w.z * c), 0., .80 + .05 * sin(t * .23));
 		c = cos(.12); s = sin(.12); w.xy = vec2(w.x * c + w.y * s, w.y * c - w.x * s);
 		// it leans towards the pointer
