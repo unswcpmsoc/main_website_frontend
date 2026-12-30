@@ -103,9 +103,9 @@
     </section>
 
     <section class="wrap updates">
-        <Cloth class="scene" pose="flower" at={() => places[2]} glow={0.7} />
+        <Cloth class="scene" pose="ring" at={() => places[2]} glow={0.7} />
         <div>
-            <div bind:this={places[2]} class="flower"></div>
+            <div bind:this={places[2]} class="torus"></div>
         </div>
         <div class="max-w-xl">
             <h2 class="title">Stay Updated</h2>
@@ -154,7 +154,7 @@
     @media (min-width: 640px) { .guides { grid-template-columns: 1fr 1fr; } .guide :global(.figure) { height: 340px; } }
     .code { font-family: var(--font-mono); font-size: .8125rem; line-height: 1.9; color: var(--ink-3); overflow-wrap: anywhere; }
     .updates { display: grid; gap: 48px; align-items: center; padding-block: 128px 64px; }
-    .flower { width: min(100%, 560px); aspect-ratio: 1; margin-inline: auto; }
+    .torus { width: min(100%, 560px); aspect-ratio: 1; margin-inline: auto; }
     @media (min-width: 640px) { .list { grid-template-columns: repeat(2, 1fr); } }
     @media (min-width: 1024px) { .list { grid-template-columns: repeat(4, 1fr); } .updates { grid-template-columns: 1.1fr 1fr; gap: 80px; } }
     @media (max-width: 1099px) {

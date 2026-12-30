@@ -1,13 +1,13 @@
-// One lit, ruled sheet in four shapes: a heaving cloth, a thin wave, two peaks and a flower of folds.
+// One lit, ruled sheet in four shapes: a heaving cloth, a thin wave, two peaks and a twisted ring.
 // Every scene has its own canvas that lies in the page and scrolls with it.
 
 import { Program } from '$lib/gl';
-import { BALL_FRAGMENT, BALL_VERTEX, CLOTH_FRAGMENT, CLOTH_VERTEX, FLOWER_FRAGMENT, FULL_VERTEX, GLOW_FRAGMENT, POSES } from './shaders';
+import { BALL_FRAGMENT, BALL_VERTEX, CLOTH_FRAGMENT, CLOTH_VERTEX, FULL_VERTEX, GLOW_FRAGMENT, POSES } from './shaders';
 
 const N = 168; // squares of the mesh each way
 
 /** `air` is the light alone, without a sheet. */
-export type Pose = keyof typeof POSES | 'flower' | 'air';
+export type Pose = keyof typeof POSES | 'air';
 export interface Ball {
 	/** along the wave, 0..1 */
 	at: number;
@@ -47,7 +47,6 @@ export class ClothScene {
 	#at: () => HTMLElement | undefined;
 	#strength: number;
 	#cloth;
-	#flower;
 	#glow;
 	#ball;
 	#mesh;
@@ -57,8 +56,10 @@ export class ClothScene {
 	#next = 0;
 	#from = { x: -999, y: -999 };
 	#hills = new Float32Array(24);
-	#turn = [0, 0];
+	// how far the ring leans: where to, on the way there, and now. Two steps, so that it starts as softly as it stops
 	#look = [0, 0];
+	#turn = [0, 0];
+	#lean = [0, 0];
 	#day = 0;
 	#dayGoal = 0;
 	#moving = true;
@@ -83,9 +84,7 @@ export class ClothScene {
 		this.#pose = pose;
 		this.#at = at;
 		this.#strength = glow;
-		if (pose === 'flower') this.#scale = Math.min(1.5, this.#scale); // its folds are worked out dot by dot
 		this.#cloth = new Program(gl, CLOTH_VERTEX, CLOTH_FRAGMENT, ['aUv']);
-		this.#flower = pose === 'flower' ? new Program(gl, FULL_VERTEX, FLOWER_FRAGMENT) : null;
 		this.#glow = new Program(gl, FULL_VERTEX, GLOW_FRAGMENT);
 		this.#ball = new Program(gl, BALL_VERTEX, BALL_FRAGMENT);
 		this.#none = gl.createVertexArray();
@@ -114,6 +113,9 @@ export class ClothScene {
 		};
 		on('resize', this.wake);
 		on('pointermove', (e) => this.#seen && e.pointerType !== 'touch' && this.#point(e.clientX, e.clientY));
+		const leave = () => (this.#look = [0, 0]);
+		document.documentElement.addEventListener('pointerleave', leave);
+		this.#stop.push(() => document.documentElement.removeEventListener('pointerleave', leave));
 		on('pointerdown', (e) => this.#seen && this.#drop(e.clientX, e.clientY, 15));
 		document.addEventListener('visibilitychange', this.wake);
 		const size = new ResizeObserver(this.wake);
@@ -144,7 +146,12 @@ export class ClothScene {
 	};
 
 	#point(x: number, y: number) {
-		this.#look = [(x / innerWidth) * 2 - 1, (y / innerHeight) * 2 - 1];
+		if (this.#pose === 'ring') {
+			const b = this.#at()?.getBoundingClientRect();
+			// the further away the pointer, the less another step of it matters
+			if (b) this.#look = [(x - b.left) / b.width - 0.5, (y - b.top) / b.height - 0.5].map((d) => d / Math.hypot(1, d * 1.4));
+			return;
+		}
 		const far = Math.hypot(x - this.#from.x, y - this.#from.y);
 		if (far < 70) return;
 		this.#from = { x, y };
@@ -152,7 +159,7 @@ export class ClothScene {
 	}
 
 	#drop(x: number, y: number, deep: number) {
-		if (!this.#moving) return;
+		if (!this.#moving || this.#pose === 'ring') return; // a solid thing does not ripple
 		const b = this.#canvas.getBoundingClientRect();
 		this.#drops.set([x - b.left, y - b.top, 0, deep], this.#next * 4);
 		this.#next = (this.#next + 1) % 6;
@@ -185,7 +192,8 @@ export class ClothScene {
 		const near = (rate: number) => (this.#moving ? 1 - Math.exp(-dt * rate) : 1);
 		this.#day = mix(this.#day, this.#dayGoal, near(9));
 		for (const k of [0, 1]) {
-			this.#turn[k] = mix(this.#turn[k], this.#moving ? this.#look[k] : 0, near(2.5));
+			this.#turn[k] = mix(this.#turn[k], this.#moving ? this.#look[k] : 0, near(4));
+			this.#lean[k] = mix(this.#lean[k], this.#turn[k], near(4));
 		}
 		if (this.#pose === 'hills') this.#raise(near(5));
 		this.#draw();
@@ -267,21 +275,10 @@ export class ClothScene {
 
 		if (pose === 'air') return;
 
-		if (this.#flower) {
-			const r = box.w * 0.35;
-			// only the square round the ball is worked out
-			gl.enable(gl.SCISSOR_TEST);
-			gl.scissor(...([box.x - r * 1.6, H - box.y - r * 1.6, r * 3.2, r * 3.2].map((v) => Math.round(v * this.#scale)) as [number, number, number, number]));
-			this.#flower.set({ ...all, uBall: [box.x, box.y, r], uTime: this.#time, uLook: [this.#turn[0] * 0.35, 0], uAlpha: entered });
-			gl.drawArrays(gl.TRIANGLES, 0, 3);
-			gl.disable(gl.SCISSOR_TEST);
-			return;
-		}
-
 		gl.enable(gl.DEPTH_TEST);
 		gl.bindVertexArray(this.#mesh);
 		this.#cloth.set({
-			...all, uPose: [POSES[pose as keyof typeof POSES]], uBox: [box.x, box.y, box.w, box.h], uTime: this.#time, uYaw: this.#turn[0] * 0.28,
+			...all, uPose: [POSES[pose]], uBox: [box.x, box.y, box.w, box.h], uTime: this.#time, uLean: [this.#lean[0] * 0.5, this.#lean[1] * 0.36],
 			'uHills[0]': this.#hills, 'uDrops[0]': this.#drops, uAlpha: entered
 		});
 		gl.drawElements(gl.TRIANGLES, this.#count, gl.UNSIGNED_SHORT, 0);
