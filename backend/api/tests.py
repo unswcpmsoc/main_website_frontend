@@ -11,7 +11,7 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 
 from . import calendar_events
-from .logins import MAX_FROM_ADDRESS
+from .logins import MAX_ANY_ACCOUNT, MAX_FROM_ADDRESS, MAX_IN_TOTAL
 from .models import BlogItem, CalendarSettings
 
 POST = {
@@ -56,6 +56,12 @@ class BlogPermissions(Clean):
             self.assertEqual(self.client.get(url).status_code, 200)
             self.client.logout()
 
+    def test_nul_is_no_server_error(self):
+        for path, status in (("by_slug/%00/", 404), ("by_name/a%00/", 404), ("filter_by_tags/?tags=%00", 400)):
+            self.assertEqual(self.client.get(f"/api/blog_items/{path}").status_code, status)
+        token = base64.b64encode(b"a\0:b").decode()
+        self.assertEqual(self.client.get("/api/blog_items/", HTTP_AUTHORIZATION=f"Basic {token}").status_code, 403)
+
     def test_writing_needs_the_permission(self):
         new = [{**POST, "slug": "b", "blog_name": "B"}]
         for login in (False, True):
@@ -69,9 +75,33 @@ class BlogPermissions(Clean):
         self.assertEqual(self.client.delete(self.url).status_code, 204)
 
 
+    def test_tags_are_a_list_of_words(self):
+        self.user.user_permissions.set(Permission.objects.filter(content_type__model="blogitem"))
+        self.client.force_login(self.user)
+        for tags in (5, {}, "Mathematics", [5], [["Mathematics"]], None):
+            for answer in (
+                self.client.post("/api/blog_items/", {**POST, "slug": "b", "blog_name": "B", "tags": tags}, "application/json"),
+                self.client.patch(self.url, {"tags": tags}, "application/json"),
+            ):
+                self.assertEqual(answer.status_code, 400, tags)
+        self.assertEqual(self.client.patch(self.url, {"tldr_text": "set " * 5000}, "application/json").status_code, 400)
+        self.assertEqual(self.client.patch(self.url, {"tags": []}, "application/json").status_code, 200)
+
+
+class AdminPermissions(Clean):
+    def test_calendar_settings_need_the_permission(self):
+        CalendarSettings.objects.all().delete()
+        self.client.force_login(User.objects.create_user("helper", password="correct horse", is_staff=True))
+        new = {"ics_url": "https://calendar.google.com/a.ics", "google_subscribe_url": ""}
+        self.assertEqual(self.client.post("/admin/api/calendarsettings/add/", new).status_code, 403)
+        self.assertFalse(CalendarSettings.objects.exists())
+        self.client.force_login(User.objects.create_superuser("boss", password="correct horse"))
+        self.assertEqual(self.client.post("/admin/api/calendarsettings/add/", new).status_code, 302)
+
+
 class LoginLimit(Clean):
-    def basic(self, password, address="1.1.1.1"):
-        token = base64.b64encode(f"member:{password}".encode()).decode()
+    def basic(self, password, address="1.1.1.1", name="member"):
+        token = base64.b64encode(f"{name}:{password}".encode()).decode()
         return self.client.get(
             "/api/blog_items/", HTTP_AUTHORIZATION=f"Basic {token}", HTTP_X_FORWARDED_FOR=f"9.9.9.9, {address}"
         ).status_code
@@ -90,6 +120,36 @@ class LoginLimit(Clean):
         self.assertEqual(page.status_code, 200)  # the form again, not logged in
         caches["logins"].clear()
         self.assertTrue(self.client.login(username="member", password="correct horse"))
+
+    def test_one_address_cannot_try_many_accounts(self):
+        User.objects.create_user("member", password="correct horse")
+        for i in range(MAX_ANY_ACCOUNT):
+            self.assertEqual(self.basic("wrong", "2001:db8::%x" % i, f"name{i}"), 403)
+        with patch("django.contrib.auth.backends.ModelBackend.authenticate") as check:
+            self.assertEqual(self.basic("wrong", "2001:db8::ffff", "another"), 403)
+        check.assert_not_called()  # no password is computed any more
+        self.assertEqual(self.basic("correct horse", "2001:db8:0:1::1"), 200)
+
+    def test_changing_the_password_is_limited(self):
+        self.client.force_login(User.objects.create_superuser("member", password="correct horse"))
+        form = {"old_password": "wrong", "new_password1": "battery staple", "new_password2": "battery staple"}
+        for _ in range(MAX_FROM_ADDRESS):
+            self.assertEqual(self.client.post("/admin/password_change/", form).status_code, 200)
+        form["old_password"] = "correct horse"
+        self.assertEqual(self.client.post("/admin/password_change/", form).status_code, 403)
+        caches["logins"].clear()
+        self.assertEqual(self.client.post("/admin/password_change/", form).status_code, 302)
+        self.client.logout()
+        self.assertEqual(self.client.get("/admin/password_change/").status_code, 302)
+
+    def test_others_cannot_lock_somebody_out(self):
+        User.objects.create_user("member", password="correct horse")
+        self.assertEqual(self.basic("correct horse"), 200)
+        with patch("django.contrib.auth.backends.ModelBackend.authenticate", return_value=None):
+            for i in range(MAX_IN_TOTAL):
+                self.basic("wrong", f"3.3.3.{i // 5}")
+        self.assertEqual(self.basic("correct horse", "4.4.4.4"), 403)
+        self.assertEqual(self.basic("correct horse"), 200)
 
 
 class CalendarFeed(Clean):
@@ -117,7 +177,7 @@ class CalendarFeed(Clean):
 
     def test_endless_rules_are_skipped(self):
         started = time.monotonic()
-        rules = ("FREQ=SECONDLY", "FREQ=MINUTELY", "FREQ=HOURLY", "FREQ=DAILY;BYSECOND=1,2,3", "FREQ=DAILY;BYHOUR=1;BYMINUTE=1,2")
+        rules = ("FREQ=SECONDLY", "FREQ=MINUTELY", "FREQ=HOURLY", "FREQ=DAILY;BYSECOND=1,2,3", "FREQ=DAILY;BYHOUR=1;BYMINUTE=1,2", "FREQ=DAILY;INTERVAL=0")
         self.assertEqual(calendar_events.parse_upcoming_events(feed(*(f"RRULE:{r}\r\n" for r in rules))), [])
         self.assertLess(time.monotonic() - started, 1)
 

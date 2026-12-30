@@ -22,6 +22,8 @@ jobs:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
+          # ssh-keygen -l -f /etc/ssh/ssh_host_ed25519_key.pub on the server: the part that starts with SHA256:
+          fingerprint: ${{ secrets.EC2_FINGERPRINT }}
           script: |
             cd ~/cpmsoc_website_backend
             

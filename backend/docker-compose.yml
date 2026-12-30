@@ -1,6 +1,12 @@
 services:
   db:
     image: postgres:16
+    # Docker keeps the logs forever otherwise, until the disk is full
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     volumes:
       - postgres_data:/var/lib/postgresql/data/
     # No host ports — only reachable on the compose network as `db:5432`.
@@ -17,14 +23,21 @@ services:
 
   web:
     build: .
+    # Docker keeps the logs forever otherwise, until the disk is full
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     command:
       - sh
       - -c
-      - python manage.py collectstatic --noinput && python manage.py migrate --noinput && exec waitress-serve --listen=0.0.0.0:8000 --threads=8 --connection-limit=1000 --channel-timeout=30 --no-clear-untrusted-proxy-headers myproject.wsgi:application
+      - python manage.py collectstatic --noinput && python manage.py migrate --noinput && exec waitress-serve --listen=0.0.0.0:8000 --threads=8 --connection-limit=1000 --channel-timeout=30 --max-request-body-size=10485760 --no-clear-untrusted-proxy-headers myproject.wsgi:application
     env_file:
       - .env
     ports:
-      - "8000:8000"
+      # BIND_ADDRESS=127.0.0.1 in .env when the proxy runs on this server: nobody then gets around it
+      - "${BIND_ADDRESS:-0.0.0.0}:8000:8000"
     environment:
       - DJANGO_DB_HOST=db
       - DJANGO_DB_NAME=postgres

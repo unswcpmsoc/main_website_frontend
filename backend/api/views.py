@@ -42,14 +42,14 @@ class BlogItemViewSet(viewsets.ModelViewSet):
         return Response(serializer.data)
 
     # GET /api/blog_items/by_name/{blog_name}/
-    @action(detail=False, methods=['get'], url_path='by_name/(?P<blog_name>[^/.]+)')
+    @action(detail=False, methods=['get'], url_path='by_name/(?P<blog_name>[^/.\x00]+)')
     def by_name(self, request, blog_name=None):
         blog = get_object_or_404(BlogItem, blog_name=blog_name)
         serializer = BlogItemSerializer(blog)
         return Response(serializer.data)
 
     # GET /api/blog_items/by_slug/{slug}/
-    @action(detail=False, methods=['get'], url_path='by_slug/(?P<slug>[^/.]+)')
+    @action(detail=False, methods=['get'], url_path='by_slug/(?P<slug>[^/.\x00]+)')
     def by_slug(self, request, slug=None):
         blog = get_object_or_404(BlogItem, slug=slug)
         serializer = BlogItemSerializer(blog)
@@ -62,7 +62,7 @@ class BlogItemViewSet(viewsets.ModelViewSet):
     def filter_by_tags(self, request):
         tags_list = request.query_params.getlist('tags')
 
-        if not tags_list:
+        if not tags_list or any('\0' in tag for tag in tags_list):
             return Response(
                 {"error": "No tags provided!!!"},
                 status=400
@@ -73,7 +73,7 @@ class BlogItemViewSet(viewsets.ModelViewSet):
         return Response(serializer.data)
 
     # GET /api/blog_items/get_next_by_slug/{SLUG}
-    @action(detail=False, methods=['get'], url_path='get_next_by_slug/(?P<slug>[^/.]+)')
+    @action(detail=False, methods=['get'], url_path='get_next_by_slug/(?P<slug>[^/.\x00]+)')
     def get_next_by_slug(self, request, slug=None):
         current_blog = get_object_or_404(BlogItem, slug=slug)
 

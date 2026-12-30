@@ -16,14 +16,21 @@ DEFAULT_CALENDAR_GOOGLE_SUBSCRIBE_URL = (
 
 # Create your models here.
 
+
+def check_tags(tags):
+    """The website looks for topics in this list, and one post with something else would break the page for all."""
+    if not isinstance(tags, list) or not all(isinstance(tag, str) and len(tag) <= 100 for tag in tags):
+        raise ValidationError('Tags must be a list of words, for example ["Mathematics"]')
+
+
 # This is for all the blog items
 class BlogItem(models.Model):
     slug = models.SlugField(max_length=200, unique=True)
     blog_name = models.CharField(max_length=200, unique=True)
     date_published = models.DateField()
     author = models.CharField(max_length=100)
-    tldr_text = models.TextField()
-    tags = models.JSONField(default=list)
+    tldr_text = models.TextField(max_length=5000)
+    tags = models.JSONField(default=list, validators=[check_tags])
     tile_image = models.URLField()
     blog_image = models.URLField()
     text = models.TextField()

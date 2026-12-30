@@ -43,7 +43,7 @@ Then copy the output from the txt file and place it into Postman or equivalent a
 
 ![img.png](explanation_images/img3.png)
 
-Writing needs an account with the matching permissions on blog items (`admin > Users`) or a superuser. After ten wrong passwords, a login is refused for 15 minutes.
+Writing needs an account with the matching permissions on blog items (`admin > Users`) or a superuser. After ten wrong passwords for an account (or thirty for any accounts), logins from that address are refused for 15 minutes.
 
 On a server, start it with `docker compose -f docker-compose.yml up -d --build`, so that the development settings in `docker-compose.override.yml` stay out. In its `.env`, keep `DEBUG=False` and set your own `SECRET_KEY`.
 

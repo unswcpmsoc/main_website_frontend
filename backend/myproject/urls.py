@@ -16,9 +16,10 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
-from api.views import hello_world
+from api.logins import password_change
 
 urlpatterns = [
+    path('admin/password_change/', password_change),
     path('admin/', admin.site.urls),
     path('api/', include('api.urls'))
 ]

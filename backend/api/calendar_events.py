@@ -28,8 +28,9 @@ FETCH_TIMEOUT_SECONDS = 10
 RETRY_SECONDS = 5 * 60  # after a failed fetch
 MAX_FEED_BYTES = 5 * 1024 * 1024
 MAX_PARSE_SECONDS = 5
+MAX_TEXT = 10_000  # characters of a description
 
-_TAG_RE = re.compile(r"<[^>]+>")
+_TAG_RE = re.compile(r"<[^<>]+>")
 _WHITESPACE_RE = re.compile(r"\s+")
 
 _FREQ_LABELS = {
@@ -41,7 +42,7 @@ _FREQ_LABELS = {
 
 
 def _strip_html(value: str) -> str:
-    text = _TAG_RE.sub(" ", unescape(value or ""))
+    text = _TAG_RE.sub(" ", unescape((value or "")[:MAX_TEXT]))
     return _WHITESPACE_RE.sub(" ", text).strip()
 
 
@@ -130,7 +131,7 @@ def _instance_bounds(
             # A calendar has no use for an event every second, and expanding one takes forever.
             if _rrule_freq(component) not in _FREQ_LABELS or any(
                 part in rrule for part in ("BYHOUR", "BYMINUTE", "BYSECOND")
-            ):
+            ) or any(int(n) < 1 for n in rrule.get("INTERVAL", [1])):
                 logger.warning("Skipped an event with an unusual RRULE")
                 return None
             rrule_str = rrule.to_ical().decode()
@@ -148,7 +149,7 @@ def _instance_bounds(
                 return None
             return next_start, next_end, recurrence
         except Exception:
-            logger.exception("Failed to expand RRULE for %s", component.get("summary"))
+            logger.exception("Failed to expand RRULE for %r", str(component.get("summary")))
             return None
 
     if end < now:
@@ -253,10 +254,10 @@ def _fetch_ics_bytes() -> bytes:
 
 
 def parse_upcoming_events(ics_bytes: bytes, *, limit: int = DEFAULT_LIMIT) -> list[dict[str, Any]]:
+    stop_at = clock.monotonic() + MAX_PARSE_SECONDS
     calendar = Calendar.from_ical(ics_bytes)
     now = datetime.now(timezone.utc)
     events: list[dict[str, Any]] = []
-    stop_at = clock.monotonic() + MAX_PARSE_SECONDS
 
     for component in calendar.walk():
         if clock.monotonic() > stop_at:
