@@ -27,8 +27,8 @@ void main(){
 	float room = mix(.34, 1., smoothstep(uWords - 40., uWords + 260., s.x)) * (1. - smoothstep(uRes.x - 260., uRes.x - 90., s.x) * .35);
 	float body = clamp(.22 + .78 * high * high * (.8 + .2 * fine) + .25 * warm, 0., 1.);
 	float b = mix(.18 + .26 * body, .86 - .25 * body, uDay);
-	float a = room * clamp(.25 + .75 * body + g * .16, 0., 1.) * mix(.70, .78, uDay);
-	vec3 c = mix(ramp(b + g * .07), ramp(b + mix(.22, .30, uDay)), thread * .32);
+	float a = room * clamp(.25 + .75 * body + g * .06, 0., 1.) * mix(.70, .78, uDay);
+	vec3 c = mix(ramp(b + g * .035), ramp(b + mix(.22, .30, uDay)), thread * .32);
 	o = vec4(c, 1.) * a;
 }`
 

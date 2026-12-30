@@ -2,9 +2,11 @@
 // Every scene has its own canvas that lies in the page and scrolls with it.
 
 import { Program } from '$lib/gl';
-import { BALL_FRAGMENT, BALL_VERTEX, CLOTH_FRAGMENT, CLOTH_VERTEX, FULL_VERTEX, GLOW_FRAGMENT, POSES } from './shaders';
+import { BALL_FRAGMENT, BALL_VERTEX, CLOTH_FRAGMENT, CLOTH_VERTEX, FULL_VERTEX, GLOW_FRAGMENT, GRAIN, POSES } from './shaders';
 
 const N = 168; // squares of the mesh each way
+// how long each sheet is, along and across, in widths of its picture
+const GRAINS = { cloth: [0.9, 0.9], hills: [0.8, 0.66], ring: [2.6, 1.3] };
 
 /** `air` is the light alone, without a sheet. */
 export type Pose = keyof typeof POSES | 'air';
@@ -259,6 +261,9 @@ export class ClothScene {
 		const box = { x: b.left - frame.left + b.width / 2, y: b.top - frame.top + b.height / 2, w: b.width, h: b.height };
 		const pose = this.#pose;
 		const entered = this.#moving ? smooth(0, 0.8, this.#age) : 1;
+		// A sheet is always drawn solid and its finished picture fades in. Were the sheet itself half
+		// clear, its far side would show through the near one.
+		if (pose !== 'air') this.#canvas.style.opacity = entered < 1 ? String(entered) : '';
 
 		gl.viewport(0, 0, w, h);
 		gl.clearColor(0, 0, 0, 0);
@@ -270,7 +275,7 @@ export class ClothScene {
 
 		gl.bindVertexArray(this.#none);
 		const wide = pose === 'air' ? [box.w * 0.62, box.h * 0.8] : [box.w * 0.72, box.w * 0.5];
-		this.#glow.set({ ...all, uAt: [box.x, box.y], uWide: wide, uStrength: this.#strength * entered, uFloor: pose === 'air' ? 0 : 1 });
+		this.#glow.set({ ...all, uAt: [box.x, box.y], uWide: wide, uStrength: this.#strength * (pose === 'air' ? entered : 1), uFloor: pose === 'air' ? 0 : 1 });
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
 
 		if (pose === 'air') return;
@@ -279,7 +284,7 @@ export class ClothScene {
 		gl.bindVertexArray(this.#mesh);
 		this.#cloth.set({
 			...all, uPose: [POSES[pose]], uBox: [box.x, box.y, box.w, box.h], uTime: this.#time, uLean: [this.#lean[0] * 0.5, this.#lean[1] * 0.36], uWobble: this.#wobble * 0.04,
-			'uHills[0]': this.#hills, 'uDrops[0]': this.#drops, uAlpha: entered
+			uGrains: GRAINS[pose].map((k) => Math.round((k * box.w) / GRAIN)), 'uHills[0]': this.#hills, 'uDrops[0]': this.#drops
 		});
 		gl.drawElements(gl.TRIANGLES, this.#count, gl.UNSIGNED_SHORT, 0);
 
@@ -298,7 +303,7 @@ export class ClothScene {
 				const d = this.#sway(box.x + p[0], box.y + p[1]);
 				const [X, Y, Z] = [box.x + p[0], box.y + p[1] - d * 0.75, p[2] + d];
 				const k = 1700 / (1700 - Z);
-				this.#ball.set({ ...all, uBall: [W / 2 + (X - W / 2) * k, H / 2 + (Y - H / 2) * k, r * size * k], uAlpha: entered, uBallSize: r * size * k * this.#scale, uHot: ball.hot * 0.62, uDeep: -(Z + r * size * 0.6) / 4000 });
+				this.#ball.set({ ...all, uBall: [W / 2 + (X - W / 2) * k, H / 2 + (Y - H / 2) * k, r * size * k], uBallSize: r * size * k * this.#scale, uHot: ball.hot * 0.62, uDeep: -(Z + r * size * 0.6) / 4000 });
 				gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 			}
 			gl.depthMask(true);

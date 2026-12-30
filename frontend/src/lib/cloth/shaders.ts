@@ -1,16 +1,29 @@
-// Light first, grain into the light, colour last: every brightness below gets its specks before
-// it is turned into ink, blue, sky and white. That is what makes the glows crumble
-// into dots at their edge instead of fading out smoothly.
+// Light first, grain into the light, colour last. The grain is as fine as that of a print, and it shows
+// where the light falls off into the shade; the lit heights and the deep shade themselves stay smooth.
+
+/** The room of one speck, in pixels. */
+export const GRAIN = 1.1;
 
 export const COMMON = `
 uniform float uDot, uDay;
+const float GRAIN = ${GRAIN.toFixed(2)};
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-// specks that hold still, like the grain of a painting; -1..1. On white they are one and a half to
-// three dots wide; at night, where every speck shines, they are as fine as those of a photograph
-float grain(){
-	vec2 p = gl_FragCoord.xy / uDot * mix(1.9, 1., uDay);
-	return (hash(floor(p / 1.5)) + hash(floor(p / 1.5 + .5) + 71.) + hash(floor(p / 2.7) + 19.)) * .6667 - 1.;
+// Fine grain that belongs to what it lies on, -1..1: g counts its places there, turn leads from there to
+// the dots of the screen. So it moves, turns and tilts with the thing, but stays equally fine. Where the
+// surface is seen at a slant and the specks would crowd, some are left out
+float grain(vec2 g, mat2 turn){
+	float size = GRAIN * uDot, room = min(1., abs(determinant(turn)) / (size * size)), sum = 0., all = .12;
+	for (int k = 0; k < 9; k++){
+		vec2 at = floor(g) + vec2(k % 3, k / 3) - 1.;
+		if (hash(at + 71.) > room) continue;
+		vec2 d = turn * (at + vec2(hash(at + 3.), hash(at + 37.)) - g) / size;
+		float w = exp(-dot(d, d) * 5.);
+		sum += w * (hash(at + 19.) * 2. - 1.); all += w;
+	}
+	return sum / all;
 }
+// the same on the screen itself, for what does not move
+float grain(){ return grain(gl_FragCoord.xy / (GRAIN * uDot), mat2(GRAIN * uDot)); }
 vec3 ramp(float x){
 	x = clamp(x, 0., 1.);
 	// night ink, deep blue, the blue of the society's logo (#2079a1), sky, white
@@ -99,12 +112,13 @@ void main(){
 export const CLOTH_FRAGMENT = `#version 300 es
 precision highp float;
 in vec3 vN; in vec2 vUv; in float vHigh;
-uniform highp int uPose; uniform float uAlpha;
+uniform highp int uPose; uniform vec2 uGrains; // how many specks lie along and across it
 out vec4 o;
 ${COMMON}
 void main(){
 	vec3 n = normalize(vN); if (n.z < 0.) n = -n;
-	float g = grain(), round_ = uPose == ${POSES.ring} ? 1. : 0., peaks = uPose == ${POSES.hills} ? 1. : 0.;
+	vec2 g = vUv * uGrains; mat2 turn = inverse(mat2(dFdx(g), dFdy(g)));
+	float round_ = uPose == ${POSES.ring} ? 1. : 0., peaks = uPose == ${POSES.hills} ? 1. : 0.;
 	float key = max(dot(n, normalize(vec3(-.55, -.62, .56))), 0.), low = max(dot(n, normalize(vec3(.75, .35, .45))), 0.);
 	// lit from the upper left, bright on its heights, dark in its valleys
 	float b = -.02 + .62 * key * key + .56 * vHigh + .10 * low;
@@ -115,10 +129,12 @@ void main(){
 	vec2 e = min(vUv, 1. - vUv) / max(fwidth(vUv), vec2(1e-5));
 	float rim = clamp(1.6 - min(e.x, e.y), 0., 1.) * (1. - round_); // the ring has no rim
 	b = mix(b - .42 * max(b - .64, 0.), b, uDay); // at night the heights glow, but keep their colour
-	float lit = b + g * (.055 + .075 * smoothstep(.75, .2, b)) * mix(.6, 1., uDay);
-	vec3 c = ramp(lit);
-	c = mix(c, ramp(lit + .30), rule * .55 + rim * .8);
-	o = vec4(c, 1.) * uAlpha;
+	// how fast the light falls off here, and that it is neither at its height nor in the deep
+	float fall = length(vec2(dFdx(b), dFdy(b))) * uDot;
+	float much = smoothstep(.0002, .0045, fall) * smoothstep(.10, .36, b) * smoothstep(1.02, .80, b);
+	vec3 c = ramp(b + grain(g, turn) * much * mix(.04, .065, uDay));
+	c = mix(c, ramp(b + .30), rule * .55 + rim * .8); // the lines are drawn on top, without grain
+	o = vec4(c, 1.);
 }`;
 
 export const FULL_VERTEX = `#version 300 es
@@ -134,13 +150,13 @@ void main(){
 	vec2 p = vec2(gl_FragCoord.x, uRes.y * uDot - gl_FragCoord.y) / uDot;
 	vec2 d = (p - uAt) / uWide, low = (p - uAt - vec2(0., uWide.y * .62)) / (uWide * vec2(.95, .34));
 	float air = exp(-dot(d, d) * 1.7), floor_ = exp(-dot(low, low) * 1.5) * uFloor;
-	float g = grain(), b = (air * mix(.30, .40, uDay) + floor_ * mix(.20, .46, uDay)) * uStrength;
-	b *= 1. + g * mix(.85, .16, smoothstep(.05, .45, b)) * mix(.3, 1., uDay);
+	float b = (air * mix(.30, .40, uDay) + floor_ * mix(.20, .46, uDay)) * uStrength;
 	vec3 c = mix(ramp(.10 + b * .92), mix(vec3(.56,.80,.90), vec3(.30,.66,.81), smoothstep(.1, .7, floor_ * uStrength)), uDay);
 	float a = mix(smoothstep(.0, .5, b) * .92, b * .62, uDay);
-	// a touch of chance in the last bit, or the dark would show rings
-	float even = (hash(gl_FragCoord.xy + 7.) + hash(gl_FragCoord.xy + 53.) - 1.) * 1.6 / 255. * (1. - uDay);
-	o = vec4(max(c * a + even * smoothstep(0., .02, a), 0.), a);
+	a *= 1. + grain() * smoothstep(0., .1, floor_ * uStrength) * smoothstep(.75, .2, floor_ * uStrength) * mix(.05, .10, uDay);
+	// a touch of chance in the last bit, or the light would show rings
+	vec2 even = (vec2(hash(gl_FragCoord.xy + 7.), hash(gl_FragCoord.xy + 91.)) + vec2(hash(gl_FragCoord.xy + 53.), hash(gl_FragCoord.xy + 137.)) - 1.) * 1.6 / 255. * smoothstep(0., .02, a);
+	o = vec4(max(c * a + even.x, 0.), max(a + even.y, 0.));
 }`;
 
 /** A ball on the cloth; uDeep puts it behind the folds that lie before it. */
@@ -150,14 +166,14 @@ uniform vec2 uRes; uniform vec3 uBall; uniform float uDeep; out vec2 q;
 void main(){ vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; q = c * 3.; vec2 s = uBall.xy + q * uBall.z; gl_Position = vec4((s / uRes * 2. - 1.) * vec2(1., -1.), uDeep, 1.); }`;
 export const BALL_FRAGMENT = `#version 300 es
 precision highp float;
-in vec2 q; uniform float uHot, uBallSize, uAlpha; out vec4 o;
+in vec2 q; uniform float uHot, uBallSize; out vec4 o;
 ${COMMON}
 void main(){
-	float r = length(q), g = grain(), px = 1. / uBallSize;
+	float r = length(q), px = 1. / uBallSize;
 	float z = sqrt(max(0., 1. - r * r)), l = max(dot(vec3(q, z), normalize(vec3(-.5, -.6, .62))), 0.);
-	vec3 body = ramp(mix(mix(.22, .62, uHot), mix(.52, .14, uHot), uDay) + l * .34 + g * .06);
+	vec3 body = ramp(mix(mix(.22, .62, uHot), mix(.52, .14, uHot), uDay) + l * .34 + grain(q * uBallSize / GRAIN / uDot, mat2(GRAIN * uDot)) * l * (1. - l) * .16);
 	float a = smoothstep(1. + px, 1. - px, r);
-	float air = exp(-(r - 1.) * 1.9) * (.34 + .3 * uHot) * (1. + g * .8) * smoothstep(3., 1.6, r) * (1. - a) * mix(1., .55, uDay);
+	float air = exp(-(r - 1.) * 1.9) * (.34 + .3 * uHot) * smoothstep(3., 1.6, r) * (1. - a) * mix(1., .55, uDay);
 	vec3 c = ramp(mix(mix(.40, .70, uHot), .50, uDay));
-	o = vec4(body * a + c * air, a + air) * uAlpha;
+	o = vec4(body * a + c * air, a + air);
 }`;

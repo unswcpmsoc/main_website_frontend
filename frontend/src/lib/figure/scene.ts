@@ -38,7 +38,7 @@ void main(){
 	// the pointer parts them like sand
 	vec2 away = s - uPointer; float near = uWarm * exp(-dot(away, away) / (uR * uR * .05));
 	s += normalize(away + 1e-3) * near * uR * .13 * (.35 + own);
-	gl_Position = vec4((s / uRes * 2. - 1.) * vec2(1., -1.), -p.z / spread * .4, 1.); // hidden or not is settled by where a dot will land
+	gl_Position = vec4((s / uRes * 2. - 1.) * vec2(1., -1.), -p.z / spread * .4 - (spread - 1.) * .5, 1.); // hidden or not is settled by where a dot will land, with some leeway on the way there
 	if (n.z < 0.) n = -n; n = normalize(n + vec3(0., 0., 1e-3));
 	if (uVeil > .5) { // first pass: a veil of discs that lie in the surface and hide whatever is behind it
 		gl_Position.z += .012 + near; gl_PointSize = uBig * uDot * k;

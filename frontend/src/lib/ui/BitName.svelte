@@ -30,8 +30,8 @@ void main(){
 	float strong = mix(.10 + .16 * swell * own, .72 + .28 * swell, name) + .7 * warm + .14 * fresh * (1. - name);
 	strong *= smoothstep(0., .12, s.x / uRes.x + .02) * smoothstep(0., .12, 1.02 - s.x / uRes.x);
 	float b = mix(mix(.40, .62 + .2 * swell, name) + .3 * warm, mix(.60, .10 + .30 * swell, name) - .3 * warm, uDay);
-	float a = ink * clamp(strong + grain() * .12 * strong, 0., 1.);
-	o = vec4(ramp(b + grain() * .06), 1.) * a;
+	float a = ink * clamp(strong + grain() * .08 * strong, 0., 1.);
+	o = vec4(ramp(b + grain() * .04), 1.) * a;
 }`
 
     let canvas: HTMLCanvasElement
