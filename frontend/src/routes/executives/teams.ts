@@ -1,13 +1,22 @@
 // Every executive team, the latest first, as the School of Mathematics and Statistics lists them:
 // https://www.unsw.edu.au/science/our-schools/maths/student-life-resources/student-societies/cpmsoc
+// The subcommittees are as members remember them: 2022 is incomplete, and the other years are still to be added.
+import photo2021 from '$lib/assets/executives/2021.webp';
+import photo2022 from '$lib/assets/executives/2022.webp';
+import photo2023 from '$lib/assets/executives/2023.webp';
+import photo2024 from '$lib/assets/executives/2024.webp';
+import photo2025 from '$lib/assets/executives/2025.webp';
+import photo2026 from '$lib/assets/executives/2026.webp';
 
 /** A role and everyone who held it. */
 type Role = [role: string, people: string[]];
-export interface Team { year: number; executive: Role[]; directors: Role[]; photo?: { src: string; alt: string; width: number; height: number } }
+export interface Team { year: number; executive: Role[]; directors: Role[]; subcommittee?: Role[]; photo: string; alt: string }
 
 export const teams: Team[] = [
 	{
 		year: 2026,
+		photo: photo2026,
+		alt: "The 2026 team on a lawn in front of a ring-shaped sculpture",
 		executive: [
 			['Co-Presidents', ['Esther Djaidiguna', 'Freddie Lu']],
 			['Secretary', ['Jerry Li']],
@@ -27,6 +36,8 @@ export const teams: Team[] = [
 	},
 	{
 		year: 2025,
+		photo: photo2025,
+		alt: "The 2025 team sitting on steps with the society banner",
 		executive: [
 			['Co-Presidents', ['Andrea Kuchuk', 'Kyle Zhang']],
 			['Secretary', ['Bryn Schwarzl']],
@@ -47,6 +58,8 @@ export const teams: Team[] = [
 	},
 	{
 		year: 2024,
+		photo: photo2024,
+		alt: "The 2024 team on a lawn with the society banner",
 		executive: [
 			['Co-Presidents', ['Frank Zhang', 'Larissa Yip']],
 			['Secretary', ['Jessica Xu']],
@@ -66,6 +79,8 @@ export const teams: Team[] = [
 	},
 	{
 		year: 2023,
+		photo: photo2023,
+		alt: "The 2023 team on a lawn with the society banner, seen from above",
 		executive: [
 			['Co-Presidents', ['Ryan Ong', 'Isaiah Iliffe']],
 			['Secretary', ['Gordon Ye']],
@@ -82,10 +97,21 @@ export const teams: Team[] = [
 			['Infrastructure', ['Evan Williams', 'Lewis Cullen']],
 			['Socials', ['Frank Zhang', 'Oden Petersen']],
 			['Careers', ['Waleed Shahid', 'Sean Sun']]
+		],
+		subcommittee: [
+			['Programming', ['Nam Duong', 'Wayne Sun', 'Jasmin Wu', 'Belgutei Byambadorj', 'Jiefu Lu', 'Sai Nair']],
+			['Mathematics', ['David Chen', 'Haibing Wang', 'Smit Shilpatul']],
+			['Publications', ['Terry Luo', 'Ilha Jung', 'Jess Xu', 'Matthew Lim', 'Jackie Wu']],
+			['Marketing', ['Thomas Chen', 'Abigail Carungay', 'Zitian Qin']],
+			['Infrastructure', ['Zhi Qi']],
+			['Socials', ['Andy Huang', 'Luke Prior', 'Auston Yang', 'Owen Ni', 'Namsemi Limbu']],
+			['Careers', ['Robert Parton', 'Jack Liu']]
 		]
 	},
 	{
 		year: 2022,
+		photo: photo2022,
+		alt: "The 2022 team in a classroom in front of the society's logo",
 		executive: [
 			['President', ['Angus Ritossa']],
 			['Vice President', ['Isaiah Iliffe']],
@@ -97,10 +123,18 @@ export const teams: Team[] = [
 			['Mathematics', ['Gordon Ye', 'Sarthak Sahoo']],
 			['Programming', ['Patrick Moore', 'Ryan Ong']],
 			['Events', ['Jessica Xu', 'William Gong']]
+		],
+		subcommittee: [
+			['Mathematics', ['Frank Zhang', 'Jordan Huang', 'Yasiru Jayasooriya', 'Haibing Wang']],
+			['Programming', ['Zhi Qi', 'David Zhou', 'Arishi Mittal', 'Kushagra Javeri', 'Pensen Mao', 'Sona Reddy']],
+			['Marketing', ['Larissa Yip', 'Anna Cheung']],
+			['Events', ['Namsemi Limbu', 'Olivia Wang']]
 		]
 	},
 	{
 		year: 2021,
+		photo: photo2021,
+		alt: "CPMSoc members listening to a speaker in a classroom in 2021",
 		executive: [
 			['President', ['Jeffrey Yang']],
 			['Vice President', ['Dallas Yan']],

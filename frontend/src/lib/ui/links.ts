@@ -29,7 +29,7 @@ export const menus: { title: string; items: Item[] }[] = [
 		title: 'About Us',
 		items: [
 			{ title: 'Contact', href: '/contact', figure: 'mobius', what: 'Contact us via email or connect on social media' },
-			{ title: 'Past Executives', href: '/executives', figure: 'shell', what: 'Past executives and directors of CPMSoc' },
+			{ title: 'Past Executives', href: '/executives', figure: 'shell', what: 'Past executives, directors and subcommittees' },
 			{ title: 'Constitution', href: '/constitution', figure: 'gyroid', what: 'The official constitution of CPMSoc UNSW' },
 			{ title: 'Grievances', href: '/grievances', figure: 'rings', what: 'Our grievance resolution policy and form' },
 			{ title: 'Sponsors', href: '/sponsors', figure: 'dini', what: 'Sponsors of CPMSoc' }
