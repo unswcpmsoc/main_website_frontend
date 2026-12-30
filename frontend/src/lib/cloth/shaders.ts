@@ -42,7 +42,7 @@ float ripple(vec2 at){
 	return d;
 }`;
 
-export const POSES = { cloth: 0, wave: 1, hills: 2, ring: 3 } as const;
+export const POSES = { cloth: 0, hills: 1, ring: 2 } as const;
 
 export const CLOTH_VERTEX = `#version 300 es
 precision highp float;
@@ -55,7 +55,6 @@ vec3 view(vec3 w, float yaw, float pitch){
 	c = cos(pitch); s = sin(pitch);
 	return vec3(w.x, -(w.y * c - w.z * s), w.y * s + w.z * c);
 }
-float wave(float x, float t){ return sin(x * 9.4 + t * .55) * .58 + sin(x * 16.3 - t * .38 + 1.) * .26 + sin(x * 4.1 + t * .2) * .16; }
 // The umbilic torus: a ring with three edges that twists by a third on its way round, so that all three are one
 vec3 ring(vec2 p){
 	float a = p.x * 6.2831853, s = p.y * 6.2831853, r = 5.6 + cos(a / 3. - 2. * s) + 2. * cos(a / 3. + s);
@@ -64,10 +63,6 @@ vec3 ring(vec2 p){
 // p runs from -.5 to .5; w is how high the point lies, 0..1
 vec4 shape(vec2 p){
 	float t = uTime, h = 0.; vec4 box = uBox;
-	if (uPose == ${POSES.wave}){
-		float x = box.x + p.x * uRes.x * 1.12;
-		return vec4(x, box.y - wave((x - box.x) / box.z + .5, t) * box.w * .5 + p.y * 3.4, 0., .5);
-	}
 	if (uPose == ${POSES.hills}){
 		for (int i = 0; i < 6; i++){
 			vec4 k = uHills[i]; if (k.z < .001) continue;
@@ -109,17 +104,16 @@ out vec4 o;
 ${COMMON}
 void main(){
 	vec3 n = normalize(vN); if (n.z < 0.) n = -n;
-	float g = grain(), line = uPose == ${POSES.wave} ? 1. : 0., round_ = uPose == ${POSES.ring} ? 1. : 0., peaks = uPose == ${POSES.hills} ? 1. : 0.;
+	float g = grain(), round_ = uPose == ${POSES.ring} ? 1. : 0., peaks = uPose == ${POSES.hills} ? 1. : 0.;
 	float key = max(dot(n, normalize(vec3(-.55, -.62, .56))), 0.), low = max(dot(n, normalize(vec3(.75, .35, .45))), 0.);
 	// lit from the upper left, bright on its heights, dark in its valleys
 	float b = -.02 + .62 * key * key + .56 * vHigh + .10 * low;
 	b = mix(b, .02 + .64 * key * key + .26 * low * low + .34 * (vHigh - .3) + .22 * (1. - n.z) * (1. - n.z), round_);
-	b = mix(b, .34 + .5 * smoothstep(0., 1., vUv.x) + .08 * sin(vUv.x * 19.), line);
-	b = mix(b, mix(.16, .30, peaks) + b * mix(.84, .72, peaks), uDay * (1. - line)); // on white the shadows stay open
+	b = mix(b, mix(.16, .30, peaks) + b * mix(.84, .72, peaks), uDay); // on white the shadows stay open
 	vec2 cell = vUv * mix(vec2(28.), vec2(72., 24.), round_), w = max(fwidth(cell), 1e-5), f = abs(fract(cell + .5) - .5) / w;
-	float rule = clamp(1.15 - min(f.x, f.y), 0., 1.) * clamp(1.5 - max(w.x, w.y) * 2.2, 0., 1.) * (1. - line);
+	float rule = clamp(1.15 - min(f.x, f.y), 0., 1.) * clamp(1.5 - max(w.x, w.y) * 2.2, 0., 1.);
 	vec2 e = min(vUv, 1. - vUv) / max(fwidth(vUv), vec2(1e-5));
-	float rim = clamp(1.6 - min(e.x, e.y), 0., 1.) * (1. - line) * (1. - round_); // the ring has no rim
+	float rim = clamp(1.6 - min(e.x, e.y), 0., 1.) * (1. - round_); // the ring has no rim
 	b = mix(b - .42 * max(b - .64, 0.), b, uDay); // at night the heights glow, but keep their colour
 	float lit = b + g * (.055 + .075 * smoothstep(.75, .2, b)) * mix(.6, 1., uDay);
 	vec3 c = ramp(lit);
@@ -149,7 +143,7 @@ void main(){
 	o = vec4(max(c * a + even * smoothstep(0., .02, a), 0.), a);
 }`;
 
-/** A ball on the wave or on the cloth; uDeep puts it behind the folds that lie before it. */
+/** A ball on the cloth; uDeep puts it behind the folds that lie before it. */
 export const BALL_VERTEX = `#version 300 es
 precision highp float;
 uniform vec2 uRes; uniform vec3 uBall; uniform float uDeep; out vec2 q;

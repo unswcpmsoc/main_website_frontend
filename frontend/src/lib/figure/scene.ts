@@ -39,12 +39,12 @@ void main(){
 	vec2 away = s - uPointer; float near = uWarm * exp(-dot(away, away) / (uR * uR * .05));
 	s += normalize(away + 1e-3) * near * uR * .13 * (.35 + own);
 	gl_Position = vec4((s / uRes * 2. - 1.) * vec2(1., -1.), -p.z / spread * .4, 1.); // hidden or not is settled by where a dot will land
-	if (uVeil > .5) { // first pass: a veil of wide spots that hides whatever lies behind the figure
-		gl_Position.z += .02 + near; gl_PointSize = cloud > .3 ? 0. : uBig * uDot * k;
-		if (cloud > .3) gl_Position = vec4(3., 3., 3., 1.);
-		vInk = vec4(0.); return;
-	}
 	if (n.z < 0.) n = -n; n = normalize(n + vec3(0., 0., 1e-3));
+	if (uVeil > .5) { // first pass: a veil of discs that lie in the surface and hide whatever is behind it
+		gl_Position.z += .012 + near; gl_PointSize = uBig * uDot * k;
+		if (cloud > .3) gl_Position = vec4(3., 3., 3., 1.);
+		vInk = vec4(n, uBig / uR * .1); return; // its slope, and how much depth its radius is
+	}
 	float key = max(dot(n, normalize(vec3(-.52, .62, .58))), 0.), low = max(dot(n, normalize(vec3(.8, -.3, .4))), 0.), rim = pow(1. - n.z, 2.5);
 	float light = .04 + .92 * key * key + .13 * low, deep = smoothstep(-1.1, .9, p.z);
 	float wave = fract(flow - uTime * .055), glow = exp(-pow((wave - .5) / .13, 2.));
@@ -64,7 +64,12 @@ precision highp float;
 in vec4 vInk; uniform float uVeil; out vec4 o;
 void main(){
 	vec2 q = gl_PointCoord * 2. - 1.; float r = length(q);
-	if (uVeil > .5) { if (r > 1.) discard; o = vec4(0.); return; }
+	gl_FragDepth = gl_FragCoord.z;
+	if (uVeil > .5) { // seen from the side a disc is narrow, so it never covers the surface beside it
+		float up = (vInk.y * q.y - vInk.x * q.x) / max(vInk.z, .04);
+		if (r * r + up * up > 1.) discard;
+		gl_FragDepth -= up * vInk.w; o = vec4(0.); return;
+	}
 	float a = smoothstep(1., .45, r) * vInk.a; o = vec4(vInk.rgb, 1.) * a;
 }`;
 
@@ -254,7 +259,7 @@ export class FigureScene {
 		const values = {
 			uRes: [W, H], uPointer: this.#pointer, uTurn: new Float32Array([Math.cos(this.#yaw), Math.sin(this.#yaw), Math.cos(pitch), Math.sin(pitch)]), uTime: this.#time,
 			'uColumns[0]': this.#sorter.values,
-			uBold: (1 - this.#share) * 0.45, uChange: this.#change, uEnter: this.#moving ? Math.min(1, this.#age / 1.6) : 1, uR: R, uDot: this.#scale, uDay: this.#day, uWarm: this.#moving ? this.#warm : 0, uBig: Math.max(4, Math.min(8, R * 0.036))
+			uBold: (1 - this.#share) * 0.45, uChange: this.#change, uEnter: this.#moving ? Math.min(1, this.#age / 1.6) : 1, uR: R, uDot: this.#scale, uDay: this.#day, uWarm: this.#moving ? this.#warm : 0, uBig: Math.max(5, Math.min(10, R * 0.045))
 		};
 		// While one figure turns into another, the dots still near the first are hidden by its shape, the others
 		// by the shape of the second. So the far side never shows through, whatever is on its way.

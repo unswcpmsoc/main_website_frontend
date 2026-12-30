@@ -251,7 +251,7 @@ const rings = (n: number) =>
 /** Sponsors: Dini's surface, a horn wound round itself that is curved the same everywhere */
 const dini = (n: number) =>
 	surface(n, (u, v) => {
-		const [a, b] = [u * TAU * 2.15, 0.06 + v * 1.9];
+		const [a, b] = [u * TAU * 2.15, 0.06 + v * 1.5]; // up to its sharp edge, where it would turn back
 		return [0.7 * cos(a) * sin(b), 0.36 * (cos(b) + Math.log(Math.tan(b / 2))) + 0.072 * a - 0.08, 0.7 * sin(a) * sin(b)];
 	}, (u) => u);
 

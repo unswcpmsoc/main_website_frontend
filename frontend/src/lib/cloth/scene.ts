@@ -1,4 +1,4 @@
-// One lit, ruled sheet in four shapes: a heaving cloth, a thin wave, two peaks and a twisted ring.
+// One lit, ruled sheet in three shapes: a heaving cloth, a land of hills and a twisted ring.
 // Every scene has its own canvas that lies in the page and scrolls with it.
 
 import { Program } from '$lib/gl';
@@ -8,21 +8,12 @@ const N = 168; // squares of the mesh each way
 
 /** `air` is the light alone, without a sheet. */
 export type Pose = keyof typeof POSES | 'air';
-export interface Ball {
-	/** along the wave, 0..1 */
-	at: number;
-	hot: boolean;
-	big: boolean;
-}
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 const smooth = (a: number, b: number, x: number) => {
 	const t = clamp((x - a) / (b - a));
 	return t * t * (3 - 2 * t);
 };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-// the same wave as in the shader
-const wave = (x: number, t: number) => Math.sin(x * 9.4 + t * 0.55) * 0.58 + Math.sin(x * 16.3 - t * 0.38 + 1) * 0.26 + Math.sin(x * 4.1 + t * 0.2) * 0.16;
-
 // the same cloth as in the shader: how high it hangs at a point, and where that point lies in the picture
 const height = (x: number, y: number, t: number) =>
 	0.085 * Math.sin(x * 6.4 + y * 2.3 + t * 0.52) + 0.062 * Math.sin(y * 7.6 - x * 2.1 - t * 0.43 + 1.2) + 0.036 * Math.sin((x + y) * 11.5 + t * 0.67) + 0.02 * Math.sin(x * 15 - y * 9 - t * 0.5);
@@ -39,7 +30,6 @@ const ROLLERS = [[-0.3, 0.1, 1.5, 1], [0.12, -0.28, 1, 0], [0.3, 0.22, 1.25, 1],
 export class ClothScene {
 	/** the hills from left to right; 1 is one that is pointed at, 0 any other */
 	hills = [0, 0];
-	balls: Ball[] = [];
 	#rollers: Roller[] = ROLLERS.map(([x, y, r, hot]) => ({ x, y, u: 0, v: 0, r, hot }));
 	#gl: WebGL2RenderingContext;
 	#canvas: HTMLCanvasElement;
@@ -279,7 +269,7 @@ export class ClothScene {
 		const all = { uDot: this.#scale, uDay: this.#day, uRes: [W, H] };
 
 		gl.bindVertexArray(this.#none);
-		const wide = pose === 'wave' ? [W * 0.55, box.h * 1.1] : pose === 'air' ? [box.w * 0.62, box.h * 0.8] : [box.w * 0.72, box.w * 0.5];
+		const wide = pose === 'air' ? [box.w * 0.62, box.h * 0.8] : [box.w * 0.72, box.w * 0.5];
 		this.#glow.set({ ...all, uAt: [box.x, box.y], uWide: wide, uStrength: this.#strength * entered, uFloor: pose === 'air' ? 0 : 1 });
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
 
@@ -314,18 +304,6 @@ export class ClothScene {
 			gl.depthMask(true);
 		}
 		gl.disable(gl.DEPTH_TEST);
-
-		if (pose === 'wave') {
-			gl.bindVertexArray(this.#none);
-			for (const ball of this.balls) {
-				const x = box.x + (ball.at - 0.5) * box.w;
-				const y = box.y - wave(ball.at, this.#time) * box.h * 0.5;
-				const d = this.#sway(x, y);
-				const r = (ball.big ? 13 : 9) * entered;
-				this.#ball.set({ ...all, uBall: [x, y - d * 0.75 - r * 0.86, r], uBallSize: r * this.#scale, uHot: ball.hot ? 1 : 0, uDeep: 0 });
-				gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-			}
-		}
 	}
 
 	destroy() {

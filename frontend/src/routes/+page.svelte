@@ -83,7 +83,7 @@
     </section>
 
     <section id="get-started" class="wrap start">
-        <Cloth class="scene" pose="air" at={() => places[3]} glow={0.6} />
+        <Cloth class="scene" pose="air" at={() => places[3]} glow={0.28} />
         <div class="text-center">
             <h2 class="title">Get Started</h2>
             <p class="lede mx-auto mt-4 text-balance">
