@@ -37,7 +37,7 @@ services:
       - .env
     ports:
       # BIND_ADDRESS=127.0.0.1 in .env when the proxy runs on this server: nobody then gets around it
-      - "${BIND_ADDRESS:-0.0.0.0}:8000:8000"
+      - "${BIND_ADDRESS:+${BIND_ADDRESS}:}8000:8000"
     environment:
       - DJANGO_DB_HOST=db
       - DJANGO_DB_NAME=postgres

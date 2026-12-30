@@ -1,13 +1,17 @@
 """A limit on wrong passwords, for every way to log in: the admin, /api/api-auth/ and HTTP Basic, and for the page
 that changes a password."""
 
-import hashlib
 import ipaddress
+from datetime import timedelta
 
 from django.contrib import admin
 from django.contrib.auth.backends import ModelBackend
 from django.core.cache import caches
 from django.core.exceptions import PermissionDenied
+from django.utils import timezone
+from django.utils.crypto import salted_hmac
+
+from .models import KnownLogin
 
 WINDOW_SECONDS = 15 * 60
 # Wrong passwords for one account from one address, for one account from everywhere, and from one address for any
@@ -15,8 +19,9 @@ WINDOW_SECONDS = 15 * 60
 MAX_FROM_ADDRESS = 10
 MAX_IN_TOTAL = 100
 MAX_ANY_ACCOUNT = 30
-# Where somebody has logged in before, others cannot lock them out with wrong passwords from elsewhere
-KNOWN_SECONDS = 30 * 24 * 60 * 60
+# Where somebody has logged in before, others cannot lock them out: only the first of the three limits counts there.
+# Kept in the database, so that restarts and floods of wrong passwords don't erase it
+KNOWN_FOR = timedelta(days=30)
 
 
 def _address(request) -> str:
@@ -29,12 +34,13 @@ def _address(request) -> str:
         ip = ipaddress.ip_address(address)
     except ValueError:
         return address
+    ip = getattr(ip, "ipv4_mapped", None) or ip
     # One connection has a whole /64 of IPv6 addresses to itself
     return str(ipaddress.ip_network((ip, 64), strict=False)) if ip.version == 6 else str(ip)
 
 
 def _key(*parts: str) -> str:
-    return hashlib.sha256("\0".join(parts).encode("utf-8", "replace")).hexdigest()
+    return salted_hmac("logins", "\0".join(parts).encode("utf-8", "replace"), algorithm="sha256").hexdigest()
 
 
 def _count(cache, key: str) -> None:
@@ -43,6 +49,17 @@ def _count(cache, key: str) -> None:
             cache.incr(key)
         except ValueError:  # ran out just now
             cache.set(key, 1, WINDOW_SECONDS)
+
+
+def _is_known(key: str) -> bool:
+    return KnownLogin.objects.filter(key=key, seen__gte=timezone.now() - KNOWN_FOR).exists()
+
+
+def _remember(key: str) -> None:
+    now = timezone.now()
+    if not KnownLogin.objects.filter(key=key, seen__gte=now - timedelta(days=1)).exists():
+        KnownLogin.objects.filter(seen__lt=now - KNOWN_FOR).delete()
+        KnownLogin.objects.update_or_create(key=key, defaults={"seen": now})
 
 
 def password_change(request):
@@ -65,10 +82,13 @@ class LimitedModelBackend(ModelBackend):
         name_key, address = name.casefold(), _address(request)
         here = _key("here", name_key, address)
         known = _key("known", name_key, address)
-        limits = {here: MAX_FROM_ADDRESS, _key("address", address): MAX_ANY_ACCOUNT}
-        if not cache.get(known):
-            limits[_key("total", name_key)] = MAX_IN_TOTAL
-        if any(cache.get(key, 0) >= most for key, most in limits.items()):
+        limits = {
+            here: MAX_FROM_ADDRESS,
+            _key("address", address): MAX_ANY_ACCOUNT,
+            _key("total", name_key): MAX_IN_TOTAL,
+        }
+        over = [key for key, most in limits.items() if cache.get(key, 0) >= most]
+        if over and (here in over or not _is_known(known)):
             raise PermissionDenied("Too many wrong passwords, try again later")
 
         user = super().authenticate(request, username=name, password=password)
@@ -77,5 +97,5 @@ class LimitedModelBackend(ModelBackend):
                 _count(cache, key)
         else:
             cache.delete(here)
-            cache.set(known, True, KNOWN_SECONDS)
+            _remember(known)
         return user

@@ -23,7 +23,7 @@ export function cleanArticle(html: string): string {
 				const id = video(node.getAttribute('src'));
 				if (!id) return node.remove();
 				node.setAttribute('src', `https://www.youtube-nocookie.com/embed/${id}`);
-				node.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation allow-popups');
+				node.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox');
 				node.setAttribute('allowfullscreen', '');
 				node.removeAttribute('style');
 			}
@@ -43,6 +43,7 @@ export function cleanArticle(html: string): string {
 
 // What the leaderboards use, and nothing that could leave the table and cover the page
 const LOOKS = /^(color|background-color|display|padding-\w+|border-[\w-]+-radius)$/;
+const CLASSES = /^(table(-[a-z]+)?|is-[\w-]+|score[\w-]*|ineligible|d-none|text-dark|text-success)$/;
 let tables: Cleaner | undefined;
 
 /** A leaderboard: the table, its note and its switch. The names in it were chosen by the participants, so no links:
@@ -51,8 +52,9 @@ export function cleanLeaderboard(html: string): string {
 	if (!tables) {
 		tables = DOMPurify(window);
 		tables.addHook('afterSanitizeAttributes', (node) => {
-			const { style } = node as HTMLElement;
+			const { style, classList } = node as HTMLElement;
 			for (const name of [...(style ?? [])]) if (!LOOKS.test(name)) style.removeProperty(name);
+			for (const name of [...classList]) if (!CLASSES.test(name)) classList.remove(name);
 		});
 	}
 	return tables.sanitize(html, {

@@ -254,8 +254,8 @@ def _fetch_ics_bytes() -> bytes:
 
 
 def parse_upcoming_events(ics_bytes: bytes, *, limit: int = DEFAULT_LIMIT) -> list[dict[str, Any]]:
-    stop_at = clock.monotonic() + MAX_PARSE_SECONDS
     calendar = Calendar.from_ical(ics_bytes)
+    stop_at = clock.monotonic() + MAX_PARSE_SECONDS
     now = datetime.now(timezone.utc)
     events: list[dict[str, Any]] = []
 

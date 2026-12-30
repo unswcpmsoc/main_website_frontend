@@ -8,9 +8,9 @@ from django.apps import apps
 from django.contrib.auth.models import Permission, User
 from django.core.cache import cache, caches
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.test import RequestFactory, TestCase
 
-from . import calendar_events
+from . import calendar_events, logins
 from .logins import MAX_ANY_ACCOUNT, MAX_FROM_ADDRESS, MAX_IN_TOTAL
 from .models import BlogItem, CalendarSettings
 
@@ -78,7 +78,7 @@ class BlogPermissions(Clean):
     def test_tags_are_a_list_of_words(self):
         self.user.user_permissions.set(Permission.objects.filter(content_type__model="blogitem"))
         self.client.force_login(self.user)
-        for tags in (5, {}, "Mathematics", [5], [["Mathematics"]], None):
+        for tags in (5, {}, "Mathematics", [5], [["Mathematics"]], ["Mathematics"] * 2, None):
             for answer in (
                 self.client.post("/api/blog_items/", {**POST, "slug": "b", "blog_name": "B", "tags": tags}, "application/json"),
                 self.client.patch(self.url, {"tags": tags}, "application/json"),
@@ -142,6 +142,15 @@ class LoginLimit(Clean):
         self.client.logout()
         self.assertEqual(self.client.get("/admin/password_change/").status_code, 302)
 
+    def test_addresses(self):
+        addresses = {
+            a: logins._address(RequestFactory().get("/", HTTP_X_FORWARDED_FOR=a))
+            for a in ("1.2.3.4", "::ffff:1.2.3.4", "::ffff:9.8.7.6", "2001:db8::1", "2001:db8::2", "nonsense")
+        }
+        self.assertEqual(addresses["::ffff:1.2.3.4"], "1.2.3.4")
+        self.assertEqual(addresses["2001:db8::1"], addresses["2001:db8::2"])
+        self.assertEqual(len(set(addresses.values())), 4)
+
     def test_others_cannot_lock_somebody_out(self):
         User.objects.create_user("member", password="correct horse")
         self.assertEqual(self.basic("correct horse"), 200)
@@ -149,6 +158,10 @@ class LoginLimit(Clean):
             for i in range(MAX_IN_TOTAL):
                 self.basic("wrong", f"3.3.3.{i // 5}")
         self.assertEqual(self.basic("correct horse", "4.4.4.4"), 403)
+        with patch("django.contrib.auth.backends.ModelBackend.authenticate", return_value=None):
+            for i in range(MAX_ANY_ACCOUNT):
+                self.basic("wrong", name=f"name{i}")  # somebody else in the same building
+        self.assertEqual(self.basic("wrong", name="another"), 403)
         self.assertEqual(self.basic("correct horse"), 200)
 
 
