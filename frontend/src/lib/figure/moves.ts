@@ -68,7 +68,10 @@ export class Sorter {
 			this.#start('mix');
 		} else if (this.#phase === 'mix') {
 			go(t / 1.3, 0.42);
-			if (t > 1.3) (this.#done = 0), this.#next();
+			if (t > 1.3) {
+				this.#done = 0;
+				this.#next();
+			}
 		}
 	}
 }

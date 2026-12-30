@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 
 CACHE_KEY_PREFIX = "upcoming_events_v3"
 STALE_CACHE_KEY_PREFIX = "upcoming_events_v3_stale"
-CACHE_TTL_SECONDS = 6 * 60 * 60  # 6 hours
+CACHE_TTL_SECONDS = 10 * 60
 DEFAULT_LIMIT = 6
 DEFAULT_TZ = ZoneInfo("Australia/Sydney")
 FETCH_TIMEOUT_SECONDS = 10
@@ -131,6 +131,8 @@ def _instance_bounds(
         duration_prop = component.get("duration")
         if duration_prop is not None:
             end = start + duration_prop.dt
+        elif not isinstance(start_raw.dt, datetime):  # whole days
+            end = _as_aware_datetime(start_raw.dt + timedelta(days=1), is_end=True)
         else:
             end = start + timedelta(hours=1)
 
@@ -298,35 +300,37 @@ def parse_upcoming_events(
     return events[:limit]
 
 
-def get_upcoming_events(*, limit: int = DEFAULT_LIMIT) -> list[dict[str, Any]]:
+def _not_over(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    now = _to_iso_z(datetime.now(timezone.utc).replace(microsecond=0))
+    return [event for event in events if event["end"] > now]
+
+
+def get_upcoming_events() -> list[dict[str, Any]]:
     cache_key, stale_key = _cache_keys()
     cached = cache.get(cache_key)
     if cached is not None:
-        return cached
+        return _not_over(cached)
 
     # Only one request at a time asks Google, and not again right after a failure.
     # The others get the last known events.
     retry_key = f"{cache_key}:retry"
     if not cache.add(retry_key, True, RETRY_SECONDS):
-        return cache.get(stale_key) or []
+        return _not_over(cache.get(stale_key) or [])
 
     try:
         ics_bytes = _fetch_ics_bytes()
-        events = parse_upcoming_events(ics_bytes, limit=limit)
+        events = parse_upcoming_events(ics_bytes)
         cache.set(cache_key, events, CACHE_TTL_SECONDS)
         cache.set(stale_key, events, None)
         cache.delete(retry_key)
         return events
     except Exception:
         logger.exception("Failed to fetch or parse upcoming calendar events")
-        stale = cache.get(stale_key)
-        if stale is not None:
-            return stale
-        return []
+        return _not_over(cache.get(stale_key) or [])
 
 
-def get_upcoming_events_payload(*, limit: int = DEFAULT_LIMIT) -> dict[str, Any]:
+def get_upcoming_events_payload() -> dict[str, Any]:
     return {
-        "events": get_upcoming_events(limit=limit),
+        "events": get_upcoming_events(),
         "subscribe": calendar_subscribe_links(),
     }

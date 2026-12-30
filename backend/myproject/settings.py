@@ -140,7 +140,7 @@ USE_I18N = True
 USE_TZ = True
 
 # Local-memory cache is enough for a single-process Docker deploy;
-# upcoming events refresh lazily every 6 hours.
+# upcoming events refresh every 10 minutes.
 CACHES = {
     'default': {
         'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',

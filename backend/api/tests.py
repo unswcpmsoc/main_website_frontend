@@ -223,6 +223,19 @@ class CalendarFeed(Clean):
         self.assertEqual(self.upcoming("2026-10-12T20:00", days), [("Workshop", "12 Oct 00:00")])
         self.assertEqual(self.upcoming("2026-10-13", days), [])
 
+    def test_a_whole_day_without_an_end(self):
+        for now, found in (("2026-10-05T15:00", 1), ("2026-10-06T00:30", 0)):
+            self.assertEqual(len(self.upcoming(now, "DTSTART;VALUE=DATE:20261005")), found)
+
+    def test_what_is_over_leaves_the_kept_list(self):
+        event = {"title": "Workshop", "end": "2026-10-05T08:00:00Z"}
+        fresh, stale = calendar_events._cache_keys()
+        for key in (fresh, stale):
+            cache.clear()
+            cache.set(key, [event, {**event, "end": "2999-01-01T00:00:00Z"}])
+            with patch.object(calendar_events, "_fetch_ics_bytes", side_effect=OSError):
+                self.assertEqual([e["end"][:4] for e in calendar_events.get_upcoming_events()], ["2999"])
+
     def test_deleted_weeks_are_left_out(self):
         for deleted in (
             "EXDATE;TZID=Australia/Sydney:20261005T180000\nEXDATE;TZID=Australia/Sydney:20261012T180000",

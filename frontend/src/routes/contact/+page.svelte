@@ -35,6 +35,6 @@
                 <li><a href="https://www.facebook.com/groups/cpmsoc" target="_blank" rel="noreferrer">Facebook group</a></li>
             </ul>
         </div>
-        <img src={CPMSocGroupPhoto} alt="CPMSoc members on a lawn with the society banner" width="3996" height="2265" class="h-auto w-full" />
+        <img src={CPMSocGroupPhoto} alt="CPMSoc members on a lawn with the society banner" width="1600" height="907" class="h-auto w-full" />
     </div>
 </Reading>

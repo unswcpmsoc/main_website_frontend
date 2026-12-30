@@ -1,6 +1,5 @@
 <script lang="ts">
     import { page } from '$app/state';
-    import axios from 'axios';
     import { Check, Link, EnvelopeSimpleOpen, FacebookLogo } from 'phosphor-svelte';
     import ErrorPage from '../../../routes/+error.svelte';
     import TopicBar from '$lib/ui/TopicBar.svelte';
@@ -35,9 +34,9 @@
             level: 'inline',
             start(src) { return src.indexOf('$'); },
             tokenizer(src) {
-                const match = /^(\$)(?!\$)([^\$]+?)\1/.exec(src);
+                const match = /^\$(?![$\s])([^$]*[^$\s])\$(?!\d)/.exec(src); // "$50 and $20" is money
                 if (match) {
-                    return { type: 'inlineMath', raw: match[0], text: match[2] };
+                    return { type: 'inlineMath', raw: match[0], text: match[1] };
                 }
             },
             renderer(token) {
@@ -53,7 +52,7 @@
                 level: 'block',
                 start(src) { return src.indexOf('$$'); },
                 tokenizer(src) {
-                    const match = /^(\$\$)([^\$]+?)\1/.exec(src);
+                    const match = /^(\$\$)([^$]+?)\1/.exec(src);
                     if (match) {
                         return { type: 'blockMath', raw: match[0], text: match[2] };
                     }
@@ -97,7 +96,7 @@
             if (slug === page.params.slug && Array.isArray(data.tags)) similar = similarPosts(data, posts);
         } catch (err) {
             if (slug !== page.params.slug) return;
-            missing = axios.isAxiosError(err) && err.response?.status === 404;
+            missing = err instanceof Response && err.status === 404;
             error = "Unable to load article.";
             isLoading = false;
         }
@@ -119,13 +118,14 @@
                 }, () => {});
                 break;
 
-            case 'email':
+            case 'email': {
                 const subject = encodeURIComponent(post?.blog_name || "Error no subject title");
                 const body = encodeURIComponent(
                     `See this blog post by CPMSoc. ${url}\n\nAbstract of the article:\n ${post?.tldr_text || "No snippet text"}`
                 );
                 window.open(`mailto:?subject=${subject}&body=${body}`, '_blank');
                 break;
+            }
         }
     }
 </script>

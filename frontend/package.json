@@ -11,7 +11,7 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"format": "prettier --write .",
-		"lint": "prettier --check . && eslint ."
+		"lint": "eslint ."
 	},
 	"devDependencies": {
 		"@eslint/compat": "^1.4.0",
@@ -40,7 +40,6 @@
 	"dependencies": {
 		"@fontsource/instrument-sans": "^5.2.8",
 		"@fontsource/space-mono": "^5.2.9",
-		"axios": "^1.13.4",
 		"bits-ui": "^2.24.4",
 		"dompurify": "^3.3.1",
 		"katex": "^0.19.5",

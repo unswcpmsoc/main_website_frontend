@@ -1,10 +1,27 @@
-import type { Marked } from 'marked';
+import { Marked } from 'marked';
+
+/**
+ * The list of the workshops or competitions, written in Markdown by us. `base` is the page's own address: links
+ * without one of their own start there. A heading that only repeats `title` is left out, as the page has it already.
+ */
+export function sessionList(markdown: string, base: string, title = ''): string {
+	const marked = new Marked();
+	marked.use({
+		renderer: {
+			heading: ({ text }) => (text === title ? '' : `<h2>${text}</h2>`),
+			link: ({ href, text }) => `<a href="${/^(http|\/)/.test(href) ? href : `${base}/${href}`}" target="_blank" rel="noreferrer">${text}</a>`,
+			listitem: ({ text }) => sessionItem(marked, text),
+			paragraph: ({ text }) => `<p>${text}</p>`
+		}
+	});
+	return marked.parse(markdown) as string;
+}
 
 /**
  * One line of the workshop and competition lists reads "When - What: [slides](…), [problems](…)".
  * This sets when, what and the links apart and leaves every sign of the text as it is. Anything else stays an ordinary line.
  */
-export function sessionItem(marked: Marked, text: string): string {
+function sessionItem(marked: Marked, text: string): string {
 	const line = text.trim().replace(/\s*\n\s*/g, ' ');
 	const cut = line.search(/:\s*\[/);
 	if (cut < 0) return `<li>${marked.parseInline(line)}</li>`;

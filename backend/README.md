@@ -19,20 +19,20 @@ docker compose exec web python manage.py migrate
 
 Here are some of the requests in the backend:
 ```
-GET /api/hello_world/ - To check its working
+GET /api/helloworld/ - To check its working
 
-GET /api/blog_items - Get all blog items in a list from newest to oldest
-GET /api/blog_items/shortened - Get all blog items newest to oldest, excluding the text field (which is very big)
+GET /api/blog_items/ - Get all blog items in a list from newest to oldest
+GET /api/blog_items/shortened/ - Get all blog items newest to oldest, excluding the text field (which is very big)
 
-POST /api/blog_items - Add blog items, payload as a list or just single JSON
+POST /api/blog_items/ - Add blog items, payload as a list or just single JSON
 
-GET /api/blog_items/by_name/{blog_name} - Get a blog by its name
-GET /api/blog_items/by_id/{id} - Get a blog by its ID
+GET /api/blog_items/by_name/{blog_name}/ - Get a blog by its name
+GET /api/blog_items/{id}/ - Get a blog by its ID
 GET /api/blog_items/by_slug/{slug}/ - Get a blog by its slug
 GET /api/blog_items/filter_by_tags/?tags=Mathematics&tags=... - Get all blogs with a specific tag(s)
 GET /api/blog_items/get_next_by_slug/{slug}/ - Get the next blog (based on chronological order, will loop around on the oldest blog to the newest blog)
 
-DELETE /api/blog_items/{id} - Delete a blog by its ID
+DELETE /api/blog_items/{id}/ - Delete a blog by its ID
 ```
 
 If you need to copy paste blogs between servers, I'd do the following
@@ -53,8 +53,15 @@ I usually host on an EC2 instance, but since its dockerised it should work on an
 
 For CORS, you'll need to want to allow the actual URL the website is hosted on. Look at `.env.example`.
 
-There is a CI/CD pipeline if you go `github > workflows > deploy.yml`, setup for Amazon EC2. Though if you use a different cloud provider
-feel free to change this. You'll need to place the relevant secrets in the github repository.
+The posts written in the admin exist only in the database, so copy it somewhere else now and then (and before every bigger change):
+```
+docker compose exec -T db pg_dump -U postgres postgres > backup.sql
+```
+To put it back into an empty database: `docker compose exec -T db psql -U postgres postgres < backup.sql`
+
+Every pull request is tested by `.github/workflows/test.yml` at the top of the repository. To run the backend's tests yourself: `docker compose exec web python manage.py test`
+
+There is a deployment to Amazon EC2 in `backend/.github/workflows/deploy.yml`, but GitHub only runs workflows at the top of the repository, so it does nothing where it is. To use it, move it to `.github/workflows`, change the folder in its script and place the relevant secrets in the github repository.
 
 The posts of 2021 and 2022, from the old Blogger blog, are in `api/old_posts` (one Markdown file each, the rest in `posts.json`). `migrate` adds them once, and leaves alone any post that is already there. Their pictures are in `frontend/static/blog-images`.
 

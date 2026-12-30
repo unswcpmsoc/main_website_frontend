@@ -235,7 +235,9 @@ export class ClothScene {
 				const [dx, dy] = [a.x - b.x, a.y - b.y];
 				const far = Math.hypot(dx, dy);
 				const room = 0.0165 * (a.r + b.r);
-				if (a !== b && far < room && far > 0) (a.u += (dx / far) * (room - far) * 40 * dt), (a.v += (dy / far) * (room - far) * 40 * dt);
+				if (a === b || far >= room || far === 0) continue;
+				a.u += (dx / far) * (room - far) * 40 * dt;
+				a.v += (dy / far) * (room - far) * 40 * dt;
 			}
 			const slow = Math.exp(-dt * 0.55);
 			a.x = Math.max(-0.49, Math.min(0.49, a.x + (a.u *= slow) * dt));

@@ -21,7 +21,7 @@ export default defineConfig({
 	plugins: [
 		tailwindcss(),
 		sveltekit({
-			adapter: adapter({ pages: 'build', assets: 'build', fallback: 'index.html' }),
+			adapter: adapter({ pages: 'build', assets: 'build', fallback: '200.html' }),
 			alias: { $lib: 'src/lib' },
 			// Since we want to use Svelte 5 only
 			compilerOptions: { runes: true },

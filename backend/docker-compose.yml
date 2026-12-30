@@ -1,6 +1,7 @@
 services:
   db:
     image: postgres:16
+    restart: unless-stopped  # comes back after a crash or a restart of the server
     # Docker keeps the logs forever otherwise, until the disk is full
     logging:
       driver: json-file
@@ -23,6 +24,7 @@ services:
 
   web:
     build: .
+    restart: unless-stopped
     # Docker keeps the logs forever otherwise, until the disk is full
     logging:
       driver: json-file

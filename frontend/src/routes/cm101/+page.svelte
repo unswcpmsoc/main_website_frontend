@@ -25,7 +25,7 @@
     <div>
         <div>
             <img
-                    src={CompetitiveMathematicsHeaderImage} width="2560" height="1440"
+                    src={CompetitiveMathematicsHeaderImage} width="1600" height="900"
                     alt="Competitive Mathematics Workspace"
                     class="w-full h-auto object-cover"
             />
