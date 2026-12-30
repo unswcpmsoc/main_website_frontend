@@ -27,9 +27,9 @@ export function cleanArticle(html: string): string {
 				node.setAttribute('allowfullscreen', '');
 				node.removeAttribute('style');
 			}
-			if (node.tagName !== 'A' || !node.hasAttribute('href')) return;
-			// Links lead to a new tab, so that the article stays open; footnotes stay in it
-			if (node.getAttribute('href')?.startsWith('#')) return node.removeAttribute('target');
+			// Links lead to a new tab, so that the article stays open; footnotes stay in it. Links are also in maps and drawings
+			const href = node.getAttribute('href') ?? node.getAttribute('xlink:href');
+			if (!['a', 'area'].includes(node.tagName.toLowerCase()) || !href || href.startsWith('#')) return node.removeAttribute('target');
 			node.setAttribute('target', '_blank');
 			node.setAttribute('rel', 'noopener noreferrer');
 		});
@@ -41,10 +41,23 @@ export function cleanArticle(html: string): string {
 	});
 }
 
-/** A leaderboard: the table, its note and its switch. The names in it were chosen by the participants. */
+// What the leaderboards use, and nothing that could leave the table and cover the page
+const LOOKS = /^(color|background-color|display|padding-\w+|border-[\w-]+-radius)$/;
+let tables: Cleaner | undefined;
+
+/** A leaderboard: the table, its note and its switch. The names in it were chosen by the participants, so no links:
+ * the ones to the tasks led to the contest system and end nowhere here. */
 export function cleanLeaderboard(html: string): string {
-	return DOMPurify.sanitize(html, {
+	if (!tables) {
+		tables = DOMPurify(window);
+		tables.addHook('afterSanitizeAttributes', (node) => {
+			const { style } = node as HTMLElement;
+			for (const name of [...(style ?? [])]) if (!LOOKS.test(name)) style.removeProperty(name);
+		});
+	}
+	return tables.sanitize(html, {
 		ALLOWED_TAGS: ['table', 'thead', 'tbody', 'tr', 'th', 'td', 'div', 'p', 'span', 'b', 'a', 'h3', 'button', 'br'],
-		ALLOWED_ATTR: ['class', 'id', 'style', 'scope', 'href']
+		ALLOWED_ATTR: ['class', 'style', 'scope'],
+		ALLOW_DATA_ATTR: false
 	});
 }

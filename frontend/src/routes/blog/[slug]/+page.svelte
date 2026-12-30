@@ -6,14 +6,14 @@
     import TopicBar from '$lib/ui/TopicBar.svelte';
     import PostCard, { formatDate, isDiagram, type BlogPost } from '$lib/ui/PostCard.svelte';
     import { similarPosts } from '$lib/similar';
-    import { fetchOnce } from '$lib/once';
+    import { fetchOnce, readable } from '$lib/once';
     import { Marked } from 'marked';
     import katex from 'katex';
     import { cleanArticle } from '$lib/clean';
     import 'katex/dist/katex.min.css';
-    import { env } from '$env/dynamic/public';
+    import { PUBLIC_API_BASE_URL } from '$app/env/public';
 
-    const API_BASE = env.PUBLIC_API_BASE_URL
+    const API_BASE = PUBLIC_API_BASE_URL
 
     interface BlogPostDetail extends BlogPost {
         text: string;
@@ -83,9 +83,10 @@
     async function fetchData(slug: string) {
         isLoading = true;
         error = null;
+        missing = false;
         similar = [];
         // Both start at once, but the article doesn't wait for the list of other posts, or need it
-        const list = fetchOnce<BlogPost[]>(`${API_BASE}/api/blog_items/shortened/`).catch(() => null);
+        const list = fetchOnce(`${API_BASE}/api/blog_items/shortened/`).then(readable<BlogPost>).catch(() => []);
         try {
             const data = await fetchOnce<BlogPostDetail>(`${API_BASE}/api/blog_items/by_slug/${encodeURIComponent(slug)}/`);
             if (slug !== page.params.slug) return;
@@ -93,7 +94,7 @@
             isLoading = false;
 
             const posts = await list;
-            if (slug === page.params.slug && Array.isArray(posts)) similar = similarPosts(data, posts);
+            if (slug === page.params.slug && Array.isArray(data.tags)) similar = similarPosts(data, posts);
         } catch (err) {
             if (slug !== page.params.slug) return;
             missing = axios.isAxiosError(err) && err.response?.status === 404;
@@ -107,7 +108,7 @@
 
         switch (type) {
             case 'facebook':
-                window.open(`https://www.facebook.com/sharer.php?u=${encodeURIComponent(url)}`, '_blank');
+                window.open(`https://www.facebook.com/sharer.php?u=${encodeURIComponent(url)}`, '_blank', 'noopener,noreferrer');
                 break;
 
             case 'copy':

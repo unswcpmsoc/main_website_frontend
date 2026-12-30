@@ -151,6 +151,11 @@
 }
 
 /* Leaderboard formatting since I can't change the underlying HTML */
+/* nothing in it can cover the rest of the page */
+.leaderboard-page {
+    contain: paint;
+}
+
 .leaderboard-page .d-none {
     display: none;
 }

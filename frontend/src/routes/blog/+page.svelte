@@ -8,11 +8,11 @@
     import PostCard, { TOPICS as availableTags, type BlogPost } from '$lib/ui/PostCard.svelte'
     import { onMount } from 'svelte'
     import { afterNavigate, beforeNavigate } from '$app/navigation'
-    import { fetchOnce } from '$lib/once'
+    import { fetchOnce, readable } from '$lib/once'
     import type { Snapshot } from './$types'
-    import { env } from '$env/dynamic/public';
+    import { PUBLIC_API_BASE_URL } from '$app/env/public';
 
-    const API_BASE = env.PUBLIC_API_BASE_URL
+    const API_BASE = PUBLIC_API_BASE_URL
 
     let blogPosts = $state<BlogPost[]>([])
     let isLoading = $state(true)
@@ -26,9 +26,7 @@
 
     async function fetchPosts() {
         try {
-            const data = await fetchOnce<BlogPost[]>(`${API_BASE}/api/blog_items/shortened/`)
-            if (!Array.isArray(data)) throw new Error('not a list of posts')
-            blogPosts = data
+            blogPosts = readable<BlogPost>(await fetchOnce(`${API_BASE}/api/blog_items/shortened/`))
         } catch {
             error = "Could not load the blog posts."
         } finally {

@@ -21,7 +21,7 @@ const FIELDS = [
     /induction|inductive|divide.and.conquer|d&(amp;)?c\b|dynamic programming|recursi|recurrence/g,
     /probability|random|distribution|statistic|expected value/g,
     /\bgraphs?\b|\bbridges\b|\bregions\b|combinatori|invariant|\bboard\b/g,
-    /data structure|\bmerge|segment tree|\bsets?\b.*\bmerge|c\+\+|complexity|\bo\(n/g,
+    /data structure|\bmerge|segment tree|\bsets?\b.{0,200}\bmerge|c\+\+|complexity|\bo\(n/g,
     /quiz|contest|competition|competitive|training/g,
 ]
 const fieldsOf = (text: string) => FIELDS.map((field) => (text.toLowerCase().match(field) ?? []).length)
