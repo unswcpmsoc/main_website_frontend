@@ -255,6 +255,15 @@ const dini = (n: number) =>
 		return [0.7 * cos(a) * sin(b), 0.36 * (cos(b) + Math.log(Math.tan(b / 2))) + 0.072 * a - 0.08, 0.7 * sin(a) * sin(b)];
 	}, (u) => u);
 
+/** Past executives: an ammonite, where every turn grows out of the one before it, larger by the same factor */
+const shell = (n: number) =>
+	surface(n, (u, v) => {
+		const [a, b] = [u * TAU * 4.6, v * TAU];
+		const g = 0.72 * 1.82 ** (a / TAU - 4.6); // each turn 1.82 times the last, so that they touch
+		const r = g * (1 + 0.3 * cos(b));
+		return [r * cos(a + 0.5) - 0.1, r * sin(a + 0.5) + 0.06, g * 0.36 * sin(b)];
+	}, (u) => u);
+
 /** Contests: a ball that swells into petals */
 const bloom = (n: number) =>
 	surface(n, (u, v) => {
@@ -277,6 +286,7 @@ export const figures = {
 	gyroid: { make: gyroid, tilt: 0.35, spin: 0.13 },
 	rings: { make: rings, tilt: 0.4, spin: 0.2 },
 	dini: { make: dini, tilt: 0.35, spin: 0.16 },
+	shell: { make: shell, tilt: 0.16, spin: 0, front: -0.42, share: 0.9 },
 	bloom: { make: bloom, tilt: 0.4, spin: 0.15 }
 } satisfies Record<string, Figure>;
 export type FigureName = keyof typeof figures;
