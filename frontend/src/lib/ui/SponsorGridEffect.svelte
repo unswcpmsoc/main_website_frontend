@@ -50,7 +50,7 @@
     @media (hover: hover) and (min-width: 640px) {
         .logo { height: 168px; }
         /* opening and closing take the same time, so a card stays under the mouse while the one above it closes */
-        .opens .logo { transition: height var(--slide); }
+        .opens .logo { transition: height var(--slide) !important; } /* the text links of the page have a transition of their own */
         .opens .drawer { grid-template-rows: 0fr; transition: grid-template-rows var(--slide); }
         .opens .about { opacity: 0; transition: opacity .45s ease-out; }
         .opens:is(:hover, :has(:focus-visible)) .logo { height: 120px; }
