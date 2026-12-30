@@ -51,7 +51,7 @@
     .picture .diagram { object-fit: contain; padding: 12px; background: #fff; }
     .words { display: flex; flex-direction: column; flex: 1; min-width: 0; padding-top: 20px; }
     .name { transition: color .16s var(--ease); }
-    .post:hover .name { color: var(--accent); }
+    .post:is(:hover, :focus-visible) .name { color: var(--accent); }
     @media (max-width: 639px) {
         .small { flex-direction: row; gap: 16px; }
         .small .picture { width: 120px; align-self: flex-start; }

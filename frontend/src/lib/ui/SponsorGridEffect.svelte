@@ -40,7 +40,6 @@
     :global([data-theme='dark']) li { background: #e8edef; }
     li::before { content: ''; position: absolute; inset: 0 0 auto; height: 4px; background: #2b7fd4; transform: scaleX(0); transform-origin: left; transition: transform .5s var(--ease); }
     .logo { display: grid; place-items: center; height: 136px; padding: 0 40px; }
-    .logo:focus-visible { outline-offset: -6px; border-radius: 12px; }
     .logo img { max-height: 56px; max-width: 100%; object-fit: contain; border-radius: 0; }
     .drawer { display: grid; grid-template-rows: 1fr; }
     .clip { min-height: 0; overflow: hidden; }

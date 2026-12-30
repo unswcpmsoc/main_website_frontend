@@ -67,6 +67,7 @@
 
 <style>
     .tag { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding-inline: 12px; border-radius: 8px; font-size: .9375rem; background: var(--raised); color: var(--ink-2); cursor: pointer; transition: background-color .16s var(--ease), color .16s var(--ease), transform .12s ease-out; }
+    .tag:focus-visible { color: var(--ink); }
     @media (hover: hover) { .tag:hover { color: var(--ink); } }
     @media (pointer: coarse) { .tag { height: 44px; } }
     .tag:active { transform: scale(.97); }

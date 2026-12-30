@@ -57,7 +57,8 @@
     h1, h2, h3 { font-weight: 500; text-wrap: balance; }
     p, li { text-wrap: pretty; }
     ::selection { background: var(--accent); color: var(--bg); }
-    :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+    /* no outlines: what the keyboard has reached looks as it does under the mouse */
+    :focus-visible { outline: none; }
 }
 
 @layer components {
@@ -70,6 +71,7 @@
     .lede { font-size: 1.125rem; line-height: 1.6; color: var(--ink-2); max-width: 36rem; }
 
     .button { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding-inline: 20px; border-radius: 10px; background: var(--accent); color: var(--bg); font-weight: 500; transition: background-color .16s var(--ease), color .16s var(--ease), transform .12s ease-out; }
+    .button:focus-visible, .button.quiet:focus-visible { background: var(--ink); color: var(--bg); }
     @media (hover: hover) { .button:hover { background: var(--ink); } .button.quiet:hover { background: var(--ink); color: var(--bg); } }
     .button:active { transform: scale(.97); }
     .button.small { height: 36px; padding-inline: 14px; border-radius: 8px; font-size: .9375rem; }
@@ -80,11 +82,12 @@
     .icon::after { content: ''; position: absolute; inset: -2px; }
     .icon.small { width: 32px; height: 32px; }
     .icon.small::after { inset: -6px; }
+    .icon:focus-visible { background: var(--raised); color: var(--ink); }
     @media (hover: hover) { .icon:hover { background: var(--raised); color: var(--ink); } }
     .icon:active { transform: scale(.92); }
 
     .link { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentcolor 35%, transparent); text-decoration-thickness: 1px; text-underline-offset: 4px; transition: text-decoration-color .16s var(--ease); }
-    .link:hover { text-decoration-color: currentcolor; }
+    .link:is(:hover, :focus-visible) { text-decoration-color: currentcolor; }
 }
 
 /* Reading pages: plain elements, styled here once */
@@ -101,7 +104,7 @@
 .text li + li { margin-top: 8px; }
 .text li::marker { color: var(--ink-3); }
 .text a[href]:not(.button) { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentcolor 35%, transparent); text-decoration-thickness: 1px; text-underline-offset: 4px; transition: text-decoration-color .16s var(--ease); }
-.text a[href]:not(.button):hover { text-decoration-color: currentcolor; }
+.text a[href]:not(.button):is(:hover, :focus-visible) { text-decoration-color: currentcolor; }
 .text img { border-radius: 12px; }
 
 /* Workshop and competition lists */
@@ -204,6 +207,8 @@
 .leaderboard-page > div > button[hidden] {
     display: none;
 }
+
+.leaderboard-page > div > button:focus-visible { color: var(--ink); }
 
 @media (hover: hover) {
     .leaderboard-page > div > button:hover { color: var(--ink); }

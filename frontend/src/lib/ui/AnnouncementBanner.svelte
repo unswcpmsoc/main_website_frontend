@@ -43,7 +43,7 @@
     @keyframes draw { from { background-size: 0 1px; } }
 
     .close { margin-right: -8px; color: var(--ink); }
-    .close:hover { background: color-mix(in srgb, var(--face) 60%, transparent); }
+    .close:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--face) 60%, transparent); }
     .close :global(svg) { display: block; }
     @media (prefers-reduced-motion: reduce) { .message:hover .apply { animation: none; } }
 </style>

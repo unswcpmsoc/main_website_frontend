@@ -137,6 +137,7 @@
     :global(.nav-row) { position: relative; display: flex; align-items: center; gap: 6px; height: 36px; padding-inline: 12px; border-radius: 8px; font-size: .9375rem; white-space: nowrap; color: var(--ink-2); cursor: pointer; transition: background-color .16s var(--ease), color .16s var(--ease); }
     @media (max-width: 860px) { :global(.nav-row) { padding-inline: 7px; } }
     :global(.nav-row:hover), :global(.nav-row[data-state='open']), :global(.nav-row[data-here='true']) { color: var(--ink); }
+    :global(.nav-row:focus-visible) { background: var(--raised); color: var(--ink); }
     :global(.nav-row .caret) { color: var(--ink-3); transition: transform .18s var(--ease); }
     :global(.nav-row[data-state='open'] .caret) { transform: rotate(180deg); }
     :global(.nav-panel) { position: absolute; right: 0; top: calc(100% + 8px); width: 304px; padding: 8px; display: grid; border-radius: 14px; background: var(--face); box-shadow: var(--float); transform-origin: calc(100% - 48px) 0; animation: open .18s var(--ease); }

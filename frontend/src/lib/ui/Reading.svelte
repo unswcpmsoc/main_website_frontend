@@ -62,6 +62,6 @@
         nav { display: block; }
         ul { position: sticky; top: 104px; max-height: calc(100svh - 136px); overflow-y: auto; scrollbar-width: none; }
         a { display: block; padding: 6px 0; font-size: .9375rem; line-height: 1.4; color: var(--ink-3); transition: color .16s var(--ease); }
-        a:hover, a[aria-current] { color: var(--ink); }
+        a:hover, a:focus-visible, a[aria-current] { color: var(--ink); }
     }
 </style>

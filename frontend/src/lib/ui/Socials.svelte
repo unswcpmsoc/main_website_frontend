@@ -22,6 +22,7 @@
 
 <style>
     a { color: var(--ink); }
+    a:focus-visible { color: var(--accent); }
     @media (hover: hover) { a:hover { color: var(--accent); } }
     svg { display: block; }
 </style>
